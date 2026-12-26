@@ -2,6 +2,7 @@
 // Am Ende Rückmeldung, Verständnisfrage und weiter zum nächsten Level. Der Fortschritt geht über die Schnittstelle in fortschritt.ts.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Lightbulb, Plus, X } from "lucide-react";
+import { useKursMelden, type MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { UnitMath } from "@schule/luecken/src/ui/content/unitMath";
 import { RichText } from "../../ui/content/richText";
 import { SymbolMath } from "../../ui/content/symbolMath";
@@ -21,10 +22,11 @@ import { useEntwurf } from "./useEntwurf";
 import { parseZahl } from "./zahl";
 import "./kursui.css";
 
-export function LevelAnsicht({ kurs, level, nummer: nr, vorschau = false }: { kurs: KursEintrag; kapitel: KursKapitel; level: KursLevel; /** Nummer im ganzen Kurs (über alle Kapitel gezählt) */ nummer?: number; /** Lehrkraft sieht das Level als Vorschau */ vorschau?: boolean }) {
+export function LevelAnsicht({ kurs, level, nummer: nr, vorschau = false, person }: { person: MeldendePerson; kurs: KursEintrag; kapitel: KursKapitel; level: KursLevel; /** Nummer im ganzen Kurs (über alle Kapitel gezählt) */ nummer?: number; /** Lehrkraft sieht das Level als Vorschau */ vorschau?: boolean }) {
   const def = SIMS[level.sim]!.def;
   const ziel = level.ziel;
   const speicher = fortschrittSpeicher();
+  const { oeffne: melde, dialog } = useKursMelden(person);
   /** begonnenes Level von vorhin (nach dem Abmelden durch Inaktivität) */
   const [entwurf] = useState(() => levelAusEntwurf(def, level, leseEntwurf(level.id)));
   const [neustart, setNeustart] = useState(0);
@@ -277,11 +279,16 @@ export function LevelAnsicht({ kurs, level, nummer: nr, vorschau = false }: { ku
           schritt: { nr: nr0, regler: schritt.art === "vermuten" || schritt.art === "planen" ? [] : schritt.regler, genannt, bild: schritt.bild, dazu: schritt.art === "tun" ? schritt.dazu : undefined, ansicht: schritt.ansicht },
           messziel: stand?.soll,
           onVonVorn: von,
+          onMelden: (stand, danach) => melde({
+            id: kurs.id, titel: kurs.titel, level: { id: level.id, titel: level.titel }, art: "kurs",
+            stand: [`Schritt: ${schritte[nr0]?.titel ?? nr0 + 1}`, tipps ? `Tipps offen: ${tipps}` : "", text ? `Eingabe: ${text}` : "", pruefung && !pruefung.ok ? `Rückmeldung: ${pruefung.meldung}` : "", stand].filter(Boolean).join("\n"),
+          }, danach),
           inhalt: geschafft ? fertig : arbeit,
           meldung: hinweis ? <p><RichText text={hinweis} /></p> : pruefung && !pruefung.ok ? <p className="nein"><RichText text={pruefung.meldung} /></p> : undefined,
           fuss,
         }}
       />
+      {dialog}
     </main>
   );
 }

@@ -2,6 +2,7 @@
 // der Schüler-Shell), der Weg zurück führt in die Kapitelübersicht.
 import { lazy, Suspense } from "react";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { useKursMelden, type KursStelle } from "@schule/kern/src/ui/useKursMelden";
 import { href, navigate } from "@app/src/ui/router";
 import { ToastProvider } from "./ds";
 import { applySubmit, useCourseData } from "./courseStore";
@@ -23,11 +24,13 @@ export default function LevelPage({ userId, taskId, lehrkraft = false }: { userI
   if (error && (!catalog || !standing)) return <Frame><ErrorBox message={error} onRetry={reload} /></Frame>;
   if (!catalog || !standing) return <Frame><Loading /></Frame>;
   if (!summary) return <Missing text="Dieses Level gibt es nicht." />;
+  const welt = cardIdOfTask(catalog, summary);
+  const stelle = { id: welt, titel: worldMeta(welt).title, level: { id: summary.id, titel: summary.title } };
   if (summary.universe === "treibgut")
-    return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Treibgut lehrkraft={lehrkraft} onBack={() => navigate(href.kurse())} /></Suspense></ToastProvider></div>;
+    return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Treibgut stelle={stelle} lehrkraft={lehrkraft} onBack={() => navigate(href.kurse())} /></Suspense></ToastProvider></div>;
   if (istBurgBereich(taskId))
-    return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Burg key={taskId} bereich={taskId} titel={summary.title} lehrkraft={lehrkraft} onBack={() => navigate(href.kurseKapitel("burg", "welt-burg"))} /></Suspense></ToastProvider></div>;
-  return <LevelRunner key={taskId} userId={userId} taskId={taskId} />;
+    return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Burg key={taskId} stelle={stelle} bereich={taskId} titel={summary.title} lehrkraft={lehrkraft} onBack={() => navigate(href.kurseKapitel("burg", "welt-burg"))} /></Suspense></ToastProvider></div>;
+  return <LevelRunner key={taskId} userId={userId} taskId={taskId} stelle={stelle} lehrkraft={lehrkraft} />;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -38,7 +41,8 @@ function Missing({ text }: { text: string }) {
   return <Frame><div className="ui-notice ui-notice--info"><span>{text}</span></div><p><a className="ui-button ui-button--secondary" href={href.kurse()}>Zu den Kursen</a></p></Frame>;
 }
 
-function LevelRunner({ userId, taskId }: { userId: string; taskId: string }) {
+function LevelRunner({ userId, taskId, stelle, lehrkraft }: { userId: string; taskId: string; stelle: Omit<KursStelle, "art">; lehrkraft: boolean }) {
+  const { oeffne: melde, dialog } = useKursMelden(lehrkraft ? "lehrkraft" : "kind");
   const { catalog, standing } = useCourseData(userId, { refresh: false });
   const summary = catalog!.tasks.find((item) => item.id === taskId)!;
   const runner = useCourseRunner({ taskId, version: summary.version, userId, onResult: applySubmit });
@@ -68,8 +72,10 @@ function LevelRunner({ userId, taskId }: { userId: string; taskId: string }) {
             onNext={() => navigate(next ? href.kursLevel(next.id) : href.kurseKapitel(world, summary.chapterId ?? ""))}
             onBack={back}
             backLabel="Kapitelübersicht"
+            onReport={(stand, danach) => melde({ ...stelle, art: "kurs", stand }, danach)}
           />
         </Suspense>
+        {dialog}
       </ToastProvider>
     </div>
   );

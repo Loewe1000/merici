@@ -14,7 +14,7 @@
 import { Hono, type Context } from "hono";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import {
-  FEEDBACK_CATEGORIES, REPORT_CATEGORIES, REPORT_SOURCES, REPORT_STATES, REPORT_STATUSES, TEACHER_REPORT_STATUSES, verdictsFor,
+  FEEDBACK_CATEGORIES, kursName, REPORT_CATEGORIES, REPORT_SOURCES, REPORT_STATES, REPORT_STATUSES, TEACHER_REPORT_STATUSES, verdictsFor,
 } from "../src/shared/reports.ts";
 import type {
   TeacherReportList, TeacherReportStatus, FeedbackCategory, FeedbackContext, Report, ReportCategory, ReportContext, ReportVerdict, ReportKind, ReportList, ReportSource, ReportSourceBase, ReportState, ReportStatus,
@@ -30,7 +30,8 @@ import { attachmentResponse, attachmentsFor, deleteOpenAttachment, linkAttachmen
 import { isAdmin } from "./sessions.ts";
 import { ACCESSIBLE_CLASSES_SQL } from "@app/server/access.ts";
 import { closeAdminDoneForTeachersOnce, listMine, markSeen, messagesFor, myUnreadCount, reporterConfirm, reporterReply, staffReply, syncReporterFromInternal } from "./tickets.ts";
-import { catalogTopic, checkReportBlock, sanitizeContextApp, sanitizeSuggestionExtra, TOPIC_REQUIRED } from "@app/server/reports.app.ts";
+import { catalogTopic, checkReportBlock, kursFuerMeldung, sanitizeContextApp, sanitizeSuggestionExtra, TOPIC_REQUIRED } from "@app/server/reports.app.ts";
+import { pruefeKursBereich, sanitizeKurs } from "./reports-kurs.ts";
 import {
   ANONYMOUS_KEEP_DAYS, ANONYMOUS_PER_HOUR, appRoute, cleanText, COMMENT_MAX, COMMENT_MIN, COMPETENCE_MAX, COMPETENCE_MIN, EXAMPLE_MAX, FEEDBACK_MAX, HOUR, isObject, length, NOTE_MAX, REPORTS_PER_HOUR, TOPIC_MAX,
 } from "./reports-basis.ts";
@@ -62,6 +63,12 @@ export function sanitizeContext(raw: unknown, anonymous = false): ReportContext 
   const input = isObject(raw) ? raw : {};
   const source: ReportSource = REPORT_SOURCES.includes(input.source as ReportSourceBase) ? (input.source as ReportSource) : "other";
   const state: ReportState = REPORT_STATES.includes(input.state as ReportState) ? (input.state as ReportState) : "edit";
+  // Kurs oder Spiel („Fehler melden“): keine Aufgabe, dafür Kurs und Level aus dem Katalog; ein unbekannter Kurs wirft
+  if (source === "course" || (input.kurs !== undefined && input.kurs !== null)) {
+    const kurs = sanitizeKurs(input.kurs, anonymous, kursFuerMeldung);
+    const route = typeof input.route === "string" ? appRoute(input.route.slice(0, 200)) : "";
+    return { state: "edit", source: "course", kurs, title: kursName(kurs).slice(0, 160), ...(route ? { route } : {}) };
+  }
   const context: ReportContext = { state, source };
   sanitizeContextApp(input, anonymous, context);
   if (typeof input.seed === "number" && Number.isInteger(input.seed) && input.seed >= 0 && input.seed <= 0xffffffff) context.seed = input.seed;
@@ -396,6 +403,10 @@ export function reportRoutes({ db, config, catalog }: { db: Db; config: Config; 
     const context = sanitizeContext(body.context, !c.get("user"));
     // Prüfung vor dem Speichern, die von der App abhängt (Werkstatt-Übungen: erfundene IDs, Version der Aufgabe)
     checkReportBlock(db, blockId, context);
+    if (context.kurs) {
+      if (blockId || level !== null || taskKey || stepIndex !== null) throw new HttpError(400, "Die Meldung enthält ungültige Angaben.");
+      pruefeKursBereich(context.kurs, category);
+    }
 
     const user = c.get("user");
     if (!takeSlot(c, user)) throw new HttpError(429, TOO_MANY);

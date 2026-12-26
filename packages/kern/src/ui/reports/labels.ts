@@ -4,7 +4,7 @@ import type { Report, ReportSource, ReportState } from "@app/src/shared/api-type
 import { CATEGORY_LABEL } from "@app/src/ui/ReportDialog";
 import { SOURCE_LABEL_EXTRA } from "@app/src/ui/reportList.app";
 import { formatClassName } from "../common";
-import { VERDICT_LABEL, type ReportSourceBase, type ReportStatus, type ReportVerdict } from "../../shared/reports";
+import { kursWorte, VERDICT_LABEL, type ReportKurs, type ReportSourceBase, type ReportStatus, type ReportVerdict } from "../../shared/reports";
 
 const SOURCE_LABEL_BASE: Record<ReportSourceBase, string> = {
   block: "freies Üben",
@@ -12,6 +12,7 @@ const SOURCE_LABEL_BASE: Record<ReportSourceBase, string> = {
   "class-sheet": "Trainingsplan der Klasse",
   "public-sheet": "öffentlicher Trainingsplan",
   "public-worksheet": "öffentliche Aufgabenserie",
+  course: "Kurs oder Spiel",
   preview: "Vorschau",
   other: "unbekannt",
 };
@@ -49,7 +50,11 @@ export function who(report: Report): string {
 }
 
 /** Bereich und Urteil als eine Überschrift: „Tipp · hilft mir nicht“ (ohne Urteil nur der Bereich) */
-export function reportWhat(category: string, verdict: ReportVerdict | null | undefined): string {
+export function reportWhat(category: string, verdict: ReportVerdict | null | undefined, kurs?: ReportKurs): string {
+  if (kurs) {
+    const worte = kursWorte(kurs.art, category, verdict);
+    return worte.urteil ? `${worte.bereich} · ${worte.urteil}` : worte.bereich;
+  }
   const area = (CATEGORY_LABEL as Record<string, string>)[category] ?? category;
   return verdict && VERDICT_LABEL[verdict] ? `${area} · ${VERDICT_LABEL[verdict]}` : area;
 }
@@ -73,8 +78,12 @@ const FINDING: Record<string, Partial<Record<ReportVerdict | "none", string>>> =
   other: { none: "Sonstiges" },
 };
 
+/** Filter „Kurse und Spiele“ im Postfach (eigener Eintrag neben den Bereichen der Aufgaben) */
+export const KURS_ART = { id: "kurs", label: "Kurse und Spiele" };
+
 /** Befund einer Aufgaben-Meldung als Überschrift, aus Sicht der Lehrkraft („Tipp hilft nicht weiter“) */
-export function findingOf(category: string, verdict: ReportVerdict | null | undefined): string {
+export function findingOf(category: string, verdict: ReportVerdict | null | undefined, kurs?: ReportKurs): string {
+  if (kurs) return kursWorte(kurs.art, category, verdict).befund;
   const table = FINDING[category];
   if (!table) return ART_LABEL[category] ?? category;
   return table[verdict ?? "none"] ?? table.none ?? ART_LABEL[category] ?? category;

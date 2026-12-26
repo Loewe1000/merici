@@ -587,7 +587,7 @@ export function baueSpiel(r, szene) {
   // Auf kleinen Bildschirmen rückt die Bühne unter die Erklärkarte, damit die Monster zu sehen bleiben
   szene.w.jeBild(() => {
     const k = $("karte");
-    szene.platzOben(!k.hidden && klein.matches ? k.offsetHeight + 6 : 0);
+    szene.platzOben(!k.hidden && klein.matches && k.offsetTop < $("pult").offsetTop ? k.offsetHeight + 6 : 0);
     $("schilder").classList.toggle("eng", !k.hidden && p?.gaeste.length > 2); // hochkant ist dann nur Platz für ein Namensschild
   });
 

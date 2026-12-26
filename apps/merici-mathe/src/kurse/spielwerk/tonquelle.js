@@ -1,5 +1,7 @@
 // Hält den Ton am Leben. Safari schickt einen AudioContext beim Wechsel in ein anderes Fenster schlafen („interrupted“) und weckt ihn
 // oft nicht mehr oder lässt ihn laufen, ohne dass etwas klingt. Darum: beim Verlassen schließen, bei der nächsten Berührung neu anlegen.
+import { beiPause, pausiert } from "./pause.js";
+
 /**
  * baue(ac) → Dinge, die an diesem Kontext hängen (Verstärker, Puffer). gewuenscht() → false bei „Ton aus“.
  * hole() liefert { ac, ...Dinge } oder null, wenn gerade nichts klingen kann.
@@ -25,7 +27,7 @@ export function tonquelle(baue = () => ({}), gewuenscht = () => true) {
   /** Bei jeder Berührung: aufwecken und kurz danach nachsehen, ob die Uhr des Tons wirklich läuft */
   function wecke() {
     getippt = performance.now();
-    if (!gewuenscht()) return;
+    if (!gewuenscht() || pausiert()) return;
     if (taub) weg();
     if (!da) neu();
     if (!da) return;
@@ -33,7 +35,7 @@ export function tonquelle(baue = () => ({}), gewuenscht = () => true) {
       t = ac.currentTime;
     if (ac.state !== "running") ac.resume().catch(() => {});
     setTimeout(() => {
-      if (da?.ac === ac && !document.hidden && (ac.state !== "running" || ac.currentTime === t)) taub = true;
+      if (da?.ac === ac && !document.hidden && !pausiert() && (ac.state !== "running" || ac.currentTime === t)) taub = true;
     }, 500);
   }
   // pointerdown allein genügt auf dem iPad nicht als Erlaubnis
@@ -41,9 +43,11 @@ export function tonquelle(baue = () => ({}), gewuenscht = () => true) {
   document.addEventListener("visibilitychange", () => document.hidden && weg(), { signal: ab.signal });
   window.addEventListener("pagehide", weg, { signal: ab.signal });
 
+  const abmelden = beiPause((an) => da && (an ? da.ac.suspend() : da.ac.resume()).catch(() => {}));
+
   return {
     hole() {
-      if (!gewuenscht()) return null;
+      if (!gewuenscht() || pausiert()) return null;
       if (taub && performance.now() - getippt < 1000) weg();
       if (!da) neu();
       if (!da) return null;
@@ -55,6 +59,7 @@ export function tonquelle(baue = () => ({}), gewuenscht = () => true) {
     },
     beende() {
       ab.abort();
+      abmelden();
       weg();
     },
   };

@@ -602,12 +602,12 @@ export function baueSpiel(r, szene) {
     };
     await r.fuehre([
       { text: `Du brauchst ${ziel()} nach ${nochSommer()}. Zieh an einer Ecke, bis deine Weide ${mit(5, "m")} lang und ${mit(4, "m")} breit ist.`,
-        ziel: ecke,
+        ziel: ecke, start: () => aufPult(true),
         fertig: () => fertig() || (w().b * w().h === 20 && Math.abs(w().b - w().h) === 1) },
       {
         text: `Innen wachsen ${formel(`${mit(5, "m")}${mal}${mit(4, "m")}${gleich}${m2(20)}`)} Gras, jedes Schaf braucht ${m2(4)}.
           Kaufe so viele Schafe, wie satt werden.`,
-        ziel: () => knoepfe(), start: () => haltFest(true), fertig: () => fertig() || zug.kauf[0] === 5,
+        ziel: () => knoepfe(), start: () => (aufPult(false), haltFest(true)), fertig: () => fertig() || zug.kauf[0] === 5,
       },
       { text: `${formel(`20${durch}4${gleich}5`)}, also 5 Schafe. Starte den Sommer und sieh zu.`, ziel: () => $("los"), fertig },
       { start: () => haltFest(false), text: "Die Schafe fressen ihr Gras. Danach werden sie geschoren.",
@@ -615,6 +615,7 @@ export function baueSpiel(r, szene) {
       { text: `Ist kein Platz frei und kein Schaf zu viel, ist die Weide voll. Dafür gibt es ${taler(lage.extra)} extra.
         Im Frühling steckst du den alten Zaun kostenlos um.`, ziel: () => $("weiter"), weiter: "Alles klar" },
     ]);
+    if (!hinweis && !r.fuehrt()) aufPult(false);
     if (meine !== lauf) return;
     fuehrt = false;
     if (fest) haltFest(false);
@@ -624,22 +625,24 @@ export function baueSpiel(r, szene) {
     const l = [...$("feld").querySelectorAll(`[data-art="${art}"]`)].map((b) => b.getBoundingClientRect()), o = r.wurzel.host.getBoundingClientRect();
     return l.length ? { x: l[0].left - o.left + 2, y: l[0].top - o.top + 2, b: l[1].right - l[0].left - 4, h: l[0].height - 4 } : null;
   };
+  /** Handy: Die Karte liegt auf dem Bedienfeld, die Weide bleibt frei */
+  const aufPult = (ja) => $("blatt").classList.toggle("zeigt", ja);
   /** Anfang eines anderen Levels: dieselben Handgriffe ohne vorgegebene Maße */
   function kurz() {
     const meine = lauf, alt = zug.weiden, fertig = () => phase !== "planen" || meine !== lauf;
     $("blatt").classList.toggle("unten", !!lage.messen); // Handy quer: Karte unter die Zeilen, die gerade dran sind
     void r.fuehre([
       { text: "Zieh an den Ecken der Weide oder verschiebe sie. Gras gibt es nur innerhalb des Zauns.",
-        fertig: () => fertig() || zug.weiden !== alt },
+        start: () => aufPult(true), fertig: () => fertig() || zug.weiden !== alt },
       ...(lage.messen ? [{ text: `Bestelle den Zaun: Zähle alle Seiten zusammen, an denen kein Fels und kein Wasser ist.
-        Für jeden Meter, der fehlt, läuft ein Tier weg.`, ziel: () => knoepfe("zaun"), fertig: () => fertig() || zug.zaun > 0 }] : []),
+        Für jeden Meter, der fehlt, läuft ein Tier weg.`, ziel: () => knoepfe("zaun"), start: () => aufPult(false), fertig: () => fertig() || zug.zaun > 0 }] : []),
       {
         text: `Länge mal Breite gibt die Quadratmeter Gras. Ein Schaf braucht ${m2(bedarf(lage, 0, stand.nr))}.
           Kaufe so viele Schafe, wie satt werden.`,
-        ziel: () => knoepfe(), fertig: () => fertig() || zug.kauf.some((k) => k > 0),
+        ziel: () => knoepfe(), start: () => aufPult(false), fertig: () => fertig() || zug.kauf.some((k) => k > 0),
       },
       { start: () => $("blatt").classList.remove("unten"), text: "Passt alles? Dann starte den Sommer und sieh zu.", ziel: () => $("los"), fertig },
-    ]);
+    ]).then(() => hinweis || r.fuehrt() || aufPult(false));
   }
   /** mitten in der Partie: nur zum Nachlesen */
   function lies() {

@@ -17,6 +17,8 @@ export interface Optionen {
   stumm?: boolean;
   ton?(stumm: boolean): void;
   melde?: { /** stufe: 1 für den ersten Tipp */ tipp?(stufe?: number): void; /** ein Versuch ging daneben */ versuch?(): void; geschafft?(): void; weiter?(): void };
+  /** Eintrag „Fehler melden“ hinter dem Fragezeichen, immer der letzte; ohne gibt es ihn nicht */
+  melden?(spiel: { /** kurzer Stand als Text */ stand(): string; /** Fokus nach dem Dialog */ zurueck(): void }): void;
   /** von der Lehrkraft für die Klasse festgelegt: Einstellung des Kurses → Wert (schreibweise.js) */
   einstellungen?: Readonly<Record<string, string>>;
   /** Sammelhefte und Rekorde auf diesem Gerät */

@@ -13,7 +13,7 @@ import type { CheckLog, ExampleLog, StepLog } from "@schule/luecken/src/shared/l
 import type { CalcMethodPrefs, CalcOp } from "@schule/luecken/src/content/methods";
 import type { PadLayout } from "@schule/luecken/src/shared/padLayout";
 import type { FreiRegel } from "@schule/kern/src/shared/frei-ueben";
-import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus, ReportAttachment } from "@schule/kern/src/shared/reports";
+import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportKurs, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus, ReportAttachment } from "@schule/kern/src/shared/reports";
 // Gemeinsame Konstanten und Typen der Rückmeldungen liegen im Kern und werden hier weitergereicht
 export { FEEDBACK_CATEGORIES, MESSAGE_MAX, REPORT_CATEGORIES, REPORT_VERDICTS, REPORT_VERDICT_IDS, VERDICT_LABEL, verdictsFor, REPORT_SOURCES, REPORT_STATES, REPORT_STATUSES, REPORTER_STATUS_LABEL, REPORTER_STATUSES, TEACHER_REPORT_STATUSES } from "@schule/kern/src/shared/reports";
 export type { FeedbackCategory, FeedbackContext, NewFeedback, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportReply, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus } from "@schule/kern/src/shared/reports";
@@ -1496,6 +1496,8 @@ export interface ReportContext {
   workshopVersion?: number;
   /** Zufallswert (Seed), mit dem die Aufgabe erzeugt wurde: bei Werkstatt-Übungen erzeugt der Server daraus den Aufgabentext für die Autor:in neu (task wird dort nicht angezeigt) */
   seed?: number;
+  /** Meldung aus einem Kurs oder Spiel (source „course“); Aufgabe, Übung und Stufe fehlen dann */
+  kurs?: ReportKurs;
 }
 
 export interface NewReport {

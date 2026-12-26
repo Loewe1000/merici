@@ -38,6 +38,10 @@ MCP: `server/course-mcp.ts` (`registerCourseMcpTools`: `kurse_stand`, `kurse_fre
 `src/ui/kinderkurs`: Kursliste, Übersicht und Fortschritt für Kurse, die im Browser prüfen (Server: `registerCourseActivity` mit `/api/simkurs`). Die App gibt ihre Kurse
 (`KinderKurs`) und je Kurs die Ansicht eines Levels mit, zuerst Merici Mathe (`apps/merici-mathe/src/kurse`). Merici Physik und Informatik haben eigene Seiten.
 
+## Fehler melden
+
+Jede Kursansicht hat oben rechts „Fehler melden“ (`useKursMelden` aus `packages/kern/src/ui/useKursMelden.tsx`, derselbe Dialog wie bei Aufgaben). Mitgeschickt werden Kurs, Level, ein kurzer Stand als Text, Fenster, Geräteart und Version. Der Server nimmt Titel und Adresse aus dem Katalog der App (`server/meldung.ts`) und speichert bei Gästen keinen Stand. Eine neue Ansicht liefert nur ihre Stelle und ihren Stand und hält sich an, solange der Dialog offen ist.
+
 ## Tests und Prüfungen
 
 In `apps/merici-informatik`: `npm run test:kurse` (alle `server/tests/course-*.test.ts` dieses Pakets, laufen mit den Hubs der App), `npm run audit:content` (Level-Inhaltsaudit),

@@ -54,7 +54,7 @@ export type Phase =
   | { kind: "ready" };
 
 /** Was die Seite um den TaskScreen herum selbst liefert (Navigation, Kopfzeile). */
-export type NavigationProps = "position" | "chapterTitle" | "pflicht" | "hasNext" | "chapterDone" | "onNext" | "onBack" | "backLabel";
+export type NavigationProps = "position" | "chapterTitle" | "pflicht" | "hasNext" | "chapterDone" | "onNext" | "onBack" | "onReport" | "backLabel";
 
 export interface RunnerArgs {
   taskId: string;

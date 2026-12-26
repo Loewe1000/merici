@@ -7,6 +7,7 @@ export const profil: AppProfil = {
   slug: "merici-mathe",
   key: "mericimathe",
   fach: "Mathe",
+  kursMelden: true,
   gerechnet: "gerechnet",
   geuebt: "gerechnet",
   kursCode: "ma",

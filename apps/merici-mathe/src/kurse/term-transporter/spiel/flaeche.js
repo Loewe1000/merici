@@ -4,6 +4,7 @@
 // Finger, Reihenfolge des Zeichnens. Wie Boden, Band, Gerät und Paket aussehen,
 // sagt der Stil (plakat.js). Ein Feld ist 100 Einheiten breit.
 
+import { pausiert } from "../../spielwerk/pause.js";
 import { zahlText } from "./band.js";
 import { BREITE, TIEFE, bahn, bruecken, punktAuf, teile, unterDach } from "./netz.js";
 
@@ -23,7 +24,7 @@ export class Flaeche {
     this.waechter = new ResizeObserver(() => this.passeAn());
     this.waechter.observe(behaelter);
     let letzte = 0;
-    const bild = (t) => { this.uhr = requestAnimationFrame(bild); const dt = Math.min(50, t - letzte); letzte = t; this.tick(dt); };
+    const bild = (t) => { this.uhr = requestAnimationFrame(bild); const dt = Math.min(50, t - letzte); letzte = t; if (!pausiert()) this.tick(dt); };
     this.uhr = requestAnimationFrame(bild);
   }
 

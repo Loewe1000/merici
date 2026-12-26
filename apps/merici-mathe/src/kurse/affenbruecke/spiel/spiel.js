@@ -88,7 +88,8 @@ export function baueSpiel(r, s) {
     k.classList.toggle("flach", flach);
     if (!flach) {
       if (!klein.matches) return null;
-      const unten = f.y + f.h - h - 4,
+      const hoch = k.offsetHeight, // die Karte war eben vielleicht noch flach, dann stimmt h nicht
+        unten = f.y + f.h - hoch - 4,
         o = gemeint?.punkt && kreisOrt(); // liegt der gemeinte Ort dort, kommt die Karte nach oben
       return { x: f.x + (f.b - b) / 2, y: o && o.y + o.h > unten ? f.y + 4 : unten };
     }

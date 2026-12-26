@@ -6,11 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, EyeOff, FileText, KeyRound, Laptop, ListChecks, Play, Users } from "lucide-react";
 import { apiRequest } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { useKursMelden, type KursStelle } from "@schule/kern/src/ui/useKursMelden";
 import { mitBasis } from "@schule/kern/src/basis";
 import type { BurgBereichId } from "../../burg/ids";
 import { BURG_TEXT } from "../../burg/texte";
 import type { BurgUebersicht } from "../../shared/burg-types";
-import { Button, ButtonLink, IconButton, Meter, Segmented, useToast } from "../course/ds";
+import { Button, ButtonLink, IconButton, Meter, MoreMenu, Segmented, useToast } from "../course/ds";
 import KlasseFenster from "./KlasseFenster";
 import ThemenFenster from "./ThemenFenster";
 import "./burg.css";
@@ -20,12 +21,13 @@ const spielAdresse = (ordner: string, bereich: BurgBereichId, n: "" | "csa" | "0
 /** Ohne Maus lässt sich die Figur nicht steuern */
 const ohneMaus = () => typeof matchMedia === "function" && !matchMedia("(any-pointer: fine)").matches;
 
-export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: BurgBereichId; titel: string; lehrkraft: boolean; onBack: () => void }) {
+export default function Burg({ bereich, stelle, titel, lehrkraft, onBack }: { bereich: BurgBereichId; stelle: Omit<KursStelle, "art">; titel: string; lehrkraft: boolean; onBack: () => void }) {
   const [daten, setDaten] = useState<BurgUebersicht | null>(null);
   const [fehler, setFehler] = useState("");
   const [art, setArt] = useState<"neu" | "ueben">("neu");
   const [fenster, setFenster] = useState<"klasse" | "themen" | null>(null);
   const toast = useToast();
+  const { oeffne: melde, dialog } = useKursMelden(lehrkraft ? "lehrkraft" : "kind");
   const laden = useCallback(() => {
     setFehler("");
     apiRequest<BurgUebersicht>("GET", "/api/burg", undefined, { cache: "no-store" }).then(setDaten).catch((e: Error) => setFehler(e.message));
@@ -45,7 +47,9 @@ export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: B
       <header className="burg-kopf">
         <IconButton label="Zurück zum Kurs" onClick={onBack}><ChevronLeft size={24} aria-hidden="true" /></IconButton>
         <div><p className="ui-kicker">Crypto-Castle</p><h1>{titel}</h1></div>
+        <MoreMenu label="Mehr" items={[{ label: "Fehler melden", onSelect: () => melde({ ...stelle, art: "spiel" }) }]} />
       </header>
+      {dialog}
       <img className="burg-bild" src={mitBasis("/welten/burg.webp")} alt="" width={1280} height={800} />
       <p className="ui-text">{BURG_TEXT[bereich]}</p>
       {fehler && <ErrorBox message={fehler} onRetry={laden} />}

@@ -3,6 +3,7 @@
 // für die Lehrkraft abgeleitet; der Stand der meldenden Person steht nur lesend daneben.
 import type { FeedbackCategory, Report, ReportKind, ReportMessage } from "@app/src/shared/api-types";
 import { FEEDBACK_LABEL } from "../FeedbackDialog";
+import { kursName } from "../../shared/reports";
 import { ART_LABEL, findingOf } from "./labels";
 
 /**
@@ -105,6 +106,7 @@ export function stageSub(report: Report): string {
 
 /** Name der Übung: Titel, sonst „Übung nicht mehr vorhanden“ (nie die interne Kennung) */
 export function exerciseName(report: Report): string {
+  if (report.context?.kurs) return kursName(report.context.kurs);
   return report.blockTitle ?? (report.blockId ? "Übung nicht mehr vorhanden" : report.context?.title ?? "Unbekannte Übung");
 }
 
@@ -120,13 +122,14 @@ const FEEDBACK_SHORT: Record<FeedbackCategory, string> = { bug: "Fehler", idea: 
 export function titleOf(report: Report): string {
   if (report.kind === "suggestion") return suggestionTopic(report);
   if (report.kind === "feedback") return FEEDBACK_LABEL[report.category as FeedbackCategory] ?? "Feedback";
-  return findingOf(report.category, report.verdict);
+  return findingOf(report.category, report.verdict, report.context?.kurs);
 }
 
 /** Art als Kurzwort (Marke, Filter) */
 export function artOf(report: Report): string {
   if (report.kind === "suggestion") return "Vorschlag";
   if (report.kind === "feedback") return FEEDBACK_SHORT[report.category as FeedbackCategory] ?? "Feedback";
+  if (report.context?.kurs) return report.context.kurs.art === "spiel" ? "Spiel" : "Kurs";
   return ART_LABEL[report.category] ?? report.category;
 }
 

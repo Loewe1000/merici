@@ -6,6 +6,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState
 import { ChevronDown, ChevronLeft, Columns3, FlaskConical, Flag, Grab, Grid2x2, Hammer, Library, Pause, Play, Plus, RotateCw, Sailboat, Square, StepForward, Waves, Waypoints, Wrench } from "lucide-react";
 import { apiRequest } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
+import { useKursMelden, type KursStelle } from "@schule/kern/src/ui/useKursMelden";
 import { fromCode } from "../../course/code";
 import { programFromWorkspace } from "../../course/blockProgram";
 import type { Program } from "../../course/engine";
@@ -17,7 +18,7 @@ import { pruefeStand, type Spielstand } from "../../treibgut/stand";
 import { hat, type Gut, type RoboterId } from "../../treibgut/welt";
 import type { BlockEditorHandle } from "../course/BlockEditor";
 import Splitter from "../course/Splitter";
-import { Button, IconButton, Menu, Segmented, useToast } from "../course/ds";
+import { Button, IconButton, Menu, MoreMenu, Segmented, useToast } from "../course/ds";
 import { Auftragskarte, Ergebniskarte } from "./Auftrag";
 import { BaumFenster, BibliothekFenster, KlasseFenster, NeuFenster, TestFenster, WimpelFenster } from "./Fenster";
 import { REITER, roboterDa, Spiel, type KaufAntwort, type Tempo, type TestErgebnis, type Weiter } from "./spiel";
@@ -28,7 +29,7 @@ import "./treibgut.css";
 const BlockEditor = lazy(() => import("../course/BlockEditor"));
 const CodeEditor = lazy(() => import("../course/CodeEditor"));
 
-export default function TreibgutSeite({ onBack, lehrkraft = false }: { onBack: () => void; lehrkraft?: boolean }) {
+export default function TreibgutSeite({ onBack, stelle, lehrkraft = false }: { onBack: () => void; stelle: Omit<KursStelle, "art">; lehrkraft?: boolean }) {
   const [daten, setDaten] = useState<{ stand: Spielstand | null; revision: number } | null>(null);
   const [fehler, setFehler] = useState("");
   const laden = useCallback(() => {
@@ -40,12 +41,12 @@ export default function TreibgutSeite({ onBack, lehrkraft = false }: { onBack: (
   useEffect(laden, [laden]);
   if (fehler) return <main className="ui-page ui-page--narrow" id="main"><ErrorBox message={fehler} onRetry={laden} /></main>;
   if (!daten) return <main className="ui-page ui-page--narrow" id="main"><Loading text="Der Fluss lädt …" /></main>;
-  return <Seite daten={daten} onBack={onBack} lehrkraft={lehrkraft} />;
+  return <Seite daten={daten} stelle={stelle} onBack={onBack} lehrkraft={lehrkraft} />;
 }
 
 type Fenster = { art: "baum"; id?: string } | { art: "neu"; id: string } | { art: "bib"; id?: string } | { art: "wimpel" } | { art: "klasse" } | { art: "test"; test: TestErgebnis; kauf?: Extract<KaufAntwort, { art: "pruefung" }> } | null;
 
-function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null; revision: number }; onBack: () => void; lehrkraft: boolean }) {
+function Seite({ daten, stelle, onBack, lehrkraft }: { daten: { stand: Spielstand | null; revision: number }; stelle: Omit<KursStelle, "art">; onBack: () => void; lehrkraft: boolean }) {
   const spiel = useMemo(() => new Spiel(daten.stand, daten.revision), [daten]);
   useSyncExternalStore(spiel.abonniere, spiel.lesen);
   const toast = useToast();
@@ -60,6 +61,21 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
   // Zeigt ein Fenster die Welt nicht mehr, ruht der Fluss: Beim Lesen soll nichts verloren gehen.
   const liefVorher = useRef(true);
   const oeffne = useCallback((f: Fenster) => setFenster((alt) => { if (!alt && f) { liefVorher.current = spiel.laeuft; spiel.setzeLauf(false); } if (alt && !f && liefVorher.current) spiel.setzeLauf(true); return f; }), [spiel]);
+
+  const { oeffne: melde, dialog } = useKursMelden(lehrkraft ? "lehrkraft" : "kind");
+  const meldeFehler = () => {
+    const lief = spiel.laeuft, p = spiel.programm(), f = spiel.fehler[spiel.roboter];
+    spiel.setzeLauf(false);
+    let programm = p?.code ?? "";
+    if (p?.sprache === "blocks") try { programm = JSON.stringify(programFromWorkspace(p.bloecke, { allowLoose: true })); } catch { /* leer oder halb gebaut: ohne */ }
+    const stand = [
+      `Auftrag: ${spiel.stand.frei ? "freier Fluss" : spiel.auftrag.titel} (${spiel.stand.auftrag})`,
+      `Roboter: ${spiel.roboter}, Tempo ${spiel.tempo}, ${lief ? "läuft" : "steht"}`,
+      f ? `Fehler im Programm: ${f.text}` : "",
+      programm ? `Programm (${p!.sprache}): ${programm}` : "",
+    ].filter(Boolean).join("\n");
+    melde({ ...stelle, art: "spiel", stand }, () => spiel.setzeLauf(lief));
+  };
 
   useEffect(() => {
     spiel.beginne();
@@ -97,7 +113,9 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
           <Button variant={kaufbar ? "primary" : "secondary"} onClick={() => oeffne({ art: "baum" })}><Hammer size={20} aria-hidden="true" /> <span>Ausbau</span>{kaufbar > 0 && <span className="tg-zahl" aria-label={`${kaufbar} möglich`}>{kaufbar}</span>}</Button>
           <Button variant="secondary" onClick={() => oeffne({ art: "bib" })}><Library size={20} aria-hidden="true" /> <span>Programme</span></Button>
           <IconButton label="Wimpel" onClick={() => oeffne({ art: "wimpel" })}><Flag size={22} aria-hidden="true" /></IconButton>
-          {lehrkraft && <Menu label="Für Lehrkräfte" button="Lehrkraft" buttonClassName="ui-button ui-button--ghost" items={[{ label: "Stand der Klasse", onSelect: () => oeffne({ art: "klasse" }) }, { label: "Lösung zu diesem Auftrag", disabled: spiel.stand.frei, onSelect: () => void loesung() }, { kind: "separator" }, { kind: "label", label: "Vorführen, ohne zu speichern" }, ...stufen.map((s) => ({ label: s.name, onSelect: () => void vorfuehren(s.id) }))]} />}
+          {lehrkraft
+            ? <Menu label="Für Lehrkräfte" button="Lehrkraft" buttonClassName="ui-button ui-button--ghost" items={[{ label: "Stand der Klasse", onSelect: () => oeffne({ art: "klasse" }) }, { label: "Lösung zu diesem Auftrag", disabled: spiel.stand.frei, onSelect: () => void loesung() }, { label: "Fehler melden", onSelect: meldeFehler }, { kind: "separator" }, { kind: "label", label: "Vorführen, ohne zu speichern" }, ...stufen.map((s) => ({ label: s.name, onSelect: () => void vorfuehren(s.id) }))]} />
+            : <MoreMenu label="Mehr" items={[{ label: "Fehler melden", onSelect: meldeFehler }]} />}
         </div>
       </header>
       {spiel.vorfuehrung && <div className="tg-band"><span>Vorführung: Alle Aufträge davor sind gelöst. Nichts davon wird gespeichert.</span><Button variant="secondary" onClick={() => spiel.beendeVorfuehrung()}>Beenden</Button></div>}
@@ -118,6 +136,7 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
       {fenster?.art === "wimpel" && <WimpelFenster spiel={spiel} onClose={() => oeffne(null)} />}
       {fenster?.art === "klasse" && <KlasseFenster onClose={() => oeffne(null)} />}
       {fenster?.art === "test" && <TestFenster test={fenster.test} pruefung={fenster.kauf?.offen} name={fenster.kauf && ausbau(fenster.kauf.id)!.name} onClose={() => oeffne(null)} />}
+      {dialog}
     </main>
   );
 }

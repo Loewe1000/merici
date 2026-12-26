@@ -61,6 +61,8 @@ export function baueSpiel(r, s) {
   // Sonst stehen Tipps oben zwischen Titel und Zähler, damit alle Tore zu sehen und anzutippen sind.
   const quer = matchMedia("(orientation: landscape) and (max-height: 500px)"),
     hoch = matchMedia("(orientation: portrait)");
+  /** Kleines Handy hochkant: Dort ist über dem Kanal kein Platz für eine Karte */
+  const winzig = () => hoch.matches && $("blatt").clientHeight < 640;
   /** Freie Breite zwischen Titel und Zähler */
   const oberplatz = () => $("rechtsoben").getBoundingClientRect().left - $("kopf").getBoundingClientRect().right - 24;
   /** Auf schmalen Tablets hat die flache Karte mehr Zeilen, der Kanal rückt etwas nach unten */
@@ -78,11 +80,16 @@ export function baueSpiel(r, s) {
       s.luft(oberluft());
       return { x: a.right - o.left + 12 + (platz - breit) / 2, y: a.top - o.top, b: breit };
     }
-    s.luft(hoch.matches ? Math.max(kartenhoehe || tippRaum(), h) + 6 : 0);
-    if (hoch.matches) return { x: (f.b - b) / 2, y: f.y + 2 };
+    if (winzig()) s.luft(0);
+    else s.luft(hoch.matches ? Math.max(kartenhoehe || tippRaum(), h) + 6 : 0);
+    if (winzig() && !r.fuehrt()) { // Tipps über das Bedienfeld, der Kanal bleibt groß
+      $("karte").style.width = q.width + "px";
+      return { x: q.left - o.left, y: q.bottom - o.top - $("karte").offsetHeight, b: q.width };
+    }
+    if (hoch.matches) return { x: (f.b - b) / 2, y: f.y + 2, fest: !winzig() }; // der Kanal macht dort Platz
     return quer.matches ? { x: q.left - o.left, y: q.top - o.top, b: q.width } : null;
   });
-  s.w.jeBild(() => $("karte").hidden && s.luft(hoch.matches && kartenhoehe ? kartenhoehe + 6 : 0));
+  s.w.jeBild(() => $("karte").hidden && s.luft(hoch.matches && kartenhoehe && !winzig() ? kartenhoehe + 6 : 0));
   /** Höhe der größten Karte, damit die Bühne in der Einführung stehen bleibt */
   function messeKarten(texte) {
     const karte = $("karte").cloneNode(true),
@@ -109,7 +116,7 @@ export function baueSpiel(r, s) {
     },
     ziel() {
       if (hinweis?.becken === undefined) return null;
-      if (!quer.matches) s.luft(hoch.matches ? tippRaum() + 6 : oberluft()); // erst rückt der Kanal, dann kommt der Ring
+      if (!quer.matches) s.luft(hoch.matches ? (winzig() ? 0 : tippRaum() + 6) : oberluft()); // erst rückt der Kanal, dann kommt der Ring
       return s.beckenrechteck(hinweis.becken);
     },
     zu: () => (hinweis = null),

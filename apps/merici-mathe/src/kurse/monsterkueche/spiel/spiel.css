@@ -148,6 +148,16 @@
   .buch li { padding: 0.1rem 0.2rem 0.2rem; }
   .buch li span { font-size: 0.85rem; }
 }
+@media (orientation: portrait) and (max-width: 700px) {
+  #wahl:not(:has(.lang)) { grid-template-columns: repeat(5, 1fr); }
+}
+@media (orientation: portrait) and (max-width: 700px) and (max-height: 640px) {
+  :host { --k: 44px; }
+  #feld { gap: 0.3rem; }
+  #regeln { padding-top: 0.25rem; gap: 0.2rem; }
+  #legen { padding-top: 0.3rem; gap: 0.25rem; }
+  #unten { min-height: 3.6rem; }
+}
 /* Kleine Bildschirme: Notizen als zwei Zeilen mit fester Höhe, damit die Bühne nie springt */
 @media (orientation: portrait) and (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
   #zettel { --z: 3.4rem; border: 0; padding: 0; height: var(--z); grid-template: "a b" auto "c d" auto / auto minmax(0, 1fr); column-gap: 0.7rem; align-items: center; align-content: space-evenly; }
@@ -159,6 +169,7 @@
   #zettel p { font-size: 1.25rem; line-height: 1.2; gap: 0 0.55rem; min-height: 1.2em; align-content: center; }
   #zettel p.viel { font-size: 0.92rem; line-height: 1; gap: 0 0.4rem; min-height: 0; }
 }
+@media (orientation: portrait) and (max-width: 700px) and (max-height: 640px) { #zettel { --z: 2.8rem; } }
 @media (orientation: landscape) and (max-height: 500px) {
   #zettel { --z: 2.7rem; }
   #zettel h3 { font-size: 0.9rem; line-height: 1.1; }

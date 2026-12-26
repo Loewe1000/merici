@@ -7,6 +7,7 @@ export const profil: AppProfil = {
   slug: "angelektron",
   key: "angelektron",
   fach: "Physik",
+  kursMelden: true,
   gerechnet: "gerechnet",
   geuebt: "gerechnet",
   kursCode: "ph",

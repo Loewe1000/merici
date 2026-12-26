@@ -3,6 +3,8 @@
 import { bytes, isObject, MAX_TASK_BYTES, MAX_TRACE_BYTES } from "@schule/kern/server/reports-basis.ts";
 import type { Db } from "./db.ts";
 import type { ReportContext, SuggestionContext } from "../src/shared/api-types.ts";
+import { kursSuche } from "@schule/kurse/server/meldung.ts";
+import { catalog as kurse } from "./course-catalog.app.ts";
 
 /** App-eigener Teil des Kontexts: Aufgabe, Protokoll der Ansicht, Hinweis-Marke, Zahl der offenen Tipps.
  *  Ohne Anmeldung (anonymous) werden Aufgabe und Protokoll gar nicht gespeichert. */
@@ -31,3 +33,6 @@ export function sanitizeSuggestionExtra(_input: Record<string, unknown>, _contex
 
 /** Prüfung vor dem Speichern einer Aufgaben-Meldung zu einer Übung: hier keine */
 export function checkReportBlock(_db: Db, _blockId: string | null, _context: ReportContext): void {}
+
+/** Kurs und Level einer Meldung aus einem Kurs oder Spiel (null = gibt es nicht) */
+export const kursFuerMeldung = kursSuche(kurse, { kurs: (id) => `#/kurse/${id}`, level: (_kurs, level) => `#/kurs/level/${level}` });

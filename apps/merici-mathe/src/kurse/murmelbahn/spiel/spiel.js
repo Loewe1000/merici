@@ -3,6 +3,8 @@ import { FARBEN, ZM } from "./szene.js";
 import { groesstesX0, kurventeile, lauf, optionen, R, STUFE, term, TYPEN, uebergaenge, wert } from "./bahn.js";
 import { PROBEBAHN } from "./level.js";
 import { baueKurve } from "./kurve.js";
+import { pausiert } from "../../spielwerk/pause.js";
+import { standText } from "../../spielwerk/stand.js";
 import { plane, tipp } from "./tipps.js";
 import { einlegen } from "./loeser.js";
 import { zufallsbahn } from "./zufall.js";
@@ -29,7 +31,7 @@ let erklaert = false;
  * Das Spiel in seinem Gerüst (index.js). `melde`: tipp (Stufe 1 bis 3), versuch, geschafft, weiter.
  * Gibt { starte(bahn, { nummer, letztes, erklaeren }), beende(), probe } zurück.
  */
-export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon }) {
+export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, melden, merkeTon }) {
   const ende = new AbortController(),
     { signal } = ende;
   // L = Bahn auf dem Brett. teile[i].n = fester Platz des Namens (0 f, 1 g, 2 h). wahl: Index in teile, -2 = angebaute Rampe, -1 = nichts.
@@ -460,7 +462,8 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
   /** Alles nach L, teile, tang neu hinstellen */
   function aufbauen() {
     $("name").textContent = uebung || L.zufall ? L.name : `${ort.nummer}. ${L.name}`;
-    $("hilfe").disabled = !!uebung;
+    $("tipp").hidden = $("erklaerung").hidden = !!uebung;
+    $("hilfe").disabled = !!uebung && !melden;
     s.richter.position.set(L.start[0], L.start[1], ZM);
     s.setzeSterne(L.sterne);
     s.zeigeSterne(letzter?.getroffen);
@@ -631,11 +634,13 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
   ];
   const wertVon = (w) => (typeof w === "function" ? w() : w),
     darf = (a) => wertVon(SCHRITTE[uebung.i].darf).includes(a);
+  /** Keine Karte liegt am Handy über der Kopfzeile: Zurück, „?“ und Ton bleiben frei */
+  const unterKopf = () => $("kopfzeile").getBoundingClientRect().bottom + (flach() ? 4 : 6);
   const kartenOrt = () => {
     const [x, y] = s.schirm(1.1, 9.2),
       [r] = s.schirm(8.2, 0),
       b = Math.min(r - x, Math.max(300, innerWidth * 0.3));
-    if (flach()) return [8, 4, innerWidth - $("tisch").offsetWidth - 24];
+    if (flach()) return [8, unterKopf(), innerWidth - $("tisch").offsetWidth - 24];
     return klein() && innerWidth < innerHeight ? [8, null, innerWidth - 16, $("term").getBoundingClientRect().top - 2] : [r - b, y, b];
   };
   function schritt() {
@@ -650,7 +655,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
       skip: beende,
       tu: beende,
       weiter: z.ende ? (uebung.vorher ? "Zurück zur Bahn" : "Los geht’s") : null,
-      ort: kartenOrt,
+      ort: () => (klein() && !flach() && innerWidth < innerHeight ? tippOrt(undefined, true) : kartenOrt()),
     });
   }
   /** vorher = Zustand der laufenden Bahn (bei „?“), damit der Bau erhalten bleibt */
@@ -712,7 +717,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
       text: t ? t.text : satz(L.tipp),
       schritt: n + 1,
       von: ergebnis || t?.los ? 0 : 3,
-      ort: () => tippOrt(t?.ort),
+      ort: () => tippOrt(t?.ort, !!t?.los),
       ziel: () => (t?.los ? $("los") : t?.ort ? feld(t.ort) : null),
       mehr: n < 2 && !ergebnis && !t?.los ? "Noch ein Tipp" : "",
       skip() {
@@ -733,7 +738,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
   };
   /** Platz der Tippkarte: dort, wo sie am wenigsten vom Brett verdeckt. Handy: volle Breite, unten vor dem Bedienfeld oder oben */
   let ecke = 0;
-  function tippOrt(marke) {
+  function tippOrt(marke, amKnopf = false) {
     const std = kartenOrt(),
       k = $("karte"),
       schmal = std[1] === null || flach();
@@ -761,14 +766,21 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
         return w;
       };
     const orte = schmal
-        ? [flach() ? [8, innerHeight - h - 6] : [8, std[3] - h], [8, flach() ? 4 : $("kopfzeile").getBoundingClientRect().bottom + 6], [8, 5]]
-        : [[r - b, o], [l, o], [m, o], [r - b, u - h], [l, u - h], [m, u - h], [m, $("tisch").getBoundingClientRect().top - h - 10]],
-      lasten = orte.map((p, i) => last(p) - (i === ecke ? 3 : 0) - (i ? 0 : 0.5) + (i === (schmal ? 2 : 6) ? 30 : 0)); // über der Kopfzeile oder unter dem Brett nur im Notfall; bleibt stehen, solange es geht
+        ? [flach() ? [8, innerHeight - h - 6] : [8, std[3] - h], [8, unterKopf()], ...(flach() || amKnopf ? [] : [[8, innerHeight - h - 8]])]
+        : [[r - b, o], [l, o], [m, o], [r - b, u - h], [l, u - h], [m, u - h], [m, $("tisch").getBoundingClientRect().top - h - 10], ...[0.15, 0.3, 0.4, 0.6, 0.7, 0.85].flatMap((z) => [[l + (r - b - l) * z, o], [l + (r - b - l) * z, u - h]])], // zuletzt Plätze dazwischen: Oft liegt dort kein Stern
+      lasten = orte.map((p, i) => last(p) - (i === ecke ? 3 : 0) - (i ? 0 : 0.5) + (schmal ? (i === 2 ? 4 : 0) : i === 6 ? 30 : i > 6 ? 0.5 : 0)); // Handy: auf dem Bedienfeld, wenn das Brett sonst verdeckt ist, nie über der Kopfzeile. Sonst: unter dem Brett nur im Notfall. Bleibt stehen, solange es geht
     ecke = lasten.indexOf(Math.min(...lasten));
     return [...orte[ecke], std[2]];
   }
   let letzt = 0;
+  let stand = 0; // so lange stand die Uhr schon (Melde-Dialog)
   function takt(ms) {
+    if (pausiert()) {
+      stand += ms - letzt || 0;
+      letzt = ms;
+      s.bild(0, (ms - stand) / 1000, !!rollt); // nur zeichnen, falls sich das Fenster ändert
+      return void (bildnr = requestAnimationFrame(takt));
+    }
     const dt = Math.min(0.05, (ms - letzt) / 1000 || 0);
     letzt = ms;
     if (rollt) {
@@ -804,7 +816,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
       }
       if (rollt.zeit * 120 >= e.weg.length - 1) fertig();
     }
-    if (s.bild(dt, ms / 1000, !!rollt) && !rollt) setzeTexte();
+    if (s.bild(dt, (ms - stand) / 1000, !!rollt) && !rollt) setzeTexte();
     bildnr = requestAnimationFrame(takt);
   }
   /** Bahnname immer in einer Zeile: auf dem Handy so klein wie nötig */
@@ -1035,6 +1047,21 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
     halteAn();
     tippZu();
     erklaere({ L, teile, tang, wahl, dran, blind, versuche, letzter, ergebnis });
+  };
+  $("fehler").hidden = !melden;
+  $("fehler").onclick = () => {
+    auswahl(false);
+    melden({
+      stand: () => {
+        const b = bau(), rund = (x) => (typeof x === "number" ? Math.round(x * 1000) / 1000 : x);
+        return standText([
+          ["Level", $("name")], ["Sterne", $("zaehler").getAttribute("aria-label") ?? ""], ["Hinweis", $("satz")], ["Bedienfeld", $("term")],
+          ["Lage", [rollt && "Murmel rollt", uebung && "Einführung", tippOffen && `Tipp ${tippNr + 1} offen`, ergebnis && "Ergebnis offen", `Versuche ${versuche}`].filter(Boolean).join(", ")],
+          ["Bahn", JSON.stringify(b, (k, x) => (k === "farbe" ? undefined : rund(x))), 700],
+        ]);
+      },
+      zurueck: () => $("hilfe").focus({ preventScroll: true }),
+    });
   };
   const zeigeTon = () => {
     $("ton").innerHTML = svg(TON[klang.stumm ? "aus" : "an"]);

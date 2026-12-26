@@ -19,6 +19,7 @@ import { WEEKDAY_SHORT } from "@schule/kern/src/shared/schedule.ts";
 import { releaseRunKey } from "../overview.ts";
 import { entryDone } from "../../src/shared/api-types.ts";
 import { serverProfil } from "@schule/kern/server/profil.ts";
+import { kursDto } from "@schule/kern/server/mcp-kurs.ts";
 
 // ---------------------------------------------------------------------------
 // Pseudonyme
@@ -358,18 +359,20 @@ export function reportDto(report: Report, code: string | null, filter: (text: st
     return `${CHILD_TEXT_MARK} ${clean.length > max ? clean.slice(0, max) + " …" : clean}`;
   };
   const aufgabe = task ? safeTaskText(task, filter, ctx?.log) : null;
+  const kurs = kursDto(ctx?.kurs, report.category, report.verdict, (text) => (text ? `${DEVICE_TEXT_MARK} ${filter(text)}` : undefined));
   return compact({
     id: report.id,
     tag: day(report.createdAt),
     kind: code ?? undefined,
     klassen: (report.classes ?? []).map((k) => (opts.className ? opts.className(k.id, k.name) : k.name)),
-    art: REPORT_KIND_LABEL[report.category] ?? report.category,
+    art: kurs?.bereich ?? REPORT_KIND_LABEL[report.category] ?? report.category,
+    kurs: kurs?.kurs,
     uebung: report.blockTitle ? report.blockId ?? undefined : undefined, // nur Übungen aus dem Katalog (die ID schickt das Gerät)
     titel: report.blockTitle ?? undefined,
     stufe: report.level ?? undefined,
-    zeitpunkt: ctx ? REPORT_STATE_LABEL[ctx.state] : undefined,
+    zeitpunkt: ctx && !kurs ? REPORT_STATE_LABEL[ctx.state] : undefined,
     // Urteil des Baukastens (fester Text); ohne Kommentar entfällt die Zeile samt Marke
-    urteil: report.verdict ? VERDICT_LABEL[report.verdict] : undefined,
+    urteil: kurs ? kurs.urteil : report.verdict ? VERDICT_LABEL[report.verdict] : undefined,
     kommentar_des_kindes: report.comment ? fremd(report.comment, 300) : undefined,
     aufgabe: aufgabe ?? undefined,
     stand: report.teacherStatus,

@@ -1,10 +1,12 @@
 // „Ergibt keinen Sinn?“: kleiner Dialog zum Melden (Kategorie + kurzer Kommentar), für alle Apps gleich.
+// Dieselbe Oberfläche meldet Fehler in Kursen und Spielen (draft.context.kurs, KursMelden.tsx): eigene Überschrift, eigene Bereiche und Urteile, dieselben gespeicherten Werte.
 // Die Meldung trägt die Aufgabe und den Stand beim Melden (Momentaufnahme: reportDraft in der Weiche @app/src/ui/reportDraft.app).
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CircleCheck, X } from "lucide-react";
 import { verdictsFor, type ReportCategory, type ReportVerdict } from "@app/src/shared/api-types";
 import { api, errorMessage } from "@app/src/api";
 import { CATEGORY_LABEL, REPORT_PRIVACY_NOTE, reportExcerpt } from "@app/src/ui/reportDraft.app";
+import { KURS_BEREICHE } from "../shared/reports";
 import { COMMENT_MAX, COMMENT_MIN, type ReportDraft } from "./reportBasis";
 import { useUngespeichert } from "./ungespeichert";
 import "./report-dialog.css";
@@ -18,7 +20,10 @@ const CATEGORIES = Object.keys(CATEGORY_LABEL) as ReportCategory[];
  * Dialog oben am Bildschirm (nicht mittig), damit die iPad-Tastatur ihn nicht verdeckt; folgt dem sichtbaren
  * Bereich (visualViewport), falls Safari beim Tippen verschiebt.
  */
-export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: () => void }) {
+export function ReportDialog({ draft, onClose, hinweis = REPORT_PRIVACY_NOTE }: { draft: ReportDraft; onClose: () => void; /** wer was sieht (Zeile unter dem Textfeld) */ hinweis?: string | null }) {
+  const bereiche = draft.context.kurs ? KURS_BEREICHE[draft.context.kurs.art] : null;
+  const categories = bereiche ? (Object.keys(bereiche) as ReportCategory[]) : CATEGORIES;
+  const titel = bereiche ? "Fehler melden" : "Aufgabe melden";
   const ref = useRef<HTMLDialogElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const verdictsRef = useRef<HTMLDivElement>(null);
@@ -43,9 +48,12 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
     const viewport = window.visualViewport;
     const dialog = ref.current;
     if (!viewport || !dialog) return;
-    const update = () => {
+    const update = (event?: Event) => {
       dialog.style.setProperty("--vv-top", `${Math.max(0, viewport.offsetTop)}px`);
       dialog.style.setProperty("--vv-height", `${viewport.height}px`);
+      // Geht die Bildschirmtastatur auf, wird der Dialog kürzer: Das Textfeld darin bleibt zu sehen
+      const feld = document.activeElement;
+      if (event?.type === "resize" && feld instanceof HTMLTextAreaElement && dialog.contains(feld)) feld.scrollIntoView({ block: "nearest" });
     };
     update();
     viewport.addEventListener("resize", update);
@@ -73,14 +81,14 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
 
   const length = [...comment.trim()].length;
   // Urteile des gewählten Bereichs (bei „Etwas anderes“ keine: dort ist der Text Pflicht)
-  const verdicts = category ? verdictsFor(category) : [];
+  const verdicts = !category ? [] : bereiche ? bereiche[category]?.urteile ?? [] : verdictsFor(category);
   // betroffener Inhalt (z. B. der geöffnete Tipp), falls die App einen liefert
   const excerpt = useMemo(() => (category ? reportExcerpt(draft, category) : null), [draft, category]);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     if (busy) return;
-    if (!category) { setProblem("Tippe oben an, was keinen Sinn ergibt."); return; }
+    if (!category) { setProblem(bereiche ? "Tippe oben an, was nicht stimmt." : "Tippe oben an, was keinen Sinn ergibt."); return; }
     if (!verdict && length < COMMENT_MIN) {
       setProblem(verdicts.length > 0 ? "Tippe an, was nicht passt, oder schreib kurz dazu." : "Schreib kurz dazu, was nicht stimmt.");
       problemFocus.current = verdicts.length > 0 ? "verdict" : "text";
@@ -104,13 +112,13 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
     <dialog
       ref={ref}
       className="dialog dialog-report"
-      aria-label="Aufgabe melden"
+      aria-label={titel}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <div className="dialog-inner">
         <header className="dialog-head">
-          <h2>{sent ? "Gesendet" : "Aufgabe melden"}</h2>
+          <h2>{sent ? "Gesendet" : titel}</h2>
           <button type="button" className="icon-button" aria-label="Schließen" onClick={onClose}><X size={24} /></button>
         </header>
         {sent ? (
@@ -122,9 +130,9 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
           <form className="report-form" onSubmit={submit} noValidate>
             <div className="dialog-body">
               <fieldset className="report-field">
-                <legend>Was ergibt keinen Sinn?</legend>
+                <legend>{bereiche ? "Worum geht es?" : "Was ergibt keinen Sinn?"}</legend>
                 <div className="report-chips" role="group" aria-label="Art der Meldung">
-                  {CATEGORIES.map((item) => (
+                  {categories.map((item) => (
                     <button
                       key={item}
                       type="button"
@@ -132,7 +140,7 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
                       aria-pressed={category === item}
                       onClick={() => { if (item !== category) setVerdict(null); setCategory(item); setProblem(null); }}
                     >
-                      {CATEGORY_LABEL[item]}
+                      {bereiche?.[item]?.label ?? CATEGORY_LABEL[item]}
                     </button>
                   ))}
                 </div>
@@ -172,12 +180,12 @@ export function ReportDialog({ draft, onClose }: { draft: ReportDraft; onClose: 
                   maxLength={COMMENT_MAX}
                   rows={3}
                   enterKeyHint="send"
-                  aria-label="Kommentar zur Aufgabe"
+                  aria-label={bereiche ? "Kommentar" : "Kommentar zur Aufgabe"}
                   aria-invalid={problem !== null && !verdict && length < COMMENT_MIN}
                 />
                 {length > COMMENT_MAX - 100 && <span className="report-count muted small-print">{length} / {COMMENT_MAX}</span>}
               </label>
-              {REPORT_PRIVACY_NOTE && <p className="muted small-print">{REPORT_PRIVACY_NOTE}</p>}
+              {hinweis && <p className="muted small-print">{hinweis}</p>}
               {problem && <p className="report-problem" role="alert" ref={problemRef}>{problem}</p>}
               {error && <p className="report-problem" role="alert" ref={problemRef}>{error}</p>}
             </div>

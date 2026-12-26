@@ -150,12 +150,25 @@ export interface TaskScreenProps {
   onBack: () => void;
   /** Zurück zur Kapitelübersicht (Beschriftung im Menü) */
   backLabel: string;
+  /** „Fehler melden“ im Menü: stand ist eine kurze Beschreibung für das Team, danach() läuft nach dem Dialog */
+  onReport: (stand: string, danach: () => void) => void;
 
   saveState: string;
   pendingCount: number;
 
   notice: string;
   onDismissNotice: () => void;
+}
+
+/** Kurzer Stand für „Fehler melden“: Programm und was gerade offen ist */
+function standText({ mode, code, program, running, grade, hintsOpen, hintLevel }: TaskScreenProps): string {
+  const text = mode === "blocks" || mode === "automaton" ? JSON.stringify(program) : code;
+  return [
+    `Ansicht: ${MODE_LABEL[mode] ?? mode}`,
+    running ? "Lage: Programm läuft" : grade ? `Lage: geprüft (${grade.status})` : "",
+    hintsOpen ? `Tipp ${hintLevel} offen` : "",
+    `Programm: ${text}`,
+  ].filter(Boolean).join("\n");
 }
 
 /** Aufgabenkopf: ‹ Kurs, Kapitel und Stand der Aufgabe, Speicherstatus, ⋯. */
@@ -173,6 +186,14 @@ function TaskBar(props: TaskScreenProps) {
   const unsaved = shown === "Ungespeicherte Änderungen";
   /** Das sichtbare Wort: dieselben Wörter auf jedem Bildschirm, keine Abkürzungen. */
   const word = shown === "Gespeichert" ? "Gespeichert" : pending ? "Speichert" : unsaved ? "Ungespeichert" : text;
+  const latest = useRef(props);
+  latest.current = props;
+  // Ein laufendes Programm macht Pause, solange der Dialog offen ist
+  const report = () => {
+    const { running, onRun } = props;
+    if (running) onRun();
+    props.onReport(standText(props), () => { if (running && !latest.current.running) latest.current.onRun(); });
+  };
   const entries: MenuEntry[] = [
     {
       label: `Tempo: ${speedText(speed)}`,
@@ -185,6 +206,7 @@ function TaskBar(props: TaskScreenProps) {
         ),
     },
     { label: props.backLabel, onSelect: props.onBack },
+    { label: "Fehler melden", onSelect: report },
   ];
   const chapterParts = props.chapterTitle.split(" · ");
   return (

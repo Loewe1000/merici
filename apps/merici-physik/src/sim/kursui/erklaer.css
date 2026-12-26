@@ -11,6 +11,8 @@
 a.erkl-chip:hover { border-color: var(--accent); }
 a.erkl-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 span.erkl-chip { cursor: default; }
+.erkl-melden { margin-left: auto; cursor: pointer; }
+button.erkl-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .erkl-vorschau { background: var(--accent-soft); }
 
 /* Seite */

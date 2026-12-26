@@ -311,7 +311,7 @@ export function baueSpiel(r, sz) {
     e.textContent = text;
     Object.assign(e.style, { left: m.x + "px", top: m.y + "px" });
     void w.warte(0.9).then(() => e.classList.add("weg"));
-    setTimeout(() => e.remove(), 2600);
+    void w.lauf(2.6, () => {}, undefined, 0, true).then(() => e.remove()); // Spieluhr: steht im Melde-Dialog still, endet auch nach einem Levelwechsel
   }
 
   // ---------- Züge ----------

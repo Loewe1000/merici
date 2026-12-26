@@ -22,7 +22,10 @@ const GERUEST = `
     <div id="kopf">
       <button id="hinaus" class="rund" type="button"></button>
       <div id="auftrag"><h1 id="name"></h1><p id="text"></p></div>
-      <button id="tippKnopf" type="button">Tipp</button>
+      <div id="hilfeplatz">
+        <button id="hilfe" class="rund" type="button" aria-label="Hilfe" aria-expanded="false" aria-controls="auswahl">?</button>
+        <div id="auswahl" hidden><button id="tippKnopf" type="button">Tipp</button><button id="fehler" type="button" hidden>Fehler melden</button></div>
+      </div>
       <button id="tonKnopf" class="rund" type="button"></button>
     </div>
     <div id="tafel" role="region" aria-label="Tafel"></div>
@@ -45,7 +48,7 @@ export async function starteZuZweit(element, { senden, ...rahmen }) {
   return richteEin(element, rahmen, (...teile) => new Zweierspiel(...teile, senden), (spiel) => ({ zeige: (...a) => spiel.zeige(...a) }));
 }
 
-async function richteEin(element, { hinaus, stumm = false, ton }, mache, griffe) {
+async function richteEin(element, { hinaus, stumm = false, ton, melden }, mache, griffe) {
   // Auf der Leinwand wird nichts nachgezeichnet, wenn eine Schrift später kommt.
   await Promise.all(schriften.map((s) => document.fonts.load(s, "x0Ä").catch(() => {})));
 
@@ -67,6 +70,14 @@ async function richteEin(element, { hinaus, stumm = false, ton }, mache, griffe)
   $("hinaus").setAttribute("aria-label", hinaus.text);
   $("hinaus").title = hinaus.text;
   $("hinaus").addEventListener("click", () => hinaus.tu());
+
+  // „?“ öffnet eine kleine Auswahl: Tipp und „Fehler melden“
+  const klappe = (auf) => { $("auswahl").hidden = !auf; $("hilfe").setAttribute("aria-expanded", String(auf)); };
+  $("hilfe").addEventListener("click", () => klappe($("auswahl").hidden));
+  $("auswahl").addEventListener("click", () => klappe(false));
+  $("blatt").addEventListener("pointerdown", (e) => { if (!e.target.closest("#hilfeplatz")) klappe(false); }, true);
+  $("fehler").hidden = !melden;
+  $("fehler").addEventListener("click", () => melden({ stand: () => spiel.standText(), zurueck: () => $("hilfe").focus({ preventScroll: true }) }));
 
   const spiel = mache($("blatt"), new Flaeche($("szene"), $("schilder"), stil), klang);
   return {

@@ -111,7 +111,7 @@ const warte = (ms = 30) => act(async () => { await new Promise((r) => setTimeout
 async function melde(person: string | null) { setLocalUser(person); setRequestUser(person); bumpSessionEpoch(); if (person) await ladeKurse(); }
 async function oeffne({ kurs, kapitel, level }: (typeof schritte)[number]) {
   wurzel = createRoot(document.getElementById("root")!);
-  await act(async () => { if (!istErklaer(level) && !istVersuch(level)) throw new Error("Spiel-Level brauchen eine Grafikkarte"); wurzel!.render(istErklaer(level) ? React.createElement(ErklaerAnsicht, { kurs, kapitel, level }) : React.createElement(LevelAnsicht, { kurs, kapitel, level })); });
+  await act(async () => { if (!istErklaer(level) && !istVersuch(level)) throw new Error("Spiel-Level brauchen eine Grafikkarte"); wurzel!.render(istErklaer(level) ? React.createElement(ErklaerAnsicht, { person: "kind", kurs, kapitel, level }) : React.createElement(LevelAnsicht, { person: "kind", kurs, kapitel, level })); });
   await warte();
 }
 const schliesse = () => act(async () => { wurzel!.unmount(); });

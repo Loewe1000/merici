@@ -1,7 +1,7 @@
 // Level der Lernspiele: Aufgabe, Prüfung und Rückmeldung bringt das Spiel selbst mit; hier werden Level und Stand verbunden.
 import { useEffect, useRef, useState } from "react";
 import { profil } from "@schule/kern/src/shared/profil";
-import type { LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
+import { meldeStelle, type LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
 import { kursStand } from "@schule/kurse/src/ui/kinderkurs/speicher";
 import { Halle } from "../term-transporter/Halle";
 import { lernspielLevel } from "./spiele";
@@ -82,6 +82,8 @@ export function Lernspiel(props: LevelAnsichtProps) {
       name={id}
       zurueckText="Zurück zum Kurs"
       zurueck={() => props.oeffne()}
+      stelle={meldeStelle(props.kurs, props.levelId)}
+      person={props.person}
       onSpiel={setSpiel}
       starte={async (element, rahmen) => (await LADE[id]!()).starteSpiel(element, {
         ...rahmen,

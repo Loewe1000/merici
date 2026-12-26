@@ -103,6 +103,7 @@ button:focus-visible { outline-color: #9fd0ff; }
 .ende.an { box-shadow: inset 0 0 0 3px #d08a1d; background: #fff3d6; }
 .ende[hidden] { display: none; }
 #lupe { position: absolute; pointer-events: auto; transform: translate(-50%, -50%); font-size: 1rem; padding: 0 0.7rem; }
+.fertig #lupe { display: none; }
 #lupe.schiefer { background: #2f3b3a; border: 3px solid #9a6638; border-radius: 0.35rem; }
 #blick { position: absolute; pointer-events: auto; padding: 0.6rem 0.7rem 0.7rem; background: var(--papier);
   border: 1.5px solid var(--kante); border-radius: 1rem; display: grid;

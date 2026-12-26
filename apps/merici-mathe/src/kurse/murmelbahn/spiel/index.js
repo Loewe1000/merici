@@ -19,7 +19,7 @@ const GERUEST = `
       <span id="zaehler" role="img"></span>
       <button id="hilfe" type="button" aria-label="Hilfe" aria-expanded="false" aria-controls="auswahl">?</button>
       <button id="ton" type="button"></button>
-      <div id="auswahl" hidden><button id="tipp" type="button">Tipp</button><button id="erklaerung" type="button">Erklärung</button></div>
+      <div id="auswahl" hidden><button id="tipp" type="button">Tipp</button><button id="erklaerung" type="button">Erklärung</button><button id="fehler" type="button" hidden>Fehler melden</button></div>
     </div>
   </header>
   <div id="schilder" aria-hidden="true"></div>
@@ -31,7 +31,7 @@ const GERUEST = `
 const SCHRIFTEN = ['500 40px "Jost"', '700 40px "Jost"', '40px "Mathe"', 'italic 40px "Mathe"'];
 
 /** Baut das Spiel in `element` (das braucht eine Größe): { starte(bahn, ort), beende() }. Optionen siehe index.d.ts */
-export async function starteSpiel(element, { hinaus, stumm = false, ton, melde = {} }) {
+export async function starteSpiel(element, { hinaus, stumm = false, ton, melde = {}, melden }) {
   // Die Achsenzahlen stehen auf einer Leinwand: Dort wird nichts nachgezeichnet, wenn eine Schrift später kommt.
   await Promise.all(SCHRIFTEN.map((s) => document.fonts.load(s, "x0Ä").catch(() => {})));
   const wurzel = element.shadowRoot ?? element.attachShadow({ mode: "open" });
@@ -43,7 +43,7 @@ export async function starteSpiel(element, { hinaus, stumm = false, ton, melde =
   const klang = baueKlang();
   klang.stumm = stumm;
   const szene = baueSzene($("bild"));
-  const spiel = baueSpiel({ wurzel, $, s: szene, klang, karte: baueKarte($("blatt")), hinaus, melde, merkeTon: ton });
+  const spiel = baueSpiel({ wurzel, $, s: szene, klang, karte: baueKarte($("blatt")), hinaus, melde, melden, merkeTon: ton });
   if (import.meta.env.DEV) element.probe = spiel.probe; // für Prüfungen im Browser
   return {
     starte: spiel.starte,

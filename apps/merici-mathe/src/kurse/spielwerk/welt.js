@@ -1,6 +1,7 @@
 // 3D-Bühne (three.js): Licht, Kamera, die ein Stück Welt genau in die freie Fläche setzt, Bewegungen, Funken, Antippen.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { pausiert } from "./pause.js";
 
 const sanft = (t) => t * t * (3 - 2 * t);
 /** Kurven für Bewegungen, 0 bis 1 */
@@ -220,7 +221,8 @@ export function baueWelt(r, o = {}) {
       H = canvas.clientHeight;
     if (!blick || !B || !H) return;
     const f = r.frei(),
-      [ro, rr, ru, rl] = blick.rand,
+      [oben, rr, ru, rl] = blick.rand,
+      ro = Math.min(oben, Math.max(4, f.h * 0.55 - ru)), // Platz für die Karte nimmt der Szene höchstens die halbe Höhe
       F = { x: f.x + rl, y: f.y + ro, b: Math.max(40, f.b - rl - rr), h: Math.max(40, f.h - ro - ru) };
     const mitte = new THREE.Vector3(...blick.min).add(new THREE.Vector3(...blick.max)).multiplyScalar(0.5),
       ri = new THREE.Vector3(...blick.ri).normalize(),
@@ -274,6 +276,7 @@ export function baueWelt(r, o = {}) {
     bild = requestAnimationFrame(male);
     const dt = Math.min(0.05, (jetzt - alt) / 1000) * raffer; // nach einer Pause nicht springen
     alt = jetzt;
+    if (pausiert()) return re.render(szene, kamera);
     zeit += dt;
     for (const l of [...laeufe]) {
       l.t += dt;

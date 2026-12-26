@@ -6,6 +6,7 @@ import { konfettiRegen } from "./konfetti.js";
 import { neueZahlen } from "./level.js";
 import { LEER, amTor, anfassen, benutzt, fahrplan, gebaut, lege, loslassen, luecke, nimmWeg, teilBei, teile, ziehe } from "./netz.js";
 import { tipp, tippZurFrage } from "./tipps.js";
+import { standText } from "../../spielwerk/stand.js";
 
 const gerade = (t) => t;
 const TEMPO = 200; // Millisekunden je Feld: langsam genug, um jede Rechnung mitzulesen
@@ -41,6 +42,14 @@ export class Hallenspiel {
   }
 
   $(id) { return this.blatt.querySelector(`#${id}`); }
+
+  /** Kurzer Stand für „Fehler melden“: Lage, Hinweise, Tafel und das gebaute Netz */
+  standText() {
+    return standText([
+      ["Level", this.$("name")], ["Lage", this.zustand ?? ""], ["Hinweis", this.$("meldung")], ["Tipp", this.karte], ["Tafel", this.$("tafel")], ["Bedienfeld", this.$("leiste")],
+      ["Netz", this.netz ? JSON.stringify(this.netz) : "", 700],
+    ]);
+  }
 
   beende() {
     this.lauf++;

@@ -75,7 +75,7 @@ export function TeacherQuestionsPage({ classId, classes, studentId }: { classId:
 
   return (
     <div className="questions-embedded">
-      <p className="muted small-print">Fragen und Meldungen {className ? `der ${formatClassName(className)}` : "der Klasse"} aus dem Aufgaben-Player.</p>
+      <p className="muted small-print">Fragen und Meldungen {className ? `der ${formatClassName(className)}` : "der Klasse"}.</p>
       <FilterChips
         className="reports-filters"
         aria-label="Fragen filtern"
@@ -112,7 +112,7 @@ function QuestionItem({ report, backTo, onChanged }: { report: Report; /** „Ü
   const facts = [
     context ? SOURCE_LABEL[context.source] : null,
     context?.taskNumber && context.taskCount ? `Aufgabe ${context.taskNumber} von ${context.taskCount}` : null,
-    ...reportFacts(report, context ? STATE_LABEL[context.state] : null),
+    ...(context?.kurs ? [] : reportFacts(report, context ? STATE_LABEL[context.state] : null)),
   ];
   const people = [report.userName ?? "Konto gelöscht", (report.classes ?? []).map((k) => formatClassName(k.name)).join(", ") || null].filter((part): part is string => !!part);
 

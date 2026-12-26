@@ -11,7 +11,7 @@ import { Empty } from "../layout";
 import { Select } from "../Select";
 import { compareFor, compareTag, useNear } from "./Compare";
 import { notifyChanged } from "./counts";
-import { ART_LABEL, listTime } from "./labels";
+import { ART_LABEL, KURS_ART, listTime } from "./labels";
 import { ReportDetail } from "./ReportDetail";
 import { activityOf, GROUP_ORDER, artOf, exerciseName, groupInfo, groupOf, pillOf, searchText, stageOf, titleOf, type Group } from "./stage";
 
@@ -80,9 +80,10 @@ export function ReportsList({ kind }: { kind: ReportKind }) {
     const list = reports ?? [];
     if (kind === "suggestion") return [...new Set(list.map((report) => (report.role === "teacher" ? "teacher" : report.role === "student" ? "student" : "anon")))].map((id) => ({ id, label: id === "teacher" ? "Lehrkräfte" : id === "student" ? "Schüler:innen" : "Ohne Anmeldung" }));
     if (kind === "feedback") return [...new Set(list.map((report) => report.category))].map((id) => ({ id, label: artOf(list.find((report) => report.category === id)!) }));
-    return [...new Set(list.map((report) => report.category))].filter((item) => item in ART_LABEL).map((id) => ({ id, label: ART_LABEL[id] }));
+    const aufgaben = [...new Set(list.filter((report) => !report.context?.kurs).map((report) => report.category))].filter((item) => item in ART_LABEL).map((id) => ({ id: id as string, label: ART_LABEL[id] }));
+    return list.some((report) => report.context?.kurs) ? [...aufgaben, KURS_ART] : aufgaben;
   }, [kind, reports]);
-  const artKey = (report: Report) => (kind === "suggestion" ? (report.role === "teacher" ? "teacher" : report.role === "student" ? "student" : "anon") : report.category);
+  const artKey = (report: Report) => (kind === "suggestion" ? (report.role === "teacher" ? "teacher" : report.role === "student" ? "student" : "anon") : report.context?.kurs ? KURS_ART.id : report.category);
 
   // gefiltert, nach Stand gruppiert, je Gruppe nach letzter Aktivität
   const groups = useMemo(() => {
@@ -149,7 +150,9 @@ export function ReportsList({ kind }: { kind: ReportKind }) {
 
   const noun = kind === "report" ? "Meldungen" : kind === "feedback" ? "App-Feedback" : "Vorschläge";
   const icon = kind === "report" ? <Flag size={28} /> : kind === "feedback" ? <MessageSquare size={28} /> : <Lightbulb size={28} />;
-  const related = selected && selected.kind === "report" && selected.blockId ? (reports ?? []).filter((item) => item.id !== selected.id && item.kind === "report" && item.blockId === selected.blockId) : [];
+  const stelle = (report: Report) => (report.kind !== "report" ? null : report.context?.kurs ? `kurs:${report.context.kurs.id}:${report.context.kurs.level?.id ?? ""}` : report.blockId);
+  const hier = selected && stelle(selected);
+  const related = hier ? (reports ?? []).filter((item) => item.id !== selected.id && stelle(item) === hier) : [];
   const showList = wide || !selected;
   const showDetail = wide || !!selected;
 
