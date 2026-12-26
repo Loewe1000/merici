@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { profil } from "@schule/kern/src/shared/profil";
+import { useKursMelden, type MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { localUserKey } from "../../ui/localData";
 import type { Spiel, SpielVorgabe } from "../energiemaschine/spiel/app.js";
@@ -24,9 +25,35 @@ const VERSUCH_ABSTAND_MS = 60_000;
 
 const lade = () => Promise.all([import("../energiemaschine/spiel/app.js"), import("../energiemaschine/spiel/geruest.js"), import("../energiemaschine/spiel/styles.css?inline")]);
 
-export function SpielAnsicht({ kurs, level, nummer }: { kurs: KursEintrag; level: SpielLevel; /** Nummer im ganzen Kurs */ nummer: number }) {
+const FAHNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg>';
+
+/** „Fehler melden“ als letzter Knopf im Menü des Spiels. Eine laufende Maschine macht Pause, solange der Dialog offen ist. */
+function meldeKnopf(wurzel: HTMLElement, melde: (stand: string, danach: () => void) => void) {
+  const suche = <T extends HTMLElement = HTMLElement>(q: string) => wurzel.querySelector<T>(q);
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.id = "fehler-melden";
+  knopf.className = "icon-knopf";
+  knopf.title = "Fehler melden";
+  knopf.setAttribute("aria-label", "Fehler melden");
+  knopf.innerHTML = `${FAHNE}<span class="knopf-text">Fehler melden</span>`;
+  knopf.onclick = () => {
+    const pause = suche<HTMLButtonElement>("#pause");
+    const lief = !!pause && !pause.disabled && pause.getAttribute("aria-pressed") !== "true";
+    const auftrag = suche("#auftrag")?.textContent?.trim();
+    if (lief) pause.click();
+    melde([auftrag && `Auftrag: ${auftrag}`, `Lage: ${lief ? "Maschine läuft" : "Maschine steht"}`].filter(Boolean).join("\n"), () => {
+      if (lief && pause.getAttribute("aria-pressed") === "true") pause.click();
+      knopf.focus({ preventScroll: true });
+    });
+  };
+  suche(".kopf-menue")?.append(knopf);
+}
+
+export function SpielAnsicht({ kurs, level, nummer, person }: { person: MeldendePerson; kurs: KursEintrag; level: SpielLevel; /** Nummer im ganzen Kurs */ nummer: number }) {
   const platz = useRef<HTMLDivElement>(null);
   const spiel = useRef<Spiel | null>(null);
+  const { oeffne: meldeFehler, dialog } = useKursMelden(person);
   const [bereit, setBereit] = useState(false);
   const [fehler, setFehler] = useState(false);
   const [anlauf, setAnlauf] = useState(0);
@@ -46,8 +73,8 @@ export function SpielAnsicht({ kurs, level, nummer }: { kurs: KursEintrag; level
     return { id: level.spielLevel, nummer, umgebung: level.umgebung, sterne: stand()?.geschafft ? 2 : 0 };
   };
   // Das Spiel überlebt den Levelwechsel; seine Rückrufe sollen immer das jetzige Level meinen
-  const aktuell = useRef({ melde, vorgabe, level, ziel, kursId: kurs.id });
-  aktuell.current = { melde, vorgabe, level, ziel, kursId: kurs.id };
+  const aktuell = useRef({ melde, vorgabe, level, ziel, kursId: kurs.id, kursTitel: kurs.titel });
+  aktuell.current = { melde, vorgabe, level, ziel, kursId: kurs.id, kursTitel: kurs.titel };
 
   useEffect(() => {
     let weg = false;
@@ -89,6 +116,10 @@ export function SpielAnsicht({ kurs, level, nummer }: { kurs: KursEintrag; level
       if (weg) return;
       // während des Ladens weitergeblättert
       if (aktuell.current.level.id !== geladen) neu.ladeLevel(aktuell.current.vorgabe());
+      meldeKnopf(wurzel, (stand, danach) => {
+        const a = aktuell.current;
+        meldeFehler({ id: a.kursId, titel: a.kursTitel, level: { id: a.level.id, titel: a.level.titel }, art: "spiel", stand: `${stand}\nAufbau: ${JSON.stringify(spielEntwurf(ablage, a.level.spielLevel))}` }, danach);
+      });
       setBereit(true);
     }).catch((e: unknown) => { console.error(e); if (!weg) setFehler(true); });
     return () => { weg = true; spiel.current?.beende(); spiel.current = null; huelle.remove(); setBereit(false); };
@@ -118,6 +149,7 @@ export function SpielAnsicht({ kurs, level, nummer }: { kurs: KursEintrag; level
           <p><a href={`#/kurs/${kurs.id}`}>Zurück zum Kurs</a></p>
         </div>
       )}
+      {dialog}
       {schluss === level.id && (
         <div className="kurs-spiel-schluss" role="dialog" aria-modal="true" aria-labelledby="kurs-spiel-schluss-h" onKeyDown={(e) => { if (e.key === "Escape") setSchluss(null); }}>
           <div>

@@ -12,10 +12,11 @@ import { FOCUS_SHOWS_TASK, RAW_ID_LABEL, ReportTaskView } from "@app/src/ui/repo
 import { formatClassName } from "../common";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { MenuItem, Pop } from "../layout";
-import { attachmentUrl, MESSAGE_MAX, VERDICT_LABEL, type ReportAttachment } from "../../shared/reports";
+import { attachmentUrl, kursWorte, MESSAGE_MAX, VERDICT_LABEL, type ReportAttachment } from "../../shared/reports";
 import { mitBasis } from "../../basis";
 import { formatBytes } from "../SuggestAttachments";
 import { ComparePanel, compareFor } from "./Compare";
+import { KursStelle } from "./KursStelle";
 import { artOf, exerciseName, isClosed, lastConfirm, pillOf, reporterName, seesText, stageOf, stageSub, titleOf } from "./stage";
 import { deviceText, SOURCE_LABEL, stampTime, STATE_TEXT } from "./labels";
 import { useUngespeichert } from "../ungespeichert";
@@ -118,7 +119,7 @@ function Context({ report }: { report: Report }) {
           ["Adresse", context?.route],
         ]}
       />
-      <FactGroup title="Stand beim Melden" lines={reportFacts(report, state)} />
+      {!context?.kurs && <FactGroup title="Stand beim Melden" lines={reportFacts(report, state)} />}
     </div>
   );
 }
@@ -191,7 +192,7 @@ export function ReportDetail({ report, related, onChanged, onDelete, onSelect, o
   const level = report.level ? `Stufe ${LEVEL_LABELS[report.level]}` : null;
   const step = stepText(report);
   const meta = report.kind === "report"
-    ? <><span className="ml">Übung <b>{exerciseName(report)}</b></span>{(level || step) && <span className="ml nw">{[level, step].filter(Boolean).join(" · ")}</span>}</>
+    ? <><span className="ml">{report.context?.kurs ? artOf(report) : "Übung"} <b>{exerciseName(report)}</b></span>{(level || step) && <span className="ml nw">{[level, step].filter(Boolean).join(" · ")}</span>}</>
     : report.kind === "feedback"
     ? <>App-Feedback · {artOf(report)}</>
     : <>Vorschlag{report.blockTitle ? <> · von der Seite <b>{report.blockTitle}</b></> : null}</>;
@@ -280,7 +281,7 @@ export function ReportDetail({ report, related, onChanged, onDelete, onSelect, o
         {comment
           ? <blockquote className="quote">{report.comment}</blockquote>
           : report.kind === "report"
-          ? <p className="quote none">Kein Text.{report.verdict ? ` ${name} hat nur „${VERDICT_LABEL[report.verdict]}“ angetippt.` : ""}</p>
+          ? <p className="quote none">Kein Text.{report.verdict ? ` ${name} hat nur „${report.context?.kurs ? kursWorte(report.context.kurs.art, report.category, report.verdict).urteil : VERDICT_LABEL[report.verdict]}“ angetippt.` : ""}</p>
           : <p className="quote none">Kein Text.</p>}
       </Section>
 
@@ -290,7 +291,9 @@ export function ReportDetail({ report, related, onChanged, onDelete, onSelect, o
         </Section>
       )}
 
-      {report.kind === "report" && (
+      {report.context?.kurs && <Section title="Gemeldete Stelle"><KursStelle kurs={report.context.kurs} route={report.context.route} /></Section>}
+
+      {report.kind === "report" && !report.context?.kurs && (
         <Section title="Damals und heute">
           {report.context
             ? (
@@ -319,7 +322,7 @@ export function ReportDetail({ report, related, onChanged, onDelete, onSelect, o
         <Context report={report} />
         {related.length > 0 && (
           <div className="related">
-            <span>Auch gemeldet zu dieser Übung:</span>
+            <span>{report.context?.kurs ? "Auch gemeldet zu diesem Level:" : "Auch gemeldet zu dieser Übung:"}</span>
             {related.slice(0, 6).map((item) => <button key={item.id} type="button" onClick={() => onSelect(item.id)}><span className="rt">{titleOf(item)}</span><span className="rs"><i className={"dot s-" + pillOf(item).tone} aria-hidden="true" />{pillOf(item).label}</span></button>)}
           </div>
         )}

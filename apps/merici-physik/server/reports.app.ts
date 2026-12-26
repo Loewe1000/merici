@@ -7,6 +7,8 @@ import { readTask } from "@schule/luecken/server/log-compat.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { get, type Db } from "./db.ts";
 import { SUGGESTION_INPUTS, type ReportContext, type SuggestionContext, type SuggestionInput } from "../src/shared/api-types.ts";
+import { kursSuche } from "@schule/kurse/server/meldung.ts";
+import { catalog as kurse } from "./course-catalog.app.ts";
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const numOrNull = (value: unknown) => value === null || finite(value);
@@ -115,3 +117,6 @@ export function checkReportBlock(db: Db, blockId: string | null, context: Report
     }
   }
 }
+
+/** Kurs und Level einer Meldung aus einem Kurs oder Spiel (null = gibt es nicht) */
+export const kursFuerMeldung = kursSuche(kurse, { kurs: (id) => `#/kurs/${id}`, level: (kurs, level) => `#/kurs/${kurs}/${level}` });

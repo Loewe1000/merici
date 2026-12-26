@@ -19,6 +19,7 @@ export function baueSzene(r, w) {
   const { szene, kamera } = w,
     schilder = r.$("schilder");
   let hoch = false,
+    gebaut = 0, // Breite des Fensters beim Aufbau
     K = 60, // Pixel je Kästchen
     gross = 1, // am Handy sind Figuren etwas größer
     lage = null,
@@ -216,6 +217,7 @@ export function baueSzene(r, w) {
   }
   function baue(l) {
     const neu = istHoch();
+    gebaut = r.$("blatt").clientWidth;
     if (neu !== hoch || !rand) {
       hoch = neu;
       stelle();
@@ -595,7 +597,7 @@ export function baueSzene(r, w) {
 
   r.beiMass(stelle);
   r.beiMass(() => {
-    if (lage && istHoch() !== hoch) beiUmbau?.();
+    if (lage && istHoch() !== hoch && r.$("blatt").clientWidth !== gebaut) beiUmbau?.();
   });
 
   return {

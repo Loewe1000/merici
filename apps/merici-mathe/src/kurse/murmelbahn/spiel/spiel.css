@@ -641,6 +641,7 @@ sub {
   position: absolute;
   top: calc(100% + 0.4rem);
   right: 0;
+  width: max-content;
   display: grid;
   background: var(--papier);
   border: 1.5px solid var(--kante);
@@ -653,9 +654,10 @@ sub {
   font-size: 1.1rem;
   font-weight: 500;
   text-align: left;
+  white-space: nowrap;
   place-items: center start;
 }
-#auswahl button + button {
+#auswahl button:not([hidden]) ~ button {
   border-top: 1.5px solid var(--kante);
 }
 #ring {
@@ -781,7 +783,7 @@ sub {
   .leiste button {
     flex: none;
   }
-  .leiste button:not(#vorschau) {
+  .leiste button:not(#vorschau, #auswahl button) {
     min-width: 2.5rem;
     width: 44px;
   }
@@ -827,14 +829,45 @@ sub {
     font-size: 1.15rem;
     height: 3.9rem;
   }
-  /* Tippkarte flach, damit sie hochkant zwischen Brett und Formel passt */
-  #karte.stufen {
+  /* Karten flach, damit sie hochkant zwischen Brett und Formel passen und von den Sternen wenig verdecken */
+  #karte {
     padding: 0.4rem 0.8rem 0.1rem;
   }
-  #karte.stufen p {
+  #karte p {
     font-size: 1.05rem;
     line-height: 1.3;
     margin: 0;
+  }
+}
+/* Kleines Handy hochkant: Bedienfeld flacher, sonst bleibt vom Brett kaum etwas übrig */
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 640px) {
+  #tisch {
+    padding: 0.35rem 0.6rem 0.45rem;
+    gap: 0.1rem 0.6rem;
+  }
+  #satz {
+    font-size: 1rem;
+    line-height: 1.2;
+    min-height: 2.4em;
+  }
+  .formel {
+    height: calc(2 * var(--t) + 3.4rem);
+  }
+  .formel.fuer {
+    height: 2.4rem;
+  }
+  .leise {
+    height: calc(2 * var(--t) + 5.8rem);
+  }
+  #los,
+  .teil {
+    height: 3rem;
+  }
+  .teil svg {
+    height: 1.1rem;
+  }
+  .teil .v {
+    font-size: 1.05rem;
   }
 }
 /* Handy quer: Bedienfeld rechts neben dem Brett */

@@ -2,6 +2,7 @@
 // Die Lehrkraft schaltet es je Klasse frei (Server: course_labs, Zugang openLabCourseIds); es zählt keinen Fortschritt und meldet nichts.
 import { useState } from "react";
 import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
+import { useKursMelden, type MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { RichText } from "../../ui/content/richText";
 import { istVersuch } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
@@ -14,8 +15,9 @@ function anregungen(kurs: KursEintrag): string[] {
   return [...new Set(alle)].slice(0, 4);
 }
 
-export function KursLabor({ kurs, vorschau = false }: { kurs: KursEintrag; /** Lehrkraft sieht die Seite, auch wenn sie für Kinder noch nicht freigeschaltet ist */ vorschau?: boolean }) {
+export function KursLabor({ kurs, vorschau = false, person }: { person: MeldendePerson; kurs: KursEintrag; /** Lehrkraft sieht die Seite, auch wenn sie für Kinder noch nicht freigeschaltet ist */ vorschau?: boolean }) {
   const ideen = anregungen(kurs);
+  const { oeffne: melde, dialog } = useKursMelden(person);
   const [messwerte, setMesswerte] = useState(false);
   useUngespeichert(messwerte, "Messwerte aus dem freien Experimentieren sind nicht gespeichert und gehen verloren.");
   return (
@@ -31,6 +33,7 @@ export function KursLabor({ kurs, vorschau = false }: { kurs: KursEintrag; /** L
           titel: "Freies Experimentieren",
           zurueck: { href: `#/kurs/${kurs.id}`, text: "Kurs" },
           vorschau: vorschau ? "Kinder sehen diese Seite erst, wenn du das freie Experimentieren für die Klasse freischaltest." : undefined,
+          onMelden: (stand, danach) => melde({ id: kurs.id, titel: kurs.titel, art: "kurs", stand: `Seite: Freies Experimentieren\n${stand}` }, danach),
           fuss: (a) => a.tabelle && <button type="button" className="kr-haupt mt-uebernehmen" onClick={a.messen}>Messwert übernehmen</button>,
           inhalt: () => ideen.length > 0 && (
             <div className="kurs-frage">
@@ -40,6 +43,7 @@ export function KursLabor({ kurs, vorschau = false }: { kurs: KursEintrag; /** L
           ),
         }}
       />
+      {dialog}
     </main>
   );
 }

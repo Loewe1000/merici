@@ -47,6 +47,8 @@ export interface SimLabor {
   /** Rückmeldung über dem Hauptknopf (geht Meldungen des Players vor) */
   meldung?: ReactNode;
   onVonVorn?: () => void;
+  /** „Fehler melden“ als letzter Eintrag unter „Mehr“: stand beschreibt die Einstellungen, danach() lässt die Uhr des Versuchs weiterlaufen */
+  onMelden?: (stand: string, danach: () => void) => void;
   /** ohne Schritte: alle Regler neben dem Bild, alle Karten als Reiter (freies Experimentieren, Entwicklerseite) */
   frei?: boolean;
   /** Platzhalterzeilen der Messtabelle bis zu dieser Zahl */
@@ -173,6 +175,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
   /** Der eine automatische Neuaufbau nach Kontextverlust ist verbraucht (wird nach 20 s ruhigem Lauf wieder frei) */
   const autoVersucht = useRef(false);
   const uhr = useMemo(() => new Uhr(), []);
+  /** Melde-Dialog offen: Die Zeit steht */
+  const angehalten = useRef(false);
   const host = useRef<HTMLDivElement>(null);
   const szene = useRef<SzeneHandle | null>(null);
   const anfang = useRef({ z, modus, ansicht });
@@ -268,7 +272,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
     let raf = 0, letzte = 0;
     const bild = (ts: number) => {
       raf = requestAnimationFrame(bild);
-      if (document.hidden) { letzte = 0; return; }
+      if (document.hidden || angehalten.current) { letzte = 0; return; }
       const dt = letzte ? Math.min(0.1, (ts - letzte) / 1000) : 0;
       letzte = ts;
       if (uhr.laeuft && !uhr.fertig && dt > 0) { uhr.vor(dt); uhr.aendere(); }
@@ -527,6 +531,11 @@ function SimPlayerInnen(props: SimPlayerProps) {
         {api.fest && <details><summary>Fest eingestellt</summary><div>{api.fest}</div></details>}
         {erklaerung && !vorab && <details><summary>{erklaerung.titel}</summary><div>{text(erklaerung.absaetze)}</div></details>}
         {zeigeDaten && <details><summary>{daten!.titel}</summary><div>{text(daten!.absaetze)}</div></details>}
+        {l.onMelden && <button type="button" className="kr-mehr-zeile" onClick={() => {
+          zu();
+          angehalten.current = true;
+          l.onMelden!([`Bild: ${bilder.find((b) => b.id === bild)?.name ?? "Versuch"}`, zeigeTabelle ? `Messungen: ${sichtbar.zeilen.length}` : "", `Einstellungen: ${JSON.stringify(z, (_, w: unknown) => (typeof w === "number" ? Number(w.toPrecision(5)) : w))}`].filter(Boolean).join("\n"), () => { angehalten.current = false; });
+        }}>Fehler melden</button>}
       </>
     );
     return (

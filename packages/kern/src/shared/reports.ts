@@ -6,8 +6,8 @@ export type ReportCategory = "task" | "input" | "hint" | "feedback" | "solution"
 export const REPORT_CATEGORIES: readonly ReportCategory[] = ["task", "input", "hint", "feedback", "solution", "other"];
 
 /** Wo das Kind geübt hat: die von außen meldbaren Quellen (Apps ergänzen ggf. „review“ in ihrem ReportSource) */
-export type ReportSourceBase = "block" | "assignment" | "class-sheet" | "public-sheet" | "public-worksheet" | "preview" | "other";
-export const REPORT_SOURCES: readonly ReportSourceBase[] = ["block", "assignment", "class-sheet", "public-sheet", "public-worksheet", "preview", "other"];
+export type ReportSourceBase = "block" | "assignment" | "class-sheet" | "public-sheet" | "public-worksheet" | "course" | "preview" | "other";
+export const REPORT_SOURCES: readonly ReportSourceBase[] = ["block", "assignment", "class-sheet", "public-sheet", "public-worksheet", "course", "preview", "other"];
 
 /** Stand des Schritts beim Melden: bearbeiten, nach 1. Fehlversuch, mit Hinweis, Lösung gezeigt, gelöst */
 export type ReportState = "edit" | "wrong" | "remark" | "solution" | "done";
@@ -62,6 +62,99 @@ export const VERDICT_LABEL: Record<ReportVerdict, string> = {
 export function verdictsFor(category: string): readonly { id: ReportVerdict; label: string }[] {
   return category in REPORT_VERDICTS ? REPORT_VERDICTS[category as keyof typeof REPORT_VERDICTS] : [];
 }
+
+// ---------------------------------------------------------------------------
+// Meldungen aus Kursen und Spielen („Fehler melden“): gespeichert werden dieselben Bereiche und Urteile wie bei Aufgaben, nur die Beschriftung passt zur Herkunft.
+
+export type ReportKursArt = "spiel" | "kurs";
+export type ReportGeraet = "handy" | "tablet" | "rechner";
+
+/** Angaben einer Meldung aus einem Kurs. Titel und Adresse setzt der Server aus dem Katalog der App, nicht das Gerät. */
+export interface ReportKurs {
+  id: string;
+  titel: string;
+  art: ReportKursArt;
+  /** fehlt auf Seiten ohne Level (z. B. zu zweit spielen, freies Experimentieren) */
+  level?: { id: string; titel: string };
+  /** Adresse zum Ausprobieren (#/…) */
+  adresse: string;
+  /** kurzer Spielstand als Text (ohne Anmeldung nicht gespeichert) */
+  stand?: string;
+  fenster?: { w: number; h: number };
+  geraet?: ReportGeraet;
+  /** Stand der App (kurze Commit-ID) */
+  version?: string;
+}
+
+/** Spielstand höchstens so lang (Zeichen) */
+export const KURS_STAND_MAX = 1500;
+
+type Beschriftung = { label: string; befund: string; urteile: readonly { id: ReportVerdict; label: string; befund: string }[] };
+const TIPP: Beschriftung = {
+  label: "Erklärung oder Tipp", befund: "Erklärung oder Tipp gemeldet",
+  urteile: [
+    { id: "hilft_nicht", label: "hilft mir nicht", befund: "Erklärung oder Tipp hilft nicht weiter" },
+    { id: "unklar", label: "verstehe ich nicht", befund: "Erklärung oder Tipp unklar" },
+    { id: "verraet_zu_viel", label: "verrät zu viel", befund: "Tipp verrät zu viel" },
+  ],
+};
+const BEDIENUNG: Beschriftung = {
+  label: "Bedienung", befund: "Bedienung gemeldet",
+  urteile: [
+    { id: "nicht_eingebbar", label: "lässt sich nicht bedienen", befund: "Lässt sich nicht bedienen" },
+    { id: "nicht_angenommen", label: "richtige Lösung nicht angenommen", befund: "Richtige Lösung wird nicht angenommen" },
+  ],
+};
+const SONSTIGES: Beschriftung = { label: "Etwas anderes", befund: "Sonstiges", urteile: [] };
+
+/** Bereiche und Urteile je Herkunft in der Reihenfolge der Anzeige (ids wie REPORT_VERDICTS) */
+export const KURS_BEREICHE: Record<ReportKursArt, Partial<Record<ReportCategory, Beschriftung>>> = {
+  spiel: {
+    task: {
+      label: "Spielfeld", befund: "Spielfeld gemeldet",
+      urteile: [
+        { id: "angabe_fehlt", label: "etwas fehlt oder ist verdeckt", befund: "Im Spielfeld fehlt etwas oder es ist verdeckt" },
+        { id: "falsch", label: "etwas ist falsch", befund: "Im Spielfeld ist etwas falsch" },
+        { id: "unklar", label: "verstehe ich nicht", befund: "Spielfeld unklar" },
+      ],
+    },
+    input: BEDIENUNG, hint: TIPP, other: SONSTIGES,
+  },
+  kurs: {
+    task: {
+      label: "Aufgabe", befund: "Aufgabe gemeldet",
+      urteile: [
+        { id: "unklar", label: "verstehe ich nicht", befund: "Aufgabe unklar" },
+        { id: "angabe_fehlt", label: "etwas fehlt oder ist verdeckt", befund: "In der Aufgabe fehlt etwas oder es ist verdeckt" },
+        { id: "falsch", label: "ist falsch", befund: "Aufgabe ist falsch" },
+      ],
+    },
+    input: BEDIENUNG, hint: TIPP,
+    feedback: {
+      label: "Rückmeldung", befund: "Rückmeldung gemeldet",
+      urteile: [
+        { id: "passt_nicht", label: "passt nicht zu meiner Lösung", befund: "Rückmeldung passt nicht zur Lösung" },
+        { id: "unklar", label: "verstehe ich nicht", befund: "Rückmeldung unklar" },
+      ],
+    },
+    other: SONSTIGES,
+  },
+};
+
+/** Beschriftung von Bereich, Urteil und Befund einer Kurs-Meldung (unbekannter Bereich: „Etwas anderes“) */
+export function kursWorte(art: ReportKursArt, category: string, verdict?: ReportVerdict | null): { bereich: string; urteil: string | null; befund: string } {
+  const bereich = KURS_BEREICHE[art]?.[category as ReportCategory] ?? SONSTIGES;
+  const urteil = verdict ? bereich.urteile.find((item) => item.id === verdict) : undefined;
+  return { bereich: bereich.label, urteil: urteil?.label ?? (verdict ? VERDICT_LABEL[verdict] ?? null : null), befund: urteil?.befund ?? bereich.befund };
+}
+
+/** „Kurs · Level“ */
+export const kursName = (kurs: Pick<ReportKurs, "titel" | "level">): string => (kurs.level ? `${kurs.titel} · ${kurs.level.titel}` : kurs.titel);
+
+/** Adresse zum Ausprobieren: die des Levels; auf Seiten ohne Level (z. B. zu zweit) die gemeldete Seite, wenn sie zum Kurs gehört */
+export const kursLink = (kurs: Pick<ReportKurs, "adresse" | "level">, route?: string): string => (!kurs.level && route?.startsWith(kurs.adresse + "/") ? route : kurs.adresse);
+
+export const GERAET_LABEL: Record<ReportGeraet, string> = { handy: "Handy", tablet: "Tablet", rechner: "Rechner" };
 
 export type FeedbackCategory = "bug" | "idea" | "other";
 export const FEEDBACK_CATEGORIES: readonly FeedbackCategory[] = ["bug", "idea", "other"];

@@ -485,9 +485,10 @@ export function baueSpiel(r, szene) {
     level = neues;
     ort = neuerOrt;
     r.titel(level.name, ort.nummer);
-    if (ort.erklaeren) r.merke({ runden: { ...r.lies().runden, [level.id]: 0 } }); // Die Einführung braucht die erste Lage
+    const erstes = level === KAPITEL[0].level[0];
+    if (ort.erklaeren && erstes) r.merke({ runden: { ...r.lies().runden, [level.id]: 0 } }); // Die Einführung braucht die erste Lage
     beginne();
-    if (ort.erklaeren) return void einfuehrung(false);
+    if (ort.erklaeren) return void einfuehrung(!erstes); // in einem anderen Level: dieselbe Übungspartie wie hinter „Erklärung“, danach zurück
     const gesehen = r.lies().neu ?? [];
     if (level.neu && !gesehen.includes(level.id)) {
       r.merke({ neu: [...gesehen, level.id] });

@@ -123,7 +123,7 @@ export function baueSzene(r) {
   function stelle(dauer = 0) {
     if (!feld) return;
     const f = r.frei(), [X, Y] = feld,
-      quer = f.b / f.h > 1.12,
+      quer = f.b / f.h > 1.12 && !(karte && f.b < 560), // am Handy steht die Karte immer über dem Feld
       max = quer ? [X + 3.35, 0.3, (-Y - 0.8) * TIEF] : [X + 0.85, 0.3, (-Y - (f.h / f.b > 1.05 ? 2.7 : 1.9)) * TIEF];
     krug.position.set(...(quer ? ort(X + 2.15, Y * 0.12 + 0.25) : ort(X - 1.1, Y + 1.35)));
     krug.scale.setScalar((krugGross = quer ? 1.12 : 0.92));
@@ -133,11 +133,11 @@ export function baueSzene(r) {
     vogel.gruppe.rotation.y = quer ? -0.35 : 0.2;
     let oben = 4;
     if (karte && quer) max[0] = Math.max(max[0], X + 0.75 + (karte.b * (Y + 1.9)) / f.h);
-    else if (karte) (max[2] = (-Y - 0.8) * TIEF), (oben = karte.h);
+    else if (karte) (max[2] = (-Y - 0.8) * TIEF), (oben = Math.min(karte.h, f.h * 0.45));
     // Sehr weit weg mit langer Brennweite: Parallelen bleiben im Bild parallel
     const hoch = Math.max((max[0] + 0.85) / f.b, (Y + 1.9) / (f.h - oben)) * r.$("bild").clientHeight;
     w.kamera.fov = (Math.atan(hoch / 2 / 280) * 360) / Math.PI;
-    w.zeige({ min: [-0.85, 0, 0.85 * TIEF], max, richtung: [0, Math.cos(KIPP), Math.sin(KIPP)], rand: [oben, 6, 6, 6] }, dauer);
+    w.zeige({ min: [-0.85, 0, 0.85 * TIEF], max, richtung: [0, Math.cos(KIPP), Math.sin(KIPP)], rand: [oben, 6, f.b < 560 ? 14 : 6, 6] }, dauer); // am Handy sind die Zahlen unter der Achse im Verhältnis höher
   }
   r.beiMass(() => stelle());
 

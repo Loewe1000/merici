@@ -18,7 +18,9 @@ import { ErrorBox, Loading } from "./common";
 import { FEEDBACK_LABEL, FeedbackDialog } from "./FeedbackDialog";
 import { Empty, PageHead } from "./layout";
 import { ReportCompareToggle, ReportFocusBlock } from "./reports/ReportCard";
+import { KursStelle } from "./reports/KursStelle";
 import { reportWhat } from "./reports/labels";
+import { kursName } from "../shared/reports";
 import { useWide } from "./reports/ReportsList";
 import { SuggestDialog } from "@app/src/ui/SuggestDialog";
 import { TryoutDialog } from "@app/src/ui/Tryout";
@@ -173,11 +175,13 @@ function retestTask(blockId: string, level: Level | null): Task | null {
 function titleOf(item: MyReport): string {
   if (item.kind === "suggestion") return "Vorschlag für einen Aufgabentyp";
   if (item.kind === "feedback") return FEEDBACK_LABEL[item.category as FeedbackCategory] ?? "Rückmeldung";
+  if (item.context?.kurs) return kursName(item.context.kurs);
   return (item.blockTitle ?? item.blockId ?? "Aufgabe") + (item.level ? ` · Stufe ${LEVEL_LABELS[item.level]}` : "");
 }
 
 function kindLabel(item: MyReport, kid: boolean): string {
   // Aufgaben-Meldung: Bereich und Urteil wie gemeldet („Tipp · hilft mir nicht“); ältere Meldungen ohne Urteil: nur der Bereich
+  if (item.context?.kurs) return reportWhat(item.category, item.verdict, item.context.kurs);
   if (item.kind === "report") return kid ? reportWhat(item.category, item.verdict) : "Aufgabe · " + reportWhat(item.category, item.verdict);
   return item.kind === "suggestion" ? "Vorschlag" : "App-Feedback";
 }
@@ -187,7 +191,7 @@ const KIND_FILTERS: readonly { id: KindFilter; label: string }[] = [
   { id: "all", label: "Alle" },
   { id: "feedback", label: "App-Feedback" },
   { id: "suggestion", label: "Vorschläge" },
-  { id: "report", label: "Aufgaben" },
+  { id: "report", label: "Meldungen" },
 ];
 
 /** Ausgang: oben „Feedback zur App“ und (Lehrkräfte) „Aufgabentyp vorschlagen“, darunter alles, was die Person bisher geschickt hat */
@@ -228,7 +232,7 @@ export function MyFeedbackPage({ user }: { user: User }) {
           <h1 className="ticket-title">{BEGRIFF.meineNachrichten}</h1>
           {actions}
         </div>
-        <p className="muted small-print ticket-hint">Hier siehst du, was aus deinen Meldungen geworden ist, und was deine Lehrkraft dazu geschrieben hat. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“.</p>
+        <p className="muted small-print ticket-hint">Hier siehst du, was aus deinen Meldungen geworden ist, und was deine Lehrkraft dazu geschrieben hat. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“{profil.kursMelden && <>, etwas in einem Kurs oder Spiel oben im Menü über „Fehler melden“</>}.</p>
         {content}
       </main>
     );
@@ -236,7 +240,7 @@ export function MyFeedbackPage({ user }: { user: User }) {
   return (
     <main className="page teacher-page">
       <PageHead title={BEGRIFF.meineNachrichten} actions={actions} />
-      <p className="muted small-print ticket-hint">Was aus deinem Feedback, deinen Vorschlägen und Aufgaben-Meldungen geworden ist. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“.</p>
+      <p className="muted small-print ticket-hint">Was aus deinem Feedback, deinen Vorschlägen und Meldungen geworden ist. Etwas an einer einzelnen Aufgabe meldest du direkt in der Aufgabe über „Aufgabe melden“{profil.kursMelden && <>, etwas in einem Kurs oder Spiel oben im Menü über „Fehler melden“</>}.</p>
       {content}
     </main>
   );
@@ -403,6 +407,7 @@ function MyItemBody({ item, kid, onList }: { item: MyReport; kid: boolean; onLis
   return (
     <>
           {item.comment.trim() && <blockquote className="report-comment">{item.comment}</blockquote>}
+          {item.context?.kurs && <KursStelle kurs={item.context.kurs} route={item.context.route} kurz />}
           {hasTask && !comparing && <ReportFocusBlock report={shell} />}
           {item.messages.length === 0 && item.status === "neu" && <p className="muted small-print">Deine Meldung ist angekommen. Sobald jemand antwortet oder sie bearbeitet, steht es hier.</p>}
           <Bubbles messages={item.messages} mine />

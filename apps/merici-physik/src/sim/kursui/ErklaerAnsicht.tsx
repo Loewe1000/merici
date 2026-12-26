@@ -3,6 +3,7 @@
 // über fortschritt.ts (versuche, geschafft, verstanden, antwort der ersten Frage).
 import { Suspense, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, ChevronLeft, X } from "lucide-react";
+import { useKursMelden, type MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { MathView } from "@schule/luecken/src/ui/content/MathView";
 import { RichText } from "../../ui/content/richText";
 import { hatErklaerBild } from "../erklaer/bildIds";
@@ -69,8 +70,9 @@ export function Block({ b }: { b: ErklaerBlock }) {
   }
 }
 
-export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = false }: { kurs: KursEintrag; kapitel: KursKapitel; level: ErklaerLevel; /** Nummer im ganzen Kurs (über alle Kapitel gezählt) */ nummer?: number; /** Lehrkraft sieht die Seite als Vorschau */ vorschau?: boolean }) {
+export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = false, person }: { person: MeldendePerson; kurs: KursEintrag; kapitel: KursKapitel; level: ErklaerLevel; /** Nummer im ganzen Kurs (über alle Kapitel gezählt) */ nummer?: number; /** Lehrkraft sieht die Seite als Vorschau */ vorschau?: boolean }) {
   const speicher = fortschrittSpeicher();
+  const { oeffne: melde, dialog } = useKursMelden(person);
   const [alt] = useState<LevelStand | null>(() => speicher.lesen(kurs.id)[level.id] ?? null);
   const [wahl, setWahl] = useState<(number | null)[]>(() => erklaerAusEntwurf(level, leseEntwurf(level.id)) ?? level.fragen.map(() => null));
   /** Auswahl beim letzten Prüfen: nur sie wird als richtig oder falsch markiert, bis das Kind etwas ändert */
@@ -113,7 +115,9 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
         <a className="erkl-chip" href={`#/kurs/${kurs.id}`}><ChevronLeft size={18} aria-hidden="true" /> Kurs</a>
         <span className="erkl-chip" aria-label={`${kapitel.titel}, Level ${nummer}`}>Level {nummer}</span>
         {vorschau && <span className="erkl-chip erkl-vorschau" title="So sehen es die Kinder. Als Lehrkraft sind alle Level offen.">Vorschau</span>}
+        <button type="button" className="erkl-chip erkl-melden" onClick={() => melde({ id: kurs.id, titel: kurs.titel, level: { id: level.id, titel: level.titel }, art: "kurs", stand: level.fragen.map((f, i) => (wahl[i] === null ? "" : `Frage ${i + 1}: ${f.optionen[wahl[i]!] ?? wahl[i]}`)).filter(Boolean).join("\n") })}>Fehler melden</button>
       </nav>
+      {dialog}
       <article className="erkl-seite">
         <header className="erkl-kopf">
           <p className="erkl-art"><BookOpen size={18} aria-hidden="true" /> Erklärung · {kapitel.titel}</p>

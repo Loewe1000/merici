@@ -3,6 +3,7 @@
 // Nichts davon wird gespeichert oder der Lehrkraft gemeldet, nichts zählt als Fortschritt (gelesen wird der Stand nur, um nichts vorwegzunehmen).
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronLeft, Image as BildSymbol, RefreshCw, X } from "lucide-react";
+import { useKursMelden, type MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { RichText } from "../../ui/content/richText";
 import { istErklaer, type ErklaerLevel, type KursKapitel } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
@@ -15,16 +16,19 @@ import "./kursui.css";
 import "./erklaer.css";
 
 /** `kapitel`: nur die freigegebenen; `offen`: darf dieses Level jetzt geöffnet werden */
-export function Wiederholen({ kurs, kapitel, offen }: { kurs: KursEintrag; kapitel: KursKapitel[]; offen: (levelId: string) => boolean }) {
+export function Wiederholen({ kurs, kapitel, offen, person }: { person: MeldendePerson; kurs: KursEintrag; kapitel: KursKapitel[]; offen: (levelId: string) => boolean }) {
   const [stand] = useState<KursStand>(() => fortschrittSpeicher().lesen(kurs.id));
   const beantwortet = kursGeschafft(kurs.kapitel, stand);
+  const { oeffne: melde, dialog } = useKursMelden(person);
   const [alles, setAlles] = useState(false);
   const verdeckt = (!!kurs.antwort && !beantwortet) || kapitel.some((k) => !kapitelGeschafft(k, stand));
   return (
     <main className="page kurs-erklaer kurs-wiederholen">
       <nav className="erkl-nav" aria-label="Navigation">
         <a className="erkl-chip" href={`#/kurs/${kurs.id}`}><ChevronLeft size={18} aria-hidden="true" /> Kurs</a>
+        <button type="button" className="erkl-chip erkl-melden" onClick={() => melde({ id: kurs.id, titel: kurs.titel, art: "kurs", stand: "Seite: Wiederholen" })}>Fehler melden</button>
       </nav>
+      {dialog}
       <article className="erkl-seite">
         <header className="erkl-kopf">
           <p className="erkl-art"><RichText text={kurs.titel} /></p>

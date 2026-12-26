@@ -15,7 +15,7 @@ const cache = new Map<string, { context: unknown; result: CompareResult }>();
 
 /** Ergebnis des Vergleichs, je Meldung nur einmal berechnet (die Liste fragt nur nach der Art, das Detail zeigt alles) */
 export function compareFor(report: Report): CompareResult | null {
-  if (report.kind !== "report" || !report.context) return null;
+  if (report.kind !== "report" || !report.context || report.context.kurs) return null;
   const hit = cache.get(report.id);
   if (hit && hit.context === report.context) return hit.result;
   let result: CompareResult;

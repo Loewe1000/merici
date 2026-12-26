@@ -4,6 +4,7 @@
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { ArrowRight, Check, Lock } from "lucide-react";
 import { Loading } from "@schule/kern/src/ui/common";
+import type { MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { folgeLevel, fortschritt, GESPERRT_TEXT, levelFreigegeben, levelOffen, naechstesOffenes, offeneKapitel, sichtbareKapitel, sichtbareKurse, sperrText, type KinderKurs, type KursStand, type KursZugang, type LevelStand } from "./kurs";
 import { schreibeStand } from "./speicher";
@@ -24,10 +25,17 @@ export interface LevelAnsichtProps {
   oeffne(levelId?: string): void;
   /** von der Lehrkraft festgelegte Einstellungen des Kurses: id → Wert; in ihrer Vorschau die der gewählten Klasse */
   einstellungen?: Readonly<Record<string, string>>;
+  /** wer hier spielt, für den Hinweis bei „Fehler melden“ */
+  person: MeldendePerson;
+}
+/** Kurs und Level für „Fehler melden“ */
+export function meldeStelle(kurs: KinderKurs, levelId?: string) {
+  const level = kurs.kapitel.flatMap((k) => k.level).find((l) => l.id === levelId);
+  return { id: kurs.id, titel: kurs.titel, ...(level ? { level: { id: level.id, titel: level.titel } } : {}) };
 }
 export type LevelAnsichten = Readonly<Record<string, ComponentType<LevelAnsichtProps>>>;
 
-export interface KursExtraProps { kurs: KinderKurs; /** Adresse der Kursübersicht */ zurueck: string }
+export interface KursExtraProps { kurs: KinderKurs; /** Adresse der Kursübersicht */ zurueck: string; person: MeldendePerson }
 /** Zusatz neben den Leveln, je Kurs höchstens einer: Karte in der Übersicht und eigene Seite unter #/kurs/<kurs>/<id> */
 export interface KursExtra { id: string; titel: string; text: string; Ansicht: ComponentType<KursExtraProps> }
 
@@ -58,8 +66,9 @@ export function KursSeite({ kurse, ansichten, extras = {}, kurs: kursId, level, 
   if (!kurs) return <Kursliste kurse={sichtbareKurse(zugang, kurse, jahrgaenge)} zugang={zugang} stand={stand} />;
   if (sichtbareKapitel(zugang, kurs).length === 0) return <Hinweis titel={kurs.titel} text={GESPERRT_TEXT} zurueck="#/kurs" />;
   const extra = extras[kurs.id];
+  const person = lehrkraft ? "lehrkraft" : jahrgaenge ? "kind" : "gast";
   if (!level || kurs.kapitel.some((k) => k.id === level)) return <Uebersicht kurs={kurs} stelle={level} zugang={zugang} stand={stand} lehrkraft={lehrkraft} extra={extra} />;
-  if (extra?.id === level) return <Suspense fallback={<Loading />}><extra.Ansicht kurs={kurs} zurueck={adresse(kurs.id)} /></Suspense>;
+  if (extra?.id === level) return <Suspense fallback={<Loading />}><extra.Ansicht kurs={kurs} zurueck={adresse(kurs.id)} person={person} /></Suspense>;
 
   const gemeint = kurs.kapitel.flatMap((k) => k.level).find((l) => l.id === level);
   const Ansicht = ansichten[kurs.id];
@@ -74,6 +83,7 @@ export function KursSeite({ kurse, ansichten, extras = {}, kurs: kursId, level, 
         aendere={(aenderung) => schreibeStand(level, aenderung)}
         folge={folgeLevel(offeneKapitel(zugang, kurs), level)}
         einstellungen={lehrkraft ? vorschauWerte(kurs.id) : zugang?.settings?.[kurs.id]}
+        person={person}
         oeffne={(id) => { location.hash = adresse(kurs.id, id); }}
       />
     </Suspense>

@@ -7,6 +7,7 @@ import type { Report } from "@app/src/shared/api-types";
 import { canCompare, FOCUS_SHOWS_TASK, RAW_ID_LABEL, ReportFocus, ReportTaskView } from "@app/src/ui/reportTask.app";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ComparePanel } from "./Compare";
+import { KursStelle } from "./KursStelle";
 import { dateTime, reportWhat } from "./labels";
 
 /** Kopf: Bereich und Urteil groß, darunter Übung und Stufe; rechts Zeit und Abzeichen */
@@ -15,7 +16,7 @@ export function ReportHead({ report, badge }: { report: Report; badge?: ReactNod
   return (
     <div className="report-head">
       <div className="report-head-main">
-        <h3 className="report-what">{reportWhat(report.category, report.verdict)}</h3>
+        <h3 className="report-what">{reportWhat(report.category, report.verdict, report.context?.kurs)}</h3>
         <p className="report-where">{title}{report.level ? ` · Stufe ${LEVEL_LABELS[report.level]}` : ""}</p>
       </div>
       <div className="report-head-side">
@@ -113,7 +114,9 @@ export function ReportBody({ report, done = false }: { report: Report; /** Meldu
   return (
     <>
       {comment && <blockquote className="report-comment">{report.comment}</blockquote>}
-      {report.context && !comparing && <ReportFocusBlock report={report} />}
+      {report.context?.kurs
+        ? <KursStelle kurs={report.context.kurs} route={report.context.route} />
+        : report.context && !comparing && <ReportFocusBlock report={report} />}
       {done && report.kind === "report" && <ReportCompareToggle report={report} onOpenChange={setComparing} />}
       <ReportWhole report={report} />
     </>

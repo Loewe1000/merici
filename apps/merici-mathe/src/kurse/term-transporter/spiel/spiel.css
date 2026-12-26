@@ -52,8 +52,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--x); outline-offset: 2px; }
 
-.start, .zweit, #tippKnopf, .rund, .taste { font-weight: 700; border-radius: var(--rund); transition: transform 0.08s, box-shadow 0.08s; }
-.start, .zweit, #tippKnopf { min-height: 3rem; padding: 0 1.375rem; font-size: 1.15rem; }
+.start, .zweit, .rund, .taste { font-weight: 700; border-radius: var(--rund); transition: transform 0.08s, box-shadow 0.08s; }
+.start, .zweit { min-height: 3rem; padding: 0 1.375rem; font-size: 1.15rem; }
 .zweit, .taste, .rund { background: var(--hell); box-shadow: 0 0.25rem 0 #a9d0c8; }
 .zweit:hover:not(:disabled), .taste:hover { background: #cfe9e2; }
 .start { background: var(--tinte); color: #fff; min-width: 11rem; min-height: 3.25rem; font-size: 1.35rem; box-shadow: 0 0.25rem 0 #061c22; }
@@ -63,13 +63,17 @@ button:disabled { cursor: default; }
 .schneller.an, .schneller.an:hover:not(:disabled) { background: var(--tinte); color: #fff; box-shadow: 0 0.25rem 0 #061c22; }
 .rund { width: 3rem; height: 3rem; flex: none; padding: 0; font-size: 1.25rem; line-height: 1; display: grid; place-items: center; }
 .zweit:disabled, .rund:disabled { opacity: 0.4; }
-#tippKnopf, #kopf .rund { background: #fff; box-shadow: var(--schatten); }
-:is(.start, .zweit, .taste, .rund, #tippKnopf):active:not(:disabled) { transform: translateY(0.1875rem); box-shadow: 0 0.0625rem 0 #7fa9a1; }
+#kopf .rund { background: #fff; box-shadow: var(--schatten); }
+:is(.start, .zweit, .taste, .rund):active:not(:disabled) { transform: translateY(0.1875rem); box-shadow: 0 0.0625rem 0 #7fa9a1; }
 
 /* --- Kopf: die Nummer groß im Kreis, wie eine Plakatnummer ----------------------- */
 
 #kopf { grid-area: kopf; display: flex; align-items: flex-start; gap: 0.625rem; }
-#tippKnopf { margin-left: auto; }
+#hilfeplatz { position: relative; margin-left: auto; display: flex; gap: 0.625rem; }
+#auswahl { position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 6; width: max-content; background: #fff; border-radius: 1rem; box-shadow: var(--schatten); border: 2px solid var(--hell); overflow: hidden; }
+#auswahl button { display: block; width: 100%; min-height: 3rem; padding: 0 1.375rem; font-weight: 700; font-size: 1.15rem; text-align: left; white-space: nowrap; }
+#auswahl button:active { background: var(--hell); }
+#auswahl button:not([hidden]) + button { border-top: 2px solid var(--hell); }
 #auftrag { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.875rem; align-items: center; padding: 0.5rem 1.375rem 0.625rem 0.625rem; background: var(--karte); border-radius: var(--rund); box-shadow: var(--schatten); }
 #name { display: contents; }
 #auftrag .nr { grid-row: 1 / 3; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--tinte); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
@@ -165,7 +169,7 @@ button:disabled { cursor: default; }
 
 /* --- Zu zweit ------------------------------------------------------------------------- */
 
-#punkte { margin-left: auto; min-height: 3rem; padding: 0 1rem; display: flex; align-items: center; gap: 0.5rem; background: #fff; border-radius: var(--rund); box-shadow: var(--schatten); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#punkte { margin: 0; min-height: 3rem; padding: 0 1rem; display: flex; align-items: center; gap: 0.5rem; background: #fff; border-radius: var(--rund); box-shadow: var(--schatten); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #punkte b { font-size: 1.35rem; }
 #punkte span { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
 #leiste.sendet { pointer-events: none; }
@@ -204,11 +208,11 @@ button:disabled { cursor: default; }
     grid-template: "hinaus name tipp ton" auto "text text text text" auto "tafel tafel tafel tafel" auto "frei frei frei frei" minmax(0, 1fr) "leiste leiste leiste leiste" auto / auto minmax(0, 1fr) auto auto;
   }
   #kopf, #auftrag { display: contents; }
-  #hinaus, #name, #tippKnopf, #tonKnopf { align-self: center; }
+  #hinaus, #name, #hilfeplatz, #tonKnopf { align-self: center; }
   #hinaus { grid-area: hinaus; }
-  #tippKnopf { grid-area: tipp; margin: 0; padding: 0 0.875rem; }
+  #hilfeplatz { grid-area: tipp; margin: 0; gap: 0.5rem; }
   #tonKnopf { grid-area: ton; }
-  #punkte { grid-area: tipp; margin: 0; padding: 0 0.75rem; }
+  #punkte { padding: 0 0.75rem; }
   #punkte span { display: none; }
   .warten { font-size: 1.1rem; }
   .zahlenwahl { flex: 1 0 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -279,7 +283,6 @@ button:disabled { cursor: default; }
 @media (max-width: 560px) and (max-aspect-ratio: 1/1) and (max-height: 679px) {
   #spiel { gap: 0.375rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
   #auftrag .titel { font-size: 1rem; }
-  #tippKnopf { padding: 0 0.625rem; }
   #text, #meldung { min-height: 4rem; padding: 0.25rem 0.625rem; font-size: 0.95rem; }
   #tafel :is(th, td), #tafel td.ist { height: 1.4rem; line-height: 1.4rem; }
   #leiste { min-height: 0; padding: 0.375rem 0.625rem 0.625rem; }
@@ -288,6 +291,12 @@ button:disabled { cursor: default; }
   .vorhersage { font-size: 1.2rem; }
   .taste { height: 2.5rem; }
   .fazit .ergebnis { font-size: 1.2rem; }
+}
+/* Unter der Halle ist kein Rand mehr: Der Tipp liegt auf den Knöpfen statt auf den Maschinen, von denen er spricht. „Alles klar“ gibt sie frei */
+@media (max-width: 560px) and (max-aspect-ratio: 1/1) and (max-height: 599px) {
+  #tippkarte { bottom: 0; min-height: 100%; gap: 0; padding: 0.25rem 0.75rem; line-height: 1.2; }
+  #tippkarte button { position: relative; min-height: 2.25rem; }
+  #tippkarte button::after { content: ""; position: absolute; inset: -0.25rem; }
 }
 @media (max-width: 560px) and (max-aspect-ratio: 1/1) and (min-height: 640px) {
   #spiel { grid-template-rows: auto auto auto minmax(0, 1fr) minmax(9.375rem, auto); }
@@ -311,7 +320,8 @@ button:disabled { cursor: default; }
   #tafel .kopfzeile { min-height: 2rem; }
   #tafel .auftragsterm { font-size: 1.3rem; }
   #tafel td { font-size: 1.05rem; padding-top: 1px; padding-bottom: 1px; }
-  #meldung { grid-area: frei; align-self: end; min-height: 0; padding: 6px 0.875rem; z-index: 2; font-size: 1.05rem; line-height: 1.3; }
+  /* Über dem Auftrag, nie über der Halle */
+  #meldung { grid-area: kopf; justify-self: start; align-self: center; margin: 0 7.5rem 0 7rem; min-height: 0; padding: 6px 0.875rem; z-index: 2; font-size: 1.05rem; line-height: 1.3; }
   /* Rechts anstelle der Tafel: So bleibt die Halle frei, von der die Karte spricht */
   #tippkarte { grid-area: tafel; top: 0; bottom: auto; width: 100%; flex-direction: column; align-items: stretch; gap: 0.125rem; min-height: 0; padding: 0.375rem 0.5rem 0.375rem 0.875rem; font-size: 1rem; line-height: 1.25; }
   #tippkarte .fuss { justify-content: space-between; gap: 0.375rem; }

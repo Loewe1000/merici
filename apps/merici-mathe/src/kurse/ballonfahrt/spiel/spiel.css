@@ -117,7 +117,7 @@
   #satz { min-height: 4.05em; font-size: 1rem; line-height: 1.35; }
   #feld { gap: 0.45rem; }
   #tabelle { width: 100%; font-size: 1rem; }
-  .lehrt #satz { min-height: 9.6em; }
+  .lehrt #satz { min-height: 9.6em !important; --kartenplatz: 1; }
   #tabelle th, #tabelle td { padding: 0.22rem 0.3rem; }
   #tabelle td { min-width: 1.5rem; }
   #ende .worte { font-size: 1.05rem; }

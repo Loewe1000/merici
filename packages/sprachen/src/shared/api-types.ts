@@ -7,7 +7,7 @@ import type { BlockState, ItemResult, Outcome, RoundMistake } from "../content/p
 import type { Level, Task } from "../content/types";
 import type { LsStatus } from "./lernstand";
 import type { RecentItem } from "@schule/kern/src/shared/goal";
-import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus, ReportAttachment } from "@schule/kern/src/shared/reports";
+import type { FeedbackCategory, FeedbackContext, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportKurs, ReportMessage, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus, ReportAttachment } from "@schule/kern/src/shared/reports";
 // Gemeinsame Konstanten und Typen der Rückmeldungen liegen im Kern und werden hier weitergereicht
 export { FEEDBACK_CATEGORIES, MESSAGE_MAX, REPORT_CATEGORIES, REPORT_VERDICTS, REPORT_VERDICT_IDS, VERDICT_LABEL, verdictsFor, REPORT_SOURCES, REPORT_STATES, REPORT_STATUSES, REPORTER_STATUS_LABEL, REPORTER_STATUSES, TEACHER_REPORT_STATUSES } from "@schule/kern/src/shared/reports";
 export type { FeedbackCategory, FeedbackContext, NewFeedback, ReportCategory, ReportVerdict, ReporterStatus, ReportKind, ReportMessage, ReportReply, ReportSourceBase, ReportState, ReportStatus, TeacherReportStatus } from "@schule/kern/src/shared/reports";
@@ -1438,6 +1438,8 @@ export interface ReportContext {
   taskCount?: number;
   /** Zufallswert (Seed), mit dem die Aufgabe erzeugt wurde: damit sich genau diese Aufgabe neu erzeugen lässt */
   seed?: number;
+  /** Meldung aus einem Kurs oder Spiel (source „course“); Aufgabe, Übung und Stufe fehlen dann */
+  kurs?: ReportKurs;
 }
 
 export interface NewReport {

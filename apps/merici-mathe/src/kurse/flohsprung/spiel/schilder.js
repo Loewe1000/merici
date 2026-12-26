@@ -116,8 +116,11 @@ export function baueSchilder(r, sz) {
   function ordneLande() {
     if (!lande.length) return;
     const y0 = sz.schirm(0).y,
-      fuss = y0 - sz.schirm(0, 1.26).y,
-      zwei = new Set(lande.map((l) => l.floh)).size > 1;
+      zwei = new Set(lande.map((l) => l.floh)).size > 1,
+      reihen = [0, 1].reduce((h, floh) => h + Math.max(0, ...lande.filter((x) => x.floh === floh).map((x) => x.el.offsetHeight)), 0),
+      platz = y0 - r.frei().y - reihen, // so viel bleibt zwischen Leine und Kopfzeile neben den Zahlen
+      luft = zwei ? Math.min(6, Math.max(2, platz - 24)) : 0,
+      fuss = Math.min(y0 - sz.schirm(0, 1.26).y, Math.max(14, platz - luft)); // kleines Handy: näher an die Leine, sonst lägen sie hinter der Kopfzeile
     let hoch = 0;
     for (const floh of [0, 1]) {
       const l = lande.filter((x) => x.floh === floh).map((z) => ({ z, x: sz.schirm(z.a).x, b: z.el.offsetWidth,
@@ -129,7 +132,7 @@ export function baueSchilder(r, sz) {
         zeig.every((q) => Math.abs(q.x - k.x) >= (q.b + k.b) / 2 + 3)) zeig.push(k);
       zeig.sort((p, q) => p.x - q.x);
       const x = ruecke(zeig, 2, r.frei().b - 2, 2),
-        y = y0 - fuss - (zwei && floh === 1 ? hoch + 6 : 0);
+        y = y0 - fuss - (zwei && floh === 1 ? hoch + luft : 0);
       hoch = Math.max(...l.map((k) => k.h));
       for (const k of l) {
         const i = zeig.indexOf(k);

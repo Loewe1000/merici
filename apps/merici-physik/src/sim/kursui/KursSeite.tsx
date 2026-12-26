@@ -3,6 +3,7 @@
 import { Fragment, lazy, Suspense, useState } from "react";
 import { ArrowRight, BookOpen, Check, FlaskConical, History, Lock, Ruler } from "lucide-react";
 import { Loading } from "@schule/kern/src/ui/common";
+import type { MeldendePerson } from "@schule/kern/src/ui/useKursMelden";
 import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { RichText } from "../../ui/content/richText";
 import { istErklaer, istSpiel, istVersuch, pflichtLevel } from "../kern/kurs";
@@ -78,6 +79,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
     );
   }
   if (!level || eintrag.kapitel.some((k) => k.id === level)) return <Uebersicht kurs={eintrag} kapitel={level} zugang={zugang} lehrkraft={lehrkraft} />;
+  const person: MeldendePerson = lehrkraft ? "lehrkraft" : grades ? "kind" : "gast";
   if (level === "labor" && eintrag.sim) {
     if (!laborOffen(zugang, eintrag.id) && !lehrkraft) {
       return (
@@ -88,9 +90,9 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
         </main>
       );
     }
-    return <Suspense fallback={<Loading />}><KursLabor kurs={eintrag} vorschau={lehrkraft} /></Suspense>;
+    return <Suspense fallback={<Loading />}><KursLabor person={person} kurs={eintrag} vorschau={lehrkraft} /></Suspense>;
   }
-  if (level === "wiederholen") return <Suspense fallback={<Loading />}><Wiederholen key={eintrag.id} kurs={eintrag} kapitel={sichtbareKapitel(zugang, eintrag)} offen={(id) => levelOffen(zugang, id)} /></Suspense>;
+  if (level === "wiederholen") return <Suspense fallback={<Loading />}><Wiederholen person={person} key={eintrag.id} kurs={eintrag} kapitel={sichtbareKapitel(zugang, eintrag)} offen={(id) => levelOffen(zugang, id)} /></Suspense>;
   const kapitel = eintrag.kapitel.find((k) => k.level.some((l) => l.id === level));
   const lev = kapitel?.level.find((l) => l.id === level);
   if (!kapitel || !lev || !levelFreigegeben(zugang, lev.id)) {
@@ -113,10 +115,10 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
   }
   // „Nächstes Level“ nur unter den Leveln, die jetzt offen sind
   const fuerLevel: KursEintrag = { ...eintrag, kapitel: offeneKapitel(zugang, eintrag) };
-  if (istErklaer(lev)) return <Suspense fallback={<Loading />}><ErklaerAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
+  if (istErklaer(lev)) return <Suspense fallback={<Loading />}><ErklaerAnsicht person={person} key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
   // ohne key: Beim nächsten Level bleibt das Spiel geladen und tauscht nur seinen Inhalt
-  if (istSpiel(lev)) return <Suspense fallback={<Loading />}><SpielAnsicht kurs={fuerLevel} level={lev} nummer={levelNummern(eintrag).get(lev.id) ?? 1} /></Suspense>;
-  return <Suspense fallback={<Loading />}><LevelAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
+  if (istSpiel(lev)) return <Suspense fallback={<Loading />}><SpielAnsicht person={person} kurs={fuerLevel} level={lev} nummer={levelNummern(eintrag).get(lev.id) ?? 1} /></Suspense>;
+  return <Suspense fallback={<Loading />}><LevelAnsicht person={person} key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
 }
 
 function Kursliste({ zugang, jahrgang, eigene }: { zugang: KursZugang | null; jahrgang: number | null; eigene: readonly number[] }) {

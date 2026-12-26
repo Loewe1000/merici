@@ -3,6 +3,8 @@
 // Wer keine Bewegung sehen möchte
 // (`prefers-reduced-motion`), bekommt gar nichts — dann trägt der Text allein.
 
+import { pausiert } from "../../spielwerk/pause.js";
+
 const FARBEN = ["#db9800", "#f7da00", "#f0da6c", "#8ecf4d", "#6cc7f0"];
 
 export function konfettiRegen(behaelter, dauer = 2600) {
@@ -32,6 +34,11 @@ export function konfettiRegen(behaelter, dauer = 2600) {
   let letzte = null;
 
   function bild(jetzt) {
+    if (pausiert()) {
+      if (letzte !== null) start += jetzt - letzte;
+      letzte = jetzt;
+      return void requestAnimationFrame(bild);
+    }
     if (start === null) start = jetzt;
     const verstrichen = jetzt - start;
     const delta = letzte === null ? 0 : (jetzt - letzte) / 1000;

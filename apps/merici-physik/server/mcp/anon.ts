@@ -27,6 +27,7 @@ import { MISTAKE_CODES } from "../mistake-codes.ts";
 import { mistakeCode } from "../../src/content/progress.ts";
 import { neutralTag, variantLabel } from "../../src/shared/method-codes.ts";
 import { serverProfil } from "@schule/kern/server/profil.ts";
+import { kursDto } from "@schule/kern/server/mcp-kurs.ts";
 
 // ---------------------------------------------------------------------------
 // Pseudonyme
@@ -455,19 +456,21 @@ export function reportDto(report: Report, code: string | null, filter: (text: st
     } catch { versuche = [[UNREADABLE_INPUT]]; }
   }
   const aufgabe = task ? safeTaskText(task, filter) : null;
+  const kurs = kursDto(ctx?.kurs, report.category, report.verdict, (text) => (text ? `${DEVICE_TEXT_MARK} ${filter(text)}` : undefined));
   return compact({
     id: report.id,
     tag: day(report.createdAt),
     kind: code ?? undefined,
     klassen: (report.classes ?? []).map((k) => (opts.className ? opts.className(k.id, k.name) : k.name)),
-    art: REPORT_KIND_LABEL[report.category] ?? report.category,
+    art: kurs?.bereich ?? REPORT_KIND_LABEL[report.category] ?? report.category,
+    kurs: kurs?.kurs,
     uebung: report.blockTitle ? report.blockId ?? undefined : undefined, // nur Übungen aus dem Katalog (die ID schickt das Gerät)
     titel: report.blockTitle ?? undefined,
     stufe: report.level ?? undefined,
     schritt: report.stepIndex !== null && (task?.steps.length ?? 1) > 1 ? report.stepIndex + 1 : undefined,
-    zeitpunkt: ctx ? REPORT_STATE_LABEL[ctx.state] : undefined,
+    zeitpunkt: ctx && !kurs ? REPORT_STATE_LABEL[ctx.state] : undefined,
     // Urteil des Baukastens (fester Text); ohne Kommentar entfällt die Zeile samt Marke
-    urteil: report.verdict ? VERDICT_LABEL[report.verdict] : undefined,
+    urteil: kurs ? kurs.urteil : report.verdict ? VERDICT_LABEL[report.verdict] : undefined,
     kommentar_des_kindes: report.comment ? fremd(report.comment, 300) : undefined,
     aufgabe: aufgabe ?? undefined,
     eingaben_beim_melden: eingaben && eingaben.some((text) => text !== null) ? eingaben : undefined,

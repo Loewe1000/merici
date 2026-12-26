@@ -1,6 +1,7 @@
 /* Crypto-Castle: Seite eines Bereichs und Stand der Klasse */
 .burg { display: flex; flex-direction: column; gap: var(--sp-4); }
 .burg-kopf { display: flex; align-items: center; gap: var(--sp-2); }
+.burg-kopf .ui-more { margin-left: auto; }
 .burg-bild { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--radius); }
 .burg-stand, .burg-art { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
 .burg-art .ui-segmented { width: min(100%, 360px); }

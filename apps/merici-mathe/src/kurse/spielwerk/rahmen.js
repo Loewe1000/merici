@@ -2,6 +2,7 @@
 import "../term-transporter/spiel/schriften.css";
 import grund from "./stil.css?inline";
 import { baueKlang } from "./klang.js";
+import { standText } from "./stand.js";
 
 const GERUEST = `
   <canvas id="bild"></canvas>
@@ -15,7 +16,7 @@ const GERUEST = `
       <span id="zaehler"></span>
       <button id="hilfe" type="button" aria-label="Hilfe" aria-expanded="false" aria-controls="auswahl">?</button>
       <button id="ton" type="button"></button>
-      <div id="auswahl" hidden><button id="tipp" type="button">Tipp</button><button id="erklaerung" type="button">Erklärung</button></div>
+      <div id="auswahl" style="width: max-content" hidden><button id="tipp" type="button">Tipp</button><button id="erklaerung" type="button">Erklärung</button><button id="fehler" type="button" style="white-space: nowrap" hidden>Fehler melden</button></div>
     </div>
   </header>
   <section id="pult" aria-label="Bedienfeld"><p id="satz" role="status"></p><div id="feld"></div><div id="ende" hidden></div></section>
@@ -30,10 +31,10 @@ const eigen = (css) => css.replace(/(-?[\d.]+)rem\b/g, "calc($1 * var(--rem))");
 
 /**
  * Baut den Rahmen in `element` (das braucht eine Größe).
- * optionen: wie bei starteSpiel (index.d.ts): hinaus, stumm, ton, melde, speicher. css: Stil des Spiels (?inline), kommt nach dem Grundstil.
+ * optionen: wie bei starteSpiel (index.d.ts): hinaus, stumm, ton, melde, melden, speicher. css: Stil des Spiels (?inline), kommt nach dem Grundstil.
  */
 export async function baueRahmen(element, optionen, css = "") {
-  const { hinaus, stumm = false, ton, melde = {}, speicher } = optionen;
+  const { hinaus, stumm = false, ton, melde = {}, melden: fehlerMelden, speicher } = optionen;
   await Promise.all(SCHRIFTEN.map((s) => document.fonts.load(s, "x0Ä").catch(() => {}))); // Leinwände zeichnen nicht nach
   const wurzel = element.shadowRoot ?? element.attachShadow({ mode: "open" });
   wurzel.innerHTML = `<style>${eigen(grund)}\n${eigen(css)}</style><div id="blatt">${GERUEST}</div>`;
@@ -49,11 +50,15 @@ export async function baueRahmen(element, optionen, css = "") {
     tippJetzt = null, // offene Stufe
     erklaere = null,
     lose = false, // Ergebnis darf eine eigene Höhe haben
-    satzHoch = 0, // höchster Text über dem Bedienfeld bisher: So viel Platz behält die Zeile
-    sockel = 0, // Höhe des Bedienfelds am Anfang des Levels
-    pultHoch = 0, // höchste seitdem: So viel Platz behält es
+    lange = [], // Texte, für die über dem Bedienfeld von Anfang an Platz sein soll
+    satzHoch = 0, // höchster Text dieses Levels: So viel Platz behält die Zeile
+    pultHoch = 0, // Höhe des Bedienfelds in diesem Level, ohne Ergebnis und offene Karte
+    karteHoch = 0, // dasselbe, solange eine Karte offen ist
+    seit = 0, // Beginn des Levels
     neuesLevel = true, // Höhe steht noch nicht fest
-    gewachsen = 0, // um so viel wurde das Bedienfeld seit Levelbeginn höher: Die Bühne merkt davon nichts
+    platzFeld = null, // so viel lässt die Bühne unten frei: folgt der Höhe des Bedienfelds sanft. null = genau seine Höhe
+    fahrt = null, // laufende Bewegung dorthin: { bild, ziel }
+    warFest = false,
     breite = 0,
     ort = null, // eigener Platz der Erklärkarte
     danach = null; // wartet auf das Schließen einer einzelnen Karte
@@ -72,7 +77,7 @@ export async function baueRahmen(element, optionen, css = "") {
       masse.add(tu);
       tu();
     },
-    /** Freies Rechteck der Bühne in Pixeln: das Bild ohne Kopfzeile und Bedienfeld. Bleibt im Level gleich, auch wenn das Bedienfeld etwas höher wird */
+    /** Freies Rechteck der Bühne in Pixeln: das Bild ohne Kopfzeile und Bedienfeld. Was darin liegt, verdeckt das Bedienfeld nie */
     frei() {
       const B = element.clientWidth,
         H = element.clientHeight,
@@ -81,18 +86,24 @@ export async function baueRahmen(element, optionen, css = "") {
         o = element.getBoundingClientRect(),
         oben = $("kopf").getBoundingClientRect().bottom - o.top + 6;
       if (p.hidden || !q.width) return { x: 0, y: oben, b: B, h: H - oben };
-      if (q.height > H * 0.8) return { x: 0, y: oben, b: q.left - o.left, h: H - oben }; // Bedienfeld an der rechten Seite
-      return { x: 0, y: oben, b: B, h: q.top - o.top - oben + gewachsen };
+      if (seitlich(q, o)) return { x: 0, y: oben, b: q.left - o.left, h: H - oben };
+      return { x: 0, y: oben, b: B, h: q.bottom - (platzFeld ?? q.height) - o.top - oben };
+    },
+    /** Die längsten Rückmeldungen des Spiels (HTML): Ihr Platz ist von Anfang an frei, sonst wird das Bedienfeld mitten im Level höher und die Bühne rückt nach */
+    langeTexte(liste) {
+      lange = liste;
     },
     /** Name des Levels, davor seine Nummer. Ein offener Tipp aus dem Level davor geht dabei zu */
     titel(name, nummer) {
       if (!schritte && !$("karte").hidden) r.karteZu();
       neuesLevel = true;
-      sockel = pultHoch = gewachsen = 0;
-      $("pult").style.minHeight = "";
+      seit = performance.now();
+      vonVorn();
       requestAnimationFrame(() => {
         neuesLevel = false; // bis hierhin hat das Spiel sein Bedienfeld gebaut
-        haltePult();
+        if (aus.signal.aborted) return;
+        halteSatz();
+        gemessen();
       });
       const neu = (nummer ? nummer + ". " : "") + name;
       if (neu !== $("name").textContent) tippNr = 0;
@@ -104,7 +115,7 @@ export async function baueRahmen(element, optionen, css = "") {
     },
     /**
      * Zeile über dem Bedienfeld. meldung = Rückmeldung (fett), sonst Aufgabe (leise).
-     * Ihr Platz wächst höchstens und schrumpft nie, und die Bühne bleibt dabei stehen.
+     * Ihr Platz wächst im Level höchstens und schrumpft nie.
      */
     satz(html, meldung = false) {
       const vorher = $("pult").offsetHeight;
@@ -115,7 +126,7 @@ export async function baueRahmen(element, optionen, css = "") {
       if (mehr || !vorher || element.clientWidth !== breite) gemessen(); // sonst hat sich nichts verschoben
     },
     /**
-     * Hinter dem Fragezeichen: Tipp (HTML oder Liste von Stufen), Einführung (Funktion) und eigene Einträge mehr: [{ text, tu }]. Ohne alles verschwindet der Knopf.
+     * Hinter dem Fragezeichen: Tipp (HTML oder Liste von Stufen), Einführung (Funktion) und eigene Einträge mehr: [{ text, tu }], zuletzt immer „Fehler melden“. Ohne alles verschwindet der Knopf.
      * Stufen vom allgemeinen Rat bis zum Teil der Lösung, jede ein Text, eine Funktion (sieht beim Öffnen auf den Stand des Spiels) oder
      * { text, ziel: () => Element oder Rechteck (bekommt einen Ring), zu: () => void (Karte geht zu) }. Das Kind holt sie einzeln.
      */
@@ -126,7 +137,7 @@ export async function baueRahmen(element, optionen, css = "") {
       erklaere = erklaerung;
       $("tipp").hidden = !tipps.length;
       $("erklaerung").hidden = !erklaerung;
-      $("hilfe").hidden = !tipps.length && !erklaerung && !mehr.length;
+      $("hilfe").hidden = !fehlerMelden && !tipps.length && !erklaerung && !mehr.length;
       for (const b of $("auswahl").querySelectorAll(".mehr")) b.remove();
       for (const m of mehr) {
         const b = document.createElement("button");
@@ -165,13 +176,14 @@ export async function baueRahmen(element, optionen, css = "") {
     },
     /** Offene Einführung, Tipp oder Karte von außen schließen (Levelwechsel) */
     karteZu: () => (schritte ? schritte.ende(false) : karteWeg()),
-    /** Eigener Platz der Erklärkarte: tu(breite, höhe) → { x, y, b (Breite, wenn anders) } in Pixeln der Bühne oder null (dann sucht der Rahmen eine freie Ecke) */
+    /** Eigener Platz der Erklärkarte: tu(breite, höhe) → { x, y, b (Breite, wenn anders), fest (bleibt auch auf kleinen Schirmen dort, die Bühne macht Platz) } in Pixeln der Bühne oder null (dann sucht der Rahmen eine freie Ecke) */
     karteOrt(tu) {
       ort = tu;
     },
     /**
      * Ergebnis statt des Bedienfelds: { titel, text (HTML), knoepfe: [{ text, tu, haupt }] }, null räumt es weg.
-     * Der Hauptknopf steht rechts und bekommt den Fokus. Das Bedienfeld bleibt so hoch wie eben, damit die Bühne nicht springt; fest: false hebt das auf.
+     * Der Hauptknopf steht rechts und bekommt den Fokus. Das Bedienfeld bleibt mindestens so hoch wie eben, damit die Bühne nicht springt; fest: false hebt das auf.
+     * Braucht das Ergebnis mehr, rückt die Bühne sanft nach und danach wieder zurück.
      */
     ende(e) {
       lose = e?.fest === false;
@@ -206,6 +218,7 @@ export async function baueRahmen(element, optionen, css = "") {
     beende() {
       nr++;
       schritte = null;
+      halt();
       aus.abort();
       waechter.disconnect();
       klang.beende();
@@ -213,47 +226,105 @@ export async function baueRahmen(element, optionen, css = "") {
     },
   };
 
+  /** Bedienfeld an der rechten Seite statt unten? */
+  const seitlich = (q, o) => q.left - o.left > o.width * 0.3 && q.height > o.height * 0.6;
+  /** Handy hochkant: So viele Zeilen Text bekommen höchstens festen Platz, die Bühne braucht den Rest. Sonst gilt, was das Spiel vorgibt */
+  const zeilen = () => (element.clientWidth > 560 || element.clientWidth > element.clientHeight ? 0 : element.clientHeight < 640 ? 2 : 3);
+  /** Alle Höhen vergessen: neues Level oder anderes Fenster */
+  function vonVorn() {
+    satzHoch = pultHoch = karteHoch = 0;
+    platzFeld = null;
+    halt();
+    $("pult").style.minHeight = $("satz").style.minHeight = "";
+  }
+  /** Das Spiel hält in der Textzeile gerade Platz für seine Karte frei (--kartenplatz in seinem Stil) */
+  const fest = () => !!getComputedStyle($("satz")).getPropertyValue("--kartenplatz").trim();
   /** Der Text behält den Platz des längsten bisherigen */
   function halteSatz() {
-    const s = $("satz");
+    const s = $("satz"),
+      n = zeilen();
     if (!s.offsetHeight) return;
     s.style.minHeight = "";
+    if (fest()) return;
     s.style.flex = "none"; // manche Spiele strecken die Zeile: Hier zählt nur, was der Text selbst braucht
-    satzHoch = Math.max(satzHoch, s.offsetHeight);
+    const wunsch = parseFloat(getComputedStyle(s).minHeight) || 0; // aus dem Stil des Spiels
+    if (n) s.style.minHeight = "0";
+    /** Höhe des Textes, am Handy lange Texte etwas kleiner */
+    const messe = () => {
+      s.classList.remove("dicht");
+      const zeile = parseFloat(getComputedStyle(s).lineHeight);
+      if (n && s.offsetHeight > (n + 0.6) * zeile) s.classList.add("dicht");
+      return Math.max(s.offsetHeight, n ? Math.min(wunsch, n * zeile) : 0);
+    };
+    if (!satzHoch && lange.length) {
+      const jetzt = [...s.childNodes], fett = s.classList.contains("meldung");
+      s.classList.add("meldung");
+      for (const t of lange) (s.innerHTML = t), (satzHoch = Math.max(satzHoch, messe()));
+      s.classList.toggle("meldung", fett);
+      s.replaceChildren(...jetzt);
+    }
+    satzHoch = Math.max(satzHoch, messe());
     s.style.flex = "";
     s.style.minHeight = satzHoch + "px";
   }
   /**
-   * Das Bedienfeld behält im Level seine größte bisherige Höhe, auch beim Ergebnis. Wird es höher, rückt es ein Stück über die Bühne,
-   * statt sie zu verschieben. Erst bei einem großen Unterschied (eigene Ansicht des Spiels) macht die Bühne Platz.
+   * Das Bedienfeld behält im Level seine größte bisherige Höhe. Ergebnis und Karten dürfen höher sein, danach geht es auf seine Höhe zurück.
+   * Die Bühne erfährt jede Änderung und rückt sanft nach: Das Bedienfeld liegt nie auf etwas, das man zum Spielen braucht.
    */
   function haltePult() {
     const p = $("pult"),
-      fertig = !$("ende").hidden;
+      fertig = !$("ende").hidden,
+      gehalten = fest(),
+      karte = gehalten || !$("karte").hidden;
+    if (warFest && !gehalten) halteSatz();
+    warFest = gehalten;
     if (neuesLevel && !fertig) return;
     p.style.minHeight = "";
-    const h = p.offsetHeight,
-      eigen = !$("karte").hidden && Math.abs(h - pultHoch) > 90;
-    if (!h) return;
-    if (h > element.clientHeight * 0.8 || (sockel && eigen) || (fertig && lose)) return void (gewachsen = 0);
-    if (!sockel || h - sockel > 130) sockel = h;
-    pultHoch = Math.max(pultHoch, h);
-    gewachsen = Math.max(0, pultHoch - sockel);
-    p.style.minHeight = pultHoch + "px";
+    const h = p.offsetHeight;
+    if (!h || seitlich(p.getBoundingClientRect(), element.getBoundingClientRect())) return void (platzFeld = null); // versteckt oder an der Seite
+    if (!karte) karteHoch = 0;
+    if (!fertig && !karte) pultHoch = Math.max(pultHoch, h);
+    else if (karte && (!pultHoch || Math.abs(h - pultHoch) <= 90)) karteHoch = Math.max(karteHoch, h, pultHoch);
+    const eigen = karte && pultHoch && Math.abs(h - pultHoch) > 90; // Karte im Bedienfeld
+    if (!eigen && !gehalten && !(fertig && lose)) p.style.minHeight = (karte && !fertig ? karteHoch : pultHoch) + "px";
+    ruecke(p.offsetHeight);
+  }
+  /** Bühne an die Höhe des Bedienfelds angleichen: am Anfang des Levels sofort, sonst in einer sanften Bewegung */
+  function ruecke(hoehe) {
+    if (fahrt?.ziel === hoehe) return;
+    halt();
+    if (platzFeld === null || performance.now() - seit < 300 || matchMedia("(prefers-reduced-motion: reduce)").matches) return void (platzFeld = hoehe);
+    const von = platzFeld,
+      los = performance.now();
+    if (Math.abs(hoehe - von) < 1) return void (platzFeld = hoehe);
+    const schritt = () => {
+      const k = Math.min(1, (performance.now() - los) / 350);
+      platzFeld = von + (hoehe - von) * k * k * (3 - 2 * k);
+      if (k < 1) fahrt.bild = requestAnimationFrame(schritt);
+      else fahrt = null;
+      melden();
+    };
+    fahrt = { ziel: hoehe, bild: requestAnimationFrame(schritt) };
+  }
+  function halt() {
+    if (fahrt) cancelAnimationFrame(fahrt.bild);
+    fahrt = null;
+  }
+  function melden() {
+    for (const tu of masse) tu();
+    if (!$("karte").hidden) karteLage();
   }
   /** Anderes Fenster, anderer Umbruch: neu anfangen */
   function neuesFenster() {
     if (element.clientWidth === breite) return;
     breite = element.clientWidth;
-    satzHoch = gewachsen = sockel = pultHoch = 0;
-    $("pult").style.minHeight = "";
+    vonVorn();
     halteSatz();
   }
   function gemessen() {
     neuesFenster();
     haltePult();
-    for (const tu of masse) tu();
-    if (!$("karte").hidden) karteLage();
+    melden();
   }
   function weiter() {
     const s = schritte;
@@ -274,6 +345,7 @@ export async function baueRahmen(element, optionen, css = "") {
     w.textContent = knopf ?? "";
     $("skip").textContent = skip ?? "";
     $("skip").hidden = !skip || (!!knopf && da === von);
+    haltePult(); // beim Wechsel der Karten war sie kurz weg
     karteLage(true);
     if (knopf) w.focus({ preventScroll: true });
   }
@@ -314,6 +386,9 @@ export async function baueRahmen(element, optionen, css = "") {
     if (wunsch?.b) k.style.width = wunsch.b + "px";
     const h = k.offsetHeight,
       R = 10;
+    /** Fläche, die eine Karte an diesem Platz von einem Rechteck verdeckt */
+    const ueber = (x, y, b, hoch, t, rand = 0) =>
+      Math.max(0, Math.min(x + b, t.x + t.b + rand) - Math.max(x, t.x - rand)) * Math.max(0, Math.min(y + hoch, t.y + t.h + rand) - Math.max(y, t.y - rand));
     const orte = [
       ["ro", f.x + f.b - breit - R, f.y + R],
       ["lo", f.x + R, f.y + R],
@@ -322,12 +397,37 @@ export async function baueRahmen(element, optionen, css = "") {
       ["lu", f.x + R, f.y + f.h - h - R],
       ["mu", f.x + (f.b - breit) / 2, f.y + f.h - h - R],
     ].map(([n, x, y]) => {
-      const flaeche = q && q.b ? Math.max(0, Math.min(x + breit, q.x + q.b + 12) - Math.max(x, q.x - 12)) * Math.max(0, Math.min(y + h, q.y + q.h + 12) - Math.max(y, q.y - 12)) : 0;
+      const flaeche = q && q.b ? ueber(x, y, breit, h, q, 12) : 0;
       return { n, x, y, w: flaeche - (!neu && n === platz ? 400 : 0) }; // bleibt stehen, solange es geht
     });
     const best = orte.reduce((a, b) => (b.w < a.w ? b : a));
     platz = best.n;
-    Object.assign(k.style, wunsch ? { left: wunsch.x + "px", top: wunsch.y + "px" } : { left: best.x + "px", top: Math.max(f.y + 4, best.y) + "px" });
+    // Der Wunschplatz des Spiels liegt auf dem Ziel (kleiner Schirm): lieber darüber oder in eine freie Ecke
+    if (wunsch && !wunsch.fest && q?.b && ueber(wunsch.x, wunsch.y, k.offsetWidth, h, q) > 0) {
+      const b = k.offsetWidth,
+        frei = [{ x: wunsch.x, y: q.y - h - 14 }, { x: wunsch.x, y: f.y + 4 }, { x: wunsch.x, y: o.height - h - 6 }].find((p) => p.y >= f.y && !ueber(p.x, p.y, b, h, q, 4));
+      if (frei) Object.assign(wunsch, frei);
+    }
+    const da = wunsch ? { left: wunsch.x + "px", top: wunsch.y + "px" } : { left: best.x + "px", top: Math.max(f.y + 4, best.y) + "px" };
+    Object.assign(k.style, da);
+    if (!wunsch?.fest) lagUeberFeld();
+
+    /** Kleiner Schirm hochkant: Eine Karte über der halben Bühne oder über ihrem Ziel legt sich lieber auf das Bedienfeld, wenn man dort gerade nichts braucht */
+    function lagUeberFeld() {
+      const p = $("pult").getBoundingClientRect(),
+        feld = { x: p.left - o.left, y: p.top - o.top, b: p.width, h: p.height },
+        lesen = !schritte || !!schritte.liste[schritte.i].weiter;
+      if (o.width > 560 || o.height < o.width || !p.height || k.parentElement !== $("blatt") || (q?.b ? ueber(q.x, q.y, q.b, q.h, feld) > 0 : !lesen)) return;
+      const x = parseFloat(da.left), y = parseFloat(da.top), b = k.offsetWidth,
+        last = (x, y, b, hoch) => ueber(x, y, b, hoch, f) + (q?.b ? 4 * ueber(x, y, b, hoch, q, 6) : 0),
+        jetzt = last(x, y, b, k.offsetHeight);
+      if (jetzt < 0.4 * f.b * f.h && !(q?.b && ueber(x, y, b, k.offsetHeight, q) > 0)) return;
+      const breite = k.style.width;
+      k.style.width = feld.b + "px";
+      const hoch = k.offsetHeight, oben = feld.y + feld.h - hoch;
+      if (last(feld.x, oben, feld.b, hoch) < 0.6 * jetzt) Object.assign(k.style, { left: feld.x + "px", top: oben + "px" });
+      else k.style.width = breite;
+    }
     const ring = $("ring");
     ring.hidden = !(q && q.b);
     if (!ring.hidden) Object.assign(ring.style, { left: q.x - 5 + "px", top: q.y - 5 + "px", width: q.b + 10 + "px", height: q.h + 10 + "px" });
@@ -349,6 +449,11 @@ export async function baueRahmen(element, optionen, css = "") {
     ton?.(klang.stumm);
   });
   const klappe = (auf) => {
+    if (auf) {
+      $("auswahl").append($("fehler")); // auch hinter den Einträgen, die Spiele selbst anhängen
+      let erster = true;
+      for (const b of $("auswahl").children) if (!b.hidden) (b.style.borderTop = erster ? "0" : ""), (erster = false);
+    }
     $("auswahl").hidden = !auf;
     $("hilfe").setAttribute("aria-expanded", String(auf));
   };
@@ -364,10 +469,28 @@ export async function baueRahmen(element, optionen, css = "") {
     schritte?.ende(false);
     erklaere?.();
   });
+  $("fehler").hidden = !fehlerMelden;
+  r.hoer($("fehler"), "click", () => {
+    klappe(false);
+    fehlerMelden({
+      stand: () =>
+        standText([
+          ["Level", $("name")],
+          ["Anzeige", $("zaehler")],
+          ["Aufgabe", $("satz")],
+          [tippJetzt ? `Tipp ${tippNr + 1} von ${tipps.length}` : schritte ? `Einführung ${schritte.i + 1} von ${schritte.liste.length}` : "Karte", $("karte")],
+          ["Ergebnis", $("ende")],
+          ["Bedienfeld", $("feld"), 450],
+          ["Schilder", $("schilder")],
+        ]),
+      zurueck: () => $("hilfe").focus({ preventScroll: true }),
+    });
+  });
   r.hoer($("skip"), "click", () => (schritte ? schritte.ende(false) : tippJetzt && (klang.tipp(), karteWeg(), zeigeTipp(tippNr + 1))));
   r.hoer($("karte-weiter"), "click", () => (klang.tipp(), schritte ? weiter() : karteWeg()));
   r.hilfe({});
   if (import.meta.env?.DEV) element.frei = r.frei;
+  $("blatt").style.boxShadow = "0 0 0 5rem " + getComputedStyle($("blatt")).backgroundColor; // Streifen neben der Kamera am Handy quer (stil.css)
   const waechter = new ResizeObserver(gemessen);
   waechter.observe(element);
   waechter.observe($("pult"));

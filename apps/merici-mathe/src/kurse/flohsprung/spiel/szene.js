@@ -677,7 +677,7 @@ export function baueSzene(r) {
     oben = f.h / px - unten;
     if (oben < 3.1) {
       oben = 3.1; // die Kamera geht weiter weg, die Schilder brauchen dieselben Pixel
-      unten = 3.1 / (1 - (platzUnten + 10) / f.h) - 3.1;
+      unten = 3.1 / (1 - Math.min(0.7, (platzUnten + 10) / f.h)) - 3.1;
     }
     else if (oben > unten * 2.3) {
       const zuviel = oben - unten * 2.3;

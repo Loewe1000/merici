@@ -55,7 +55,7 @@ function LevelProbe({ simId, levelId }: { simId: string; levelId?: string }) {
   const nummer = eintrag?.level.findIndex((l) => l.id === levelId) ?? -1;
   if (!eintrag || nummer < 0) return <main className="page"><h1>Level nicht gefunden</h1></main>;
   const kapitel = { id: `${simId}-probe`, titel: eintrag.def.titel, lernziel: "", level: eintrag.level };
-  return <LevelAnsicht kurs={{ id: `${simId}-probe`, sim: simId, titel: eintrag.def.titel, beschreibung: "", kapitel: [kapitel], jahrgang: 0, gebiet: "", platzhalter: true }} kapitel={kapitel} level={eintrag.level[nummer]!} nummer={nummer + 1} />;
+  return <LevelAnsicht person="gast" kurs={{ id: `${simId}-probe`, sim: simId, titel: eintrag.def.titel, beschreibung: "", kapitel: [kapitel], jahrgang: 0, gebiet: "", platzhalter: true }} kapitel={kapitel} level={eintrag.level[nummer]!} nummer={nummer + 1} />;
 }
 
 /** Nur die Bühne über den ganzen Bildschirm, ohne Knöpfe: Vorlage für die Vorschaubilder der Kurse (scripts/kurs-vorschaubilder.sh) */

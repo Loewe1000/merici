@@ -7,7 +7,11 @@ export interface Rahmen {
   hinaus: { zeichen: "karte" | "zurueck"; text: string; tu(): void };
   stumm?: boolean;
   ton?(stumm: boolean): void;
+  /** Eintrag „Fehler melden“ hinter dem Fragezeichen; ohne gibt es ihn nicht */
+  melden?(spiel: MeldeStelle): void;
 }
+/** Was das Spiel dazugibt: kurzer Stand als Text, zurueck() setzt den Fokus nach dem Dialog */
+export interface MeldeStelle { stand(): string; zurueck(): void }
 export function starteSpiel(element: HTMLElement, optionen: Rahmen & {
   melde?: {
     /** `stufe`: 1 bis 3, bei jedem Öffnen */

@@ -27,6 +27,8 @@ export interface AppProfil {
   readonly mitLoesung?: string;
   /** „Knobeln und Spielen“ ist für alle Kinder offen (Musik). Fehlt der Eintrag: Die Lehrkraft schaltet je Klasse und Kapitel frei (Mathe). */
   readonly knobelnOffen?: true;
+  /** Die App hat Kurse oder Spiele mit „Fehler melden“ im Menü (Mathe, Physik, Informatik): Texte nennen es neben „Aufgabe melden“ */
+  readonly kursMelden?: true;
   /** Wort in „Aufgaben gerechnet“ / „Aufgaben gelöst“ (Zähler, Kacheln) */
   readonly gerechnet: string;
   /** Partizip für „keine Runde … hat“ (Schulüberblick: Klasse „ruhig“): „gerechnet“ / „geübt“ */

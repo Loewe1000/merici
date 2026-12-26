@@ -22,6 +22,7 @@ export function baueSzene(r, w) {
   let karte = null,
     welt = null, // alles, was zu einer Karte gehört
     hoch = false,
+    gebaut = 0, // Breite des Fensters, für die die Karte gelegt ist
     orte = [],
     wege = [],
     faktor = 1, // Figuren am Handy größer
@@ -152,6 +153,7 @@ export function baueSzene(r, w) {
   function baue(k, saat = 1) {
     karte = k;
     hoch = istHoch();
+    gebaut = r.$("blatt").clientWidth;
     raeumeKarte();
     welt = new THREE.Group();
     szene.add(welt);
@@ -513,7 +515,7 @@ export function baueSzene(r, w) {
         g = 0.34 * faktor * px,
         q = [[g, -5], [-g - 22, -5], [g * 0.8, -g - 14], [-g * 0.8 - 22, -g - 14], [-11, g]]
           .map(([x, y], i) => ({ x: p.x + x, y: p.y + y, b: 22, h: 21, i })),
-        wert = (k) => k.i * 4 + dinge.reduce((s, d) => s + schneidet(k, d.da, 1), 0),
+        wert = (k) => k.i * 4 + Math.max(0, k.y + k.h - feld.y - feld.h) * 99 + dinge.reduce((s, d) => s + schneidet(k, d.da, 1), 0),
         z = q.reduce((a, k) => (wert(k) < wert(a) ? k : a));
       o.anzahl.style.transform = `translate(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px)`;
       if (klein && karte.orte[orte.indexOf(o)].falter > 1) hindernisse.schilder.push(z);
@@ -528,7 +530,7 @@ export function baueSzene(r, w) {
   }
   r.beiMass(() => {
     if (!karte || !r.$("bild").clientWidth) return;
-    if (istHoch() !== hoch) return beiUmbau?.();
+    if (istHoch() !== hoch && r.$("blatt").clientWidth !== gebaut) return beiUmbau?.(); // nur gedreht, nicht wegen eines höheren Bedienfelds
     sicht();
   });
 

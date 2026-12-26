@@ -1,0 +1,8 @@
+/* Gemeldete Stelle in einem Kurs oder Spiel (KursStelle.tsx) */
+.kurs-stelle { display: grid; gap: 12px; justify-items: start; margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.kurs-stelle dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.kurs-stelle dt, .kurs-stelle-stand p { margin: 0; color: var(--muted, var(--ink)); font-size: .85rem; }
+.kurs-stelle dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.kurs-stelle-stand { width: 100%; }
+.kurs-stelle-stand pre { margin: 4px 0 0; font: inherit; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kurs-stelle .button { min-height: 44px; }

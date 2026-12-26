@@ -418,6 +418,7 @@ header {
 /* Kür am Handy: Knöpfe wie im Aufzug */
 #tafel {
   position: absolute;
+  width: max-content;
   z-index: 4;
   transform: translate(-50%, -50%);
   background: var(--papier);
@@ -450,6 +451,27 @@ header {
 }
 #tafel .haupt {
   height: 46px;
+}
+#tafel.flach {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 0.35rem 0.5rem 0.5rem;
+}
+#tafel.flach .haupt {
+  grid-area: 1 / 2;
+  height: 44px;
+}
+#tafel.flach .zahlen {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(7, 44px);
+  gap: 4px;
+}
+@media (max-width: 359px) {
+  #tafel.flach .zahlen {
+    grid-template-columns: repeat(6, 44px);
+  }
 }
 
 #ende .worte p + *,

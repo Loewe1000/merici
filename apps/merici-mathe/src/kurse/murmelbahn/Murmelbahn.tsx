@@ -1,6 +1,6 @@
 // Level der Murmelbahn-Kurse: Aufgabe, Prüfung und Rückmeldung bringt das Spiel selbst mit; hier werden Level und Stand verbunden.
 import { useEffect, useRef, useState } from "react";
-import type { LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
+import { meldeStelle, type LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
 import { kursStand } from "@schule/kurse/src/ui/kinderkurs/speicher";
 import { bahnVon } from "../kurse";
 import { Halle } from "../term-transporter/Halle";
@@ -27,6 +27,8 @@ export function Murmelbahn(props: LevelAnsichtProps) {
       name="murmelbahn"
       zurueckText="Zurück zum Kurs"
       zurueck={() => props.oeffne()}
+      stelle={meldeStelle(props.kurs, props.levelId)}
+      person={props.person}
       onSpiel={setSpiel}
       starte={(element, rahmen) => starteSpiel(element, {
         ...rahmen,

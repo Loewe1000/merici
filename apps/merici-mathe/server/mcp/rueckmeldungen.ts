@@ -10,6 +10,7 @@ import { NOTE_MAX, TASK_KEY_PATTERN, cleanText, length } from "../reports.ts";
 import { messagesFor, staffReply, syncReporterFromInternal } from "@schule/kern/server/tickets.ts";
 import { attachmentsFor } from "@schule/kern/server/suggestion-attachments.ts";
 import { attachmentUrl } from "@schule/kern/src/shared/reports.ts";
+import { kursDto } from "@schule/kern/server/mcp-kurs.ts";
 import { collectGaps } from "./tasktext.ts";
 import { authoredText, CHILD_TEXT_MARK, DEVICE_TEXT_MARK, UNREADABLE_INPUT, day, pseudonyms, safeInputTexts, safeTaskText, trustedTask } from "./anon.ts";
 import { makeNameFilter } from "@schule/luecken/server/workshop-namefilter.ts";
@@ -157,8 +158,10 @@ function dto(deps: FeedbackDeps, row: ReportRow, code: string | null, messages: 
     eingaben = step && Array.isArray(ctx?.inputs) ? safeInputTexts(collectGaps(step), ctx!.inputs!, filter) : undefined;
   } catch { eingaben = [UNREADABLE_INPUT]; }
   const text = task ? safeTaskText(task, filter) : null;
+  const kurs = kursDto(ctx?.kurs, row.category, row.verdict, device);
   return compact({
     ...base,
+    ...(kurs ? { kategorie: kurs.bereich, urteil: kurs.urteil, kurs: kurs.kurs } : {}),
     teilstand_lehrkraft: row.role === "student" ? row.teacher_status : undefined,
     notiz_lehrkraft: by(row.teacher_note, row.teacher_note_by),
     // block_id schickt das Gerät (nur die Schreibweise ist geprüft): nur Übungen aus dem Katalog ausgeben, mit Katalogtitel
@@ -167,7 +170,7 @@ function dto(deps: FeedbackDeps, row: ReportRow, code: string | null, messages: 
     stufe: row.level ?? undefined,
     schritt: row.step_index !== null && (task?.steps.length ?? 1) > 1 ? row.step_index + 1 : undefined,
     aufgaben_schluessel: row.task_key && TASK_KEY_PATTERN.test(row.task_key) ? row.task_key : undefined,
-    zeitpunkt: ctx ? STATE_LABEL[ctx.state] : undefined,
+    zeitpunkt: ctx && !kurs ? STATE_LABEL[ctx.state] : undefined,
     aufgabe: text?.frage,
     loesungen: text?.loesungen.length ? text.loesungen : undefined,
     eingaben_beim_melden: eingaben && eingaben.some((e) => e !== null) ? eingaben : undefined,

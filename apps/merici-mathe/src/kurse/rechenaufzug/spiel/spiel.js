@@ -579,7 +579,9 @@ export function baueSpiel(r, s) {
     ).join("");
     tafel.hidden = false;
     const f = r.frei();
-    Object.assign(tafel.style, { left: f.x + f.b / 2 + "px", top: f.y + f.h / 2 + "px" });
+    tafel.classList.remove("flach");
+    tafel.classList.toggle("flach", tafel.offsetHeight > f.h); // kleines Handy: weniger Reihen, sonst läge sie über Kopfzeile oder Rechnung
+    Object.assign(tafel.style, { left: f.x + f.b / 2 + "px", top: Math.max(f.y + tafel.offsetHeight / 2, f.y + f.h / 2) + "px" });
   }
   r.hoer(tafel, "click", (e) => {
     const b = e.target.closest("button");

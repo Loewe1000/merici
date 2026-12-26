@@ -22,7 +22,9 @@ export class Zweierspiel extends Hallenspiel {
     super(blatt, szene, klang, {});
     Object.assign(this, { senden, warten: [], sperre: 0 });
     this.punkte = baue("p", "", "", { id: "punkte" });
-    this.$("tippKnopf").replaceWith(this.punkte);
+    this.$("tippKnopf").remove();
+    this.$("hilfe").before(this.punkte);
+    this.$("hilfe").hidden = this.$("fehler").hidden; // ohne Tipp steht dort nur „Fehler melden“
   }
 
   // --- Stand vom Server --------------------------------------------------------------------

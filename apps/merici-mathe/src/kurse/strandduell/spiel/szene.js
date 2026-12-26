@@ -270,7 +270,8 @@ export function baueSzene(r) {
       s = Math.min(f.b / 19.6, f.h / 5.6), // Pixel je Meter
       steil = begrenzt(0.17 + (v - 0.4) * 0.18, 0.19, 0.32),
       x0 = f.x + f.b / 2 + 0.25 * s,
-      y0 = f.y + f.h - Math.max(1.05 * s, 40) - Math.max(0, f.h - 9.6 * s) * (s < 34 ? 0.22 : 0.36); // Bildpunkt von (0|0)
+      unten = Math.max(1.05 * s, 40) + Math.max(0, f.h - 9.6 * s) * (s < 34 ? 0.22 : 0.36),
+      y0 = f.y + f.h - Math.max(unten, s < 52 ? 66 : 0); // Bildpunkt von (0|0); unter den Zahlen braucht das Schild mit der Netzhöhe noch Platz
     k.position.set(ABSTAND * 0.105, ABSTAND * steil, ABSTAND);
     k.rotation.set(0, 0, 0);
     k.clearViewOffset();
