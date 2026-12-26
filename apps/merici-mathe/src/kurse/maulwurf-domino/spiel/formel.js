@@ -72,7 +72,9 @@ function parse(text) {
       const minus = jetzt() === "−" && ++i,
         h = ohneKlammer(atom());
       a = { art: "hoch", basis: a, zahl: minus ? { art: "folge", teile: [{ zeichen: "vz−", t: h }] } : h };
-    } else if (jetzt() && OBEN.includes(jetzt()[0])) a = { art: "hoch", basis: a, zahl: lies([...z[i++].t].map((c) => UNTEN[OBEN.indexOf(c)]).join("")) };
+    } else if (jetzt() && OBEN.includes(jetzt()[0])) {
+      a = { art: "hoch", basis: a, zahl: lies([...z[i++].t].map((c) => UNTEN[OBEN.indexOf(c)]).join("")) };
+    }
     return a;
   }
   function atom() {
@@ -106,6 +108,14 @@ function parse(text) {
 
 /** feste, krumme Werte für Variablen: Zwei Terme stimmen darin nur überein, wenn sie gleichwertig sind */
 const krumm = (name) => 1.1 + ((name.charCodeAt(0) * 0.618034) % 1) * 1.7;
+/** Zahl als gekürzter Bruch [Zähler, Nenner], null bei irrationalen Zahlen */
+export function alsBruch(x) {
+  for (let n = 1; n <= 10000; n++) {
+    const z = Math.round(x * n);
+    if (Math.abs(x * n - z) < 1e-9 * Math.max(1, Math.abs(x * n))) return [z, n];
+  }
+  return null;
+}
 /** Zahlenwert eines Terms, unabhängig von dem, was das Thema ausrechnet. belegung: { x: 3 } */
 export function zahlwert(text, belegung = {}) {
   const w = (k) => {

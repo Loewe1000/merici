@@ -178,22 +178,28 @@ const roh = (t) => setze(t).html ?? kastenHtml(setze(t)),
 export const gesprochen = (t) => sprich(sichtbar(t));
 /** Term als HTML in der Matheschrift */
 export const term = (t) => huelle(setze(t).html ? " eng" : " eng frei", gesprochen(t), roh(t));
-/** Umformung in einer Zeile, bricht nur vor „=“ um. Was in der Schreibweise der Klasse gleich aussieht, steht nur einmal da */
-export function kettenHtml(liste) {
+/**
+ * Umformung in einer Zeile, bricht nur vor „=“ um. Was in der Schreibweise der Klasse gleich aussieht, steht nur einmal da.
+ * danach: Satzzeichen, das nicht allein in die nächste Zeile rutschen darf
+ */
+export function kettenHtml(liste, danach = "") {
   const l = liste.filter((t, i) => !i || sichtbar(t) !== sichtbar(liste[i - 1]));
-  return huelle("", l.map(gesprochen).join(" gleich "), l.map((t, i) => `<span class="eng">${i ? op("=") : ""}${roh(t)}</span>`).join("<wbr>"));
+  return huelle("", l.map(gesprochen).join(" gleich "),
+    l.map((t, i) => `<span class="eng">${i ? op("=") : ""}${roh(t)}${i === l.length - 1 ? danach : ""}</span>`).join("<wbr>"));
 }
 /**
  * Satz mit gesetzten Rechnungen, zum Beispiel aus level.js: „√2 + √8 = 3√2“, „3/4“, „2³“, „x + 2“. Einfache Zahlen bleiben Text.
  * Eine Rechnung nach dem Doppelpunkt steht in der nächsten Zeile.
  */
 export const satzHtml = (satz) =>
-  stuecke(satz).map((x) => (x.formel ? kettenHtml(x.formel.split(" = ")) : x.text)).join("")
-    .replace(/: (?=\d|<span class="mathe)/g, ":<br>");
+  stuecke(satz).map((x, i, alle) => {
+    const zeichen = (n) => /^[.,;?!]/.exec(alle[n]?.text ?? "")?.[0] ?? "";
+    return x.formel ? kettenHtml(x.formel.split(" = "), zeichen(i + 1)) : i ? x.text.slice(zeichen(i).length) : x.text;
+  }).join("").replace(/: (?=\d|<span class="mathe)/g, ":<br>");
 
 // ---------- Leinwand ----------
-/** Term mittig um (x, y) auf die Leinwand */
-export function male(g, t, x, y, px, farbe) {
+/** Term mittig um (x, y) auf die Leinwand. kraft: Strichstärke, um die kleine helle Schrift kräftiger wird */
+export function male(g, t, x, y, px, farbe, kraft = 0) {
   const k = setze(t);
   g.save();
   g.translate(x - (k.b * px) / 2, y);
@@ -203,19 +209,25 @@ export function male(g, t, x, y, px, farbe) {
   g.fillStyle = g.strokeStyle = farbe;
   g.lineJoin = "round";
   const grund = k.html ? GRUND : (k.oben - k.tief) / 2;
+  const schreibe = (q, a, b) => {
+    g.fillText(q.t, a, b);
+    if (!kraft) return;
+    g.lineWidth = kraft / q.s;
+    g.strokeText(q.t, a, b);
+  };
   for (const q of k.texte) {
     g.font = `${q.kursiv ? "italic " : ""}1px "Mathe"`;
-    if (q.s === 1) g.fillText(q.t, q.x, grund + q.y);
+    if (q.s === 1) schreibe(q, q.x, grund + q.y);
     else {
       g.save();
       g.translate(q.x, grund + q.y);
       g.scale(q.s, q.s);
-      g.fillText(q.t, 0, 0);
+      schreibe(q, 0, 0);
       g.restore();
     }
   }
   for (const { p, w, bogen } of k.striche) {
-    g.lineWidth = w;
+    g.lineWidth = w + kraft;
     g.beginPath();
     g.moveTo(p[0][0], grund + p[0][1]);
     if (bogen) g.quadraticCurveTo(p[1][0], grund + p[1][1], p[2][0], grund + p[2][1]);

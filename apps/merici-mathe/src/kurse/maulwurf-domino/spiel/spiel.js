@@ -1,7 +1,7 @@
 // Ablauf und Bedienung: Stein wählen, anlegen oder passen, der Maulwurf antwortet, am Ende fällt die Schlange.
 import { baueSchreibweise } from "../../spielwerk/schreibweise.js";
 import { neueSaat } from "../../spielwerk/zufall.js";
-import { termeVon } from "./leveldaten.js";
+import { aufSteinen, termeVon } from "./leveldaten.js";
 import * as R from "./regeln.js";
 import { feinste, gesprochen, groesse, istHoch, satzHtml, term } from "./schrift.js";
 import { setzeBrueche, setzeThema, wert } from "./thema.js";
@@ -30,7 +30,8 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     zugTipp = null, // { nr, … } genannter Zug, einmal je Partie
     getippt = 0,
     erst = null, // Saat aus der Prüfung
-    kurz = false; // Umformungen ohne die Schritte, die man inzwischen im Kopf macht
+    kurz = false, // Umformungen ohne die Schritte, die man inzwischen im Kopf macht
+    terme = []; // alles, was im Level auf Steinen stehen kann, auch in den nächsten Partien. So bleibt das Bedienfeld gleich hoch
   const brueche = thema.brueche ? baueSchreibweise(r, optionen, neuBeschriftet) : null;
   const wieOft = new Map(); // so oft wurde ein Level schon gespielt: Jede weitere Partie hat andere Zahlen
   $("feld").innerHTML = '<div id="hand" role="group" aria-label="Deine Steine"></div><button id="passen" type="button">Passen</button>';
@@ -56,7 +57,10 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
   /** Am Handy stehen die beiden offenen Enden zusätzlich groß über dem Bedienfeld */
   function stelleEnden() {
     const an = !!p && winzig() && ["ich", "zieht", "er"].includes(phase),
-      f = r.frei();
+      f = r.frei(),
+      pult = mass($("pult")),
+      // nach dem Drehen kann das Bedienfeld höher sein, als die Bühne weiß
+      unten = pult.b < f.b ? f.y + f.h : Math.min(f.y + f.h, pult.oben);
     for (const { seite, schild } of ziele) {
       schild.hidden = !an;
       if (!an) continue;
@@ -64,10 +68,45 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
       schild.innerHTML = `${W.schild(seite)}${term(t)}`;
       schild.setAttribute("aria-label", `Ende ${W.ENDE[seite]}: ${gesprochen(t)}`);
       schild.classList.toggle("an", phase === "ich" && wahl !== null);
-      const x = seite === "links" ? f.x + 6 : f.x + f.b - 6 - schild.offsetWidth;
-      Object.assign(schild.style, { left: x + "px", top: f.y + f.h - 48 + "px" });
     }
+    if (!an) return;
+    // A links, B rechts. Läge ein Schild dann auf dem freien Platz des anderen Endes, tauschen beide die Seiten.
+    const x = (schild, links) => (links ? f.x + 6 : f.x + f.b - 6 - schild.offsetWidth),
+      deckt = (z, links, anderer) => {
+        const q = sz.platzRect(anderer.seite),
+          l = x(z.schild, links);
+        return Math.max(0, Math.min(l + z.schild.offsetWidth, q.x + q.b) - Math.max(l, q.x))
+          * Math.max(0, Math.min(unten, q.y + q.h) - Math.max(unten - 48, q.y));
+      },
+      flaeche = (tausch) => ziele.reduce((n, z, i) => n + deckt(z, (z.seite === "links") !== tausch, ziele[1 - i]), 0),
+      tausch = flaeche(false) > 0 && flaeche(true) < flaeche(false);
+    for (const { seite, schild } of ziele)
+      Object.assign(schild.style, { left: x(schild, (seite === "links") !== tausch) + "px", top: unten - 48 + "px" });
   }
+
+  /**
+   * Zeile über den Steinen. Passt sie nicht in den freigehaltenen Platz, kommt die kürzere Fassung, dann kleinere Schrift.
+   * So wächst das Bedienfeld nie, egal wie lang die Terme sind und in welchem Browser. → Nummer der genommenen Fassung, −1: keine passt
+   */
+  function sage(fassungen, meldung = true) {
+    const s = $("satz"),
+      alt = s.style.minHeight,
+      liste = [fassungen].flat();
+    liste.push(...[0.94, 0.88, 0.82, 0.76].map((g) => `<span style="font-size:${g}em">${liste.at(-1)}</span>`));
+    s.classList.toggle("meldung", meldung);
+    s.style.minHeight = "";
+    const platz = Math.max(parseFloat(getComputedStyle(s).minHeight), parseFloat(alt) || 0) + 0.5;
+    Object.assign(s.style, { minHeight: "0", flex: "none" });
+    const nr = liste.findIndex((x) => {
+      s.innerHTML = x;
+      return s.offsetHeight <= platz;
+    });
+    Object.assign(s.style, { minHeight: alt, flex: "" });
+    r.satz(liste.at(nr), meldung);
+    return nr;
+  }
+  /** Meldung in der langen und in der kurzen Fassung. In Leveln mit kurz gibt es nur die kurze */
+  const berichte = (f) => sage(kurz ? [f(true)] : [f(false), f(true)]);
 
   // ---------- Hand ----------
   const steinInnen = (s) => s.map((t) => `<span class="h">${term(t)}</span>`).join("");
@@ -91,49 +130,56 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
   }
   /**
    * Spalten und Schriftgröße passend zum Platz. Die Hälften liegen nebeneinander wie auf dem Tisch, nur am Handy übereinander.
-   * Kurze Terme passen quer in eine Reihe, für lange sind es zwei (level.reihen, sonst zwei bei kurz). Die Höhe ist in beiden Fällen von Anfang an frei.
+   * Kurze Terme passen quer in eine Reihe, für lange sind es zwei (level.reihen, sonst zwei bei kurz).
+   * Die Höhe ist in beiden Fällen von Anfang an frei, ebenso Platz für zwei gezogene Steine: Kommt einer dazu, rührt sich kein anderer.
    */
   function passeHand() {
     const H = $("hand");
     if (!H.offsetWidth || !plaetze.length) return;
-    const n = plaetze.length,
+    const n = Math.max(plaetze.length, lage.ich.length + 2),
       eng = winzig(),
       quer = $("blatt").clientWidth > $("blatt").clientHeight,
       reihe = quer && !eng && (level.reihen ?? (kurz ? 2 : 1)) === 1,
-      drei = !quer && !eng && (level.steine ?? level.lage.ich.length) > 6;
+      drei = !quer && !eng;
     const ordne = (drei) => {
-      const zeilen = drei || (eng && quer) ? 3 : 2,
-        soll = reihe ? Math.max(6, n) : Math.max(eng && !quer && !drei ? 4 : drei || quer || n < 7 ? 3 : 4,
-            quer && !eng && n > 5 ? 4 : 3, Math.ceil(n / zeilen));
+      // lange Terme brauchen die Breite dringender als den Platz für den zweiten gezogenen Stein
+      const zahl = level.lang && quer && !eng ? Math.max(plaetze.length, Math.min(8, n)) : n,
+        zeilen = drei || (eng && quer) ? 3 : 2,
+        soll = reihe ? zahl : Math.max(3, eng && !quer && !drei ? 4 : 3, Math.ceil((eng ? plaetze.length : zahl) / zeilen));
       H.classList.toggle("drei", drei);
       H.style.setProperty("--spalten", soll);
       H.classList.toggle("eine", reihe);
+      H.classList.toggle("lang", !!level.lang);
     };
     ordne(drei);
     let hoch = eng;
     if (eng && hatHohe()) {
       // Brüche nebeneinander brauchen Breite: hochkant dafür drei Zeilen zu drei Steinen
-      const ueber = kleinste(H, true);
+      const ueber = kleinste(H, true, terme);
       if (!quer) ordne(true);
-      hoch = ueber >= kleinste(H, false);
+      hoch = ueber >= kleinste(H, false, terme);
       if (hoch) ordne(drei);
     }
-    passeSteine(H, hoch);
+    if (kachel(plaetze.find((i) => i !== null))) passeSteine(H, hoch, [...lage.ich, ...lage.rest].flatMap((s) => (typeof s === "string" ? s.split("|") : s)));
   }
-  const hatHohe = () => p.steine.flat().some(istHoch),
+  const hatHohe = () => terme.some(istHoch),
     stelle = (e, hoch) => e.querySelectorAll(".stein").forEach((s) => s.classList.toggle("hoch", hoch)),
-    px = (t, x, hoch) => groesse(t, x.offsetWidth, x.offsetHeight, hoch ? 0.78 : 0.56);
-  /** kleinste Schrift, wenn die Hälften übereinander (hoch) oder nebeneinander liegen. Es zählen alle Steine der Partie, damit es dabei bleibt */
-  function kleinste(e, hoch) {
+    // lange Terme dürfen näher an den Rand
+    px = (t, x, hoch) => groesse(t, x.offsetWidth * (level.lang ? 1.06 : 1), x.offsetHeight, hoch ? 0.78 : 0.56);
+  /** kleinste Schrift dieser Terme, wenn die Hälften übereinander (hoch) oder nebeneinander liegen */
+  function kleinste(e, hoch, dieser) {
     stelle(e, hoch);
     const feld = e.querySelector(".stein .h");
-    return feld ? Math.min(...p.steine.flat().map((t) => px(t, feld, hoch) * feinste(t))) : 0;
+    return feld ? Math.min(...dieser.map((t) => px(t, feld, hoch) * feinste(t))) : 0;
   }
-  /** In einer Partie sind die Schriften höchstens 1,3-mal so groß wie die kleinste. hoch: Die Hälften liegen übereinander */
-  function passeSteine(e, hoch) {
+  /**
+   * In einer Partie sind die Schriften höchstens 1,3-mal so groß wie die kleinste. hoch: Die Hälften liegen übereinander.
+   * dabei: alle Terme, die noch dazukommen können. So ändert ein gezogener Stein die Schrift der anderen nicht
+   */
+  function passeSteine(e, hoch, dabei) {
     stelle(e, hoch);
     const alle = [...e.querySelectorAll(".stein")].flatMap((s) => [...s.children].map((x, i) => [x, px(p.steine[+s.dataset.stein][i], x, hoch)])),
-      grenze = 1.3 * Math.min(...alle.map((x) => x[1]));
+      grenze = 1.3 * Math.min(...dabei.map((t) => px(t, alle[0][0], hoch)));
     for (const [x, g] of alle) x.style.fontSize = Math.min(g, grenze).toFixed(1) + "px";
   }
   const kachel = (i) => $("hand").querySelector(`[data-stein="${i}"]`);
@@ -141,7 +187,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
   function mass(e) {
     const q = e.getBoundingClientRect(),
       o = $("blatt").getBoundingClientRect();
-    return { x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2, b: q.width };
+    return { x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2, b: q.width, oben: q.top - o.top };
   }
   const handOrt = (i) => mass(kachel(i) ?? $("hand"));
   function waehle(i) {
@@ -195,7 +241,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
   function aufsEnde(seite) {
     if (phase !== "ich") return;
     if (wahl !== null) void lege(wahl, seite);
-    else if (!nurStein) r.satz("Wähle zuerst unten einen Stein, dann tippe auf ein Ende.", true);
+    else if (!nurStein) sage("Wähle zuerst unten einen Stein, dann tippe auf ein Ende.");
   }
   /** Die offene Hälfte selbst zählt auch als Ziel */
   function endeBei({ x, y }) {
@@ -299,8 +345,12 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     const f = r.frei();
     Object.assign(b.style, { top: f.y + 4 + "px", left: f.x + 8 + "px", width: f.b - 16 + "px" });
     b.classList.toggle("breit", hatHohe() && $("blatt").clientHeight > $("blatt").clientWidth);
-    passeSteine(b, !hatHohe() || kleinste(b, true) >= kleinste(b, false));
+    if (level.verdeckt) return;
+    const seine = p.hand.er.flatMap((i) => p.steine[i]);
+    passeSteine(b, kleinste(b, true, seine) >= kleinste(b, false, seine), seine);
   });
+  // Beim Drehen des Geräts zuerst die Hand ordnen: Danach misst der Rahmen, wie hoch das Bedienfeld ist
+  r.hoer(window, "resize", () => p && phase !== "aus" && passeHand());
   r.beiMass(() => {
     if (!p) return;
     passeHand();
@@ -349,7 +399,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
       er.schau(0, -0.5);
       await sz.lege(i, seite, ganz.dreh, start, wert(an));
       if (meine !== lauf) return;
-      r.satz(W.naht(an, p.steine[i][e.haelfte], kurz), true);
+      berichte((k) => W.naht(an, p.steine[i][e.haelfte], k));
       await lies(p.fertig ? 0.9 : 1.25);
       if (meine !== lauf) return;
       return weiter(meine);
@@ -361,7 +411,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     zeichneHand();
     r.klang.schade();
     er.laune("froh");
-    r.satz(W.daneben(seite, an, p.steine[i], e.gezogen !== null, kurz), true);
+    berichte((k) => W.daneben(seite, an, p.steine[i], e.gezogen !== null, k));
     return folge(e, meine);
   }
   /** Nach einem Irrtum: ein Stein vom Rest kommt in die Hand, ohne Rest ist der Maulwurf dran */
@@ -392,11 +442,11 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     setzePhase("zieht");
     r.klang.ton(230, { dauer: 0.12, staerke: 0.14, bis: 180, art: "triangle" });
     if (e.verpasst) {
-      r.satz(W.verpasst(e.verpasst.seite, e.gezogen !== null), true);
+      sage(W.verpasst(e.verpasst.seite, e.gezogen !== null));
       er.laune("froh");
       return folge(e, meine);
     }
-    r.satz("Stimmt, keiner deiner Steine passt an ein Ende.", true);
+    sage("Stimmt, keiner deiner Steine passt an ein Ende.");
     await lies(1.2);
     if (meine === lauf) weiter(meine);
   }
@@ -419,9 +469,9 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     if (!z) {
       const enden = R.SEITEN.map((s) => R.ende(p, s));
       R.passe(p);
-      for (const t of enden) if (!fehlt.some((x) => wert(x) === wert(t))) fehlt.push(t);
+      fehlt = R.tafelTerme(p.verlauf);
       sz.tafel(fehlt.slice(0, 6));
-      r.satz(W.erPasst(enden), true);
+      sage(W.erPasst(enden));
       er.laune("aerger");
       er.schau(0, 0.2);
       $("sagt").textContent = "Ich passe";
@@ -440,7 +490,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     await sz.lege(z.i, z.seite, p.reihe[z.seite === "links" ? 0 : p.reihe.length - 1].dreh, null, wert(an));
     if (meine !== lauf) return;
     zaehle();
-    r.satz(W.erLegt(z.seite, an, p.steine[z.i][e.haelfte], kurz), true);
+    berichte((k) => W.erLegt(z.seite, an, p.steine[z.i][e.haelfte], k));
     er.schau(0, -0.2);
     if (p.fertig) await lies(1.3);
     if (meine === lauf) weiter(meine);
@@ -463,7 +513,8 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     }
     const text = W.siegText(p) + mehr;
     setzePhase("faellt");
-    r.satz(W.siegText(p), true);
+    r.karteZu();
+    sage(W.siegText(p));
     r.klang.jubel();
     er.laune("staunt");
     er.schau(0, 0);
@@ -471,7 +522,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     if (meine !== lauf) return;
     await sz.stelleAuf();
     if (meine !== lauf) return;
-    r.satz("Er hat dir die Schlange aufgestellt. Stoß sie um.", true);
+    sage("Er hat dir die Schlange aufgestellt. Stoß sie um.");
     setzePhase("steht");
     fertigText = text;
   }
@@ -481,7 +532,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     const meine = lauf,
       ab = getippt;
     setzePhase("faellt");
-    r.satz(W.siegText(p), true);
+    sage(W.siegText(p));
     await sz.stosse(() => (getippt > ab + 1 ? 3 : 1));
     if (meine !== lauf) return;
     phase = "ende";
@@ -490,12 +541,13 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
   }
   async function verloren(meine) {
     setzePhase("ende");
+    r.karteZu();
     r.melde.versuch?.();
     if (level.zufall) r.merke({ serie: 0 });
     er.laune("froh");
     er.schau(0, 0.3);
     er.huepf();
-    r.satz(W.verlustText(p), true);
+    sage(W.verlustText(p));
     r.klang.schade();
     await lies(1.7);
     if (meine !== lauf) return;
@@ -508,6 +560,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     er.laune("ruhig");
     if (level.verdeckt) await sz.decke(true);
     if (!e || meine !== lauf) return;
+    if (level.verdeckt) sz.tafel(R.tafelTerme(p.verlauf.slice(0, e.k)).slice(0, 6)); // was das Kind damals wissen konnte
     await sz.zurueck(e.vor, { erHand });
     if (meine !== lauf || !e.besser) return;
     const q = R.kopie(e.vor),
@@ -529,6 +582,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     sz.stopp();
     lasseLos(null, true);
     r.ende(null);
+    if (r.fuehrt()) r.karteZu(); // die Einführung gehört zur Partie davor
     $("sagt").hidden = $("blick").hidden = true;
     const mal = wieOft.get(level.id) ?? 0;
     if (gleiche) lage = gleiche;
@@ -539,16 +593,17 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     if (!gleiche) wieOft.set(level.id, mal + 1);
     erst = null;
     p = R.neuePartie(lage);
-    $("pult").classList.toggle("hohe", hatHohe());
     plaetze = [...p.hand.ich];
     erHand = [...p.hand.er];
     wahl = null;
     nurStein = null;
     fehlt = [];
     zugTipp = null;
+    r.hilfe({}); // neue Partie: Die Tipps fangen wieder vorn an
+    r.hilfe(hilfe());
     setzePhase("zieht");
     zeichneHand();
-    r.satz(satzHtml(aufgabe()));
+    sage(satzHtml(aufgabe()), false);
     er.laune("ruhig");
     er.schau(0, -0.3);
     const nr = ort.nummer ?? 1;
@@ -559,18 +614,18 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
 
   // ---------- Hilfe ----------
   function hilfe() {
-    const dran = (f) => () => (phase === "ich" ? f() : "Warte, bis du dran bist, dann hilft dieser Tipp.");
+    const dran = (f) => () => (phase === "ich" ? f() : "Warte, bis du dran bist, dann hilft dieser Tipp."),
+      enden = () => R.SEITEN.map((s) => R.ende(p, s));
     return {
       tipp: [
-        satzHtml(level.tipp),
+        satzHtml((brueche?.art() === "unecht" && level.tippUnecht) || level.tipp),
         {
-          text: dran(() => W.tippLage(R.ende(p, "links"), R.ende(p, "rechts"), kurz)),
+          text: dran(() => W.tippLage(...enden())),
         },
         {
           text: dran(() => {
             const nr = p.verlauf.length;
-            if (zugTipp && zugTipp.nr !== nr)
-              return "Einen ganzen Zug verrate ich nur einmal je Partie. Rechne beide Enden aus und vergleiche jeden deiner Steine.";
+            if (zugTipp && zugTipp.nr !== nr) return W.tippVerbraucht(...enden());
             const rat = zugTipp?.rat ?? R.rat(p, !level.verdeckt);
             zugTipp = { nr, rat };
             return W.tippZug(rat, rat.zug && p.steine[rat.zug.i]);
@@ -591,25 +646,30 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     $("blick").hidden = true;
     zeichneHand();
     stelleEnden();
-    if (phase !== "ende") r.satz(satzHtml(aufgabe()));
+    if (phase !== "ende") sage(satzHtml(aufgabe()), false);
   }
   const wenn = async (f) => {
     while (!f()) await new Promise((o) => setTimeout(o, 60));
   };
   async function fuehre() {
+    /** Karte geht von selbst weiter, wenn das Kind einfach weiterspielt: nach so vielen Zügen, seine mitgezählt */
+    const spielt = (zuege) => {
+      const ab = p.verlauf.length;
+      return () => p.verlauf.length > ab + zuege;
+    };
     const passen = { text: "Passt keiner deiner Steine, tippe auf „Passen“. " +
         "Irrst du dich dabei oder legst du falsch an, ziehst du einen Stein dazu.",
         ziel: () => $("passen"), weiter: "Weiter" },
       stand = { text: "Wer zuerst alle Steine los ist, gewinnt. " +
         "Kann keiner mehr legen, gewinnt, wer weniger hat. Hier steht, wie viele es noch sind.",
         ziel: () => $("zaehler"), weiter: "Los" };
-    if (level.id !== thema.einfuehrung?.level || lage !== level.lage || p.verlauf.length || phase === "ende" || phase === "steht" || phase === "faellt") {
+    if (level.id !== thema.einfuehrung?.level || lage !== level.lage || p.verlauf.length || ["ende", "steht", "faellt"].includes(phase)) {
       await r.fuehre([
-        { text: `Leg an Ende ${W.schild("links")} oder ${W.schild("rechts")} der Schlange einen Stein, dessen Hälfte den gleichen Wert hat. ` +
-            "Wähle ihn unten und tippe auf das Ende, oder zieh ihn hin.",
-          ziel: () => $("hand"), weiter: "Weiter" },
-        passen,
-        stand,
+        { text: `Leg an Ende ${W.schild("links")} oder ${W.schild("rechts")} der Schlange an, ${W.passend()}. ` +
+            "Wähle unten einen Stein und tippe auf das Ende, oder zieh ihn hin.",
+          ziel: () => $("hand"), weiter: "Weiter", fertig: spielt(1) },
+        { ...passen, fertig: spielt(3) },
+        { ...stand, fertig: spielt(5) },
       ]);
       return;
     }
@@ -623,7 +683,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     await wenn(() => !drin() || phase === "ich");
     if (!drin()) return;
     const ganz = await r.fuehre([
-      { text: "Beim Domino legt man an, was zusammenpasst. Hier passt zusammen, was den gleichen Wert hat.", ziel: () => sz.steinRect(0),
+      { text: `Beim Domino legt man an, was zusammenpasst. Hier passt zusammen, ${W.passend()}.`, ziel: () => sz.steinRect(0),
         weiter: "Weiter" },
       { text: `An Ende ${W.schild("rechts")} steht ${term(an)}. ${thema.einfuehrung.grund()}<br>` +
           `${W.naht(an, passt, false)}<br>Wähle einen Stein mit ${term(passt)}.`,
@@ -637,7 +697,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
     knopf();
     if (!ganz) return;
     await wenn(() => !drin() || (phase === "ich" && p.verlauf.length > 1));
-    if (drin()) await r.fuehre([{ ...passen }, stand]);
+    if (drin()) await r.fuehre([{ ...passen, fertig: spielt(1) }, { ...stand, fertig: spielt(3) }]);
   }
   // Karten an der Stelle, an der sie Enden, freie Plätze, Schlange und seine Steine am wenigsten verdecken.
   // Am Handy hochkant liegen sie über der Zeile im Bedienfeld, direkt über der Hand: Dort steht nichts, was man gerade braucht
@@ -660,7 +720,8 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
       ueber = (von, lang, qVon, qLang) => Math.max(0, Math.min(von + lang, qVon + qLang) - Math.max(von, qVon));
     let best = null;
     // erst schmal, dann breit und dafür flacher
-    for (const [n, breite] of (ganz ? [f.b - 16] : [Math.max(b, Math.min(f.b * 0.55, 640)), Math.max(f.b * 0.76, Math.min(f.b - 16, 860))]).entries()) {
+    const breiten = ganz ? [f.b - 16] : [Math.max(b, Math.min(f.b * 0.55, 640)), Math.max(f.b * 0.76, Math.min(f.b - 16, 860))];
+    for (const [n, breite] of breiten.entries()) {
       const h = hoehe(breite);
       for (const [k, x] of [f.x + (f.b - breite) / 2, f.x + 8, f.x + f.b - breite - 8].entries())
         for (const [oben, y] of [f.y + f.h - h - 4, f.y + 6].entries()) {
@@ -679,8 +740,10 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
       level = neu;
       ort = wo;
       kurz = !!level.kurz;
+      terme = aufSteinen(level);
+      $("pult").classList.toggle("hohe", hatHohe());
       r.karteZu();
-      r.satz(satzHtml(level.text)); // vor dem Titel: Ab da misst der Rahmen, ob das Bedienfeld wächst
+      sage(satzHtml(level.text), false); // vor dem Titel: Ab da misst der Rahmen, ob das Bedienfeld wächst
       r.titel(level.name, ort.nummer);
       r.hilfe(hilfe());
       void beginne();
@@ -745,6 +808,7 @@ export function baueSpiel(r, sz, thema, optionen = {}) {
         return p.fertig?.sieger === "er";
       },
       sz,
+      teile: { R, W, sage },
     },
   };
   return spiel;

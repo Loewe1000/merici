@@ -7,7 +7,7 @@ import { baueSzene } from "./szene.js";
 /** thema: siehe wurzeln.js. Alles andere wie starteSpiel in spielwerk/typen.d.ts */
 export async function starteDomino(thema, element, optionen) {
   const r = await baueRahmen(element, optionen, css);
-  const s = baueSzene(r),
+  const s = baueSzene(r, thema.tracht),
     spiel = baueSpiel(r, s, thema, optionen);
   if (import.meta.env.DEV) element.probe = spiel.probe;
   return {

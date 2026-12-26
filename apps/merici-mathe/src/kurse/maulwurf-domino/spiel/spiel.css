@@ -20,7 +20,7 @@
 .taste { background: #4c3428; }
 button:focus-visible { outline-color: #9fd0ff; }
 #satz { min-height: 3.6em; line-height: 1.65; text-wrap: pretty; }
-:where(.hohe) #satz { min-height: 3.95em; }
+:where(.hohe) #satz { min-height: 4.2em; }
 #satz.meldung { font-weight: 500; }
 .ende-kette { display: inline-block; margin-right: 1.6em; }
 #satz .mathe, #ende .mathe, #karte .mathe { font-size: 1.1em; }
@@ -49,16 +49,20 @@ button:focus-visible { outline-color: #9fd0ff; }
 #hand { flex: 1; display: grid; grid-template-columns: repeat(var(--spalten, 7), minmax(0, 1fr)); gap: 0.55rem; min-width: 0;
   max-width: calc(var(--spalten, 7) * 14rem); }
 #hand:not(.eine) { grid-template-rows: 3.3rem 3.3rem; }
-/* Holzstein mit zwei eingelegten Feldern und einem Messingpunkt dazwischen, kein Strich: Übereinander sähe das wie ein Bruch aus */
+/* Holzstein mit zwei eingelegten Feldern. Nebeneinander trennt sie ein Strich, übereinander nur die Fuge: Dort sähe ein Strich wie ein Bruch aus */
 .stein { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; padding: 0.28rem; height: 3.3rem; min-width: 0; border-radius: 0.6rem;
   background: var(--holz-tief); color: var(--tinte); box-shadow: 0 3px 0 #94673a; touch-action: none; transition: transform 0.12s;
   position: relative; }
 .stein.hoch { grid-template-columns: none; grid-template-rows: 1fr 1fr; gap: 0.5rem; }
 .stein span.h { display: grid; place-items: center; min-width: 0; min-height: 0; pointer-events: none; background: var(--holz);
   border-radius: 0.4rem; }
-.stein::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0.36rem; height: 0.36rem; margin: -0.18rem; border-radius: 50%;
-  background: #7d5327; }
+.stein:not(.hoch)::after { content: ""; position: absolute; left: calc(50% - 1px); top: 14%; width: 2px; height: 72%; border-radius: 1px;
+  background: #8a5a2c; }
 #hand.eine .stein { height: 3.9rem; }
+/* level.lang: Terme bis etwa zehn Zeichen, quer mehr Breite je Stein */
+#hand.lang { max-width: calc(var(--spalten, 7) * 18rem); gap: 0.45rem; }
+#hand.lang .stein { gap: 0.25rem; padding: 0.22rem; }
+#hand.lang .op { margin: 0 0.1em; }
 .stein.an { transform: translateY(-0.3rem); box-shadow: 0 0 0 3px #f2c14e, 0 0.55rem 0 1px #94673a; }
 .stein.an span.h { background: #fff6e0; }
 .stein .op { margin: 0 0.16em; }

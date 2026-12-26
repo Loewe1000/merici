@@ -5,11 +5,13 @@ import { zahlwert } from "./formel.js";
 
 let aktiv = null,
   brueche; // Brüche über 1: "unecht", "gemischt" oder undefined (wie im Thema geschrieben)
-const werte = new Map();
+const werte = new Map(),
+  falsche = new Map(); // je Fehlvorstellung und Term
 export function setzeThema(neu) {
   if (neu === aktiv) return;
   aktiv = neu;
   werte.clear();
+  falsche.clear();
 }
 export const setzeBrueche = (art) => void (brueche = art);
 export const thema = () => aktiv;
@@ -21,7 +23,11 @@ export function wert(text) {
 /** Umformung als Kette von Texten vom Term bis zu seinem Wert. kurz: ohne die Schritte, die man inzwischen im Kopf macht */
 export const kette = (text, kurz = false) => aktiv.kette(text, kurz);
 /** Wert, den ein Kind mit einer typischen Fehlvorstellung herausbekommt. ohne name: die erste */
-export const irrtum = (text, name = Object.keys(aktiv.irrtuemer)[0]) => aktiv.irrtuemer[name](text);
+export function irrtum(text, name = Object.keys(aktiv.irrtuemer)[0]) {
+  const key = name + " " + text;
+  if (!falsche.has(key)) falsche.set(key, aktiv.irrtuemer[name](text));
+  return falsche.get(key);
+}
 /** Zahlenwert zum Schätzen */
 export const ungefaehr = (text) => zahlwert(text);
 /** Term, wie er zu sehen ist: Die Schreibweise der Brüche über 1 entsteht nur hier */

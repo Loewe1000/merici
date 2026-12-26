@@ -68,6 +68,7 @@ export const THEMA = {
   wert,
   /** kette(text, kurz) → [text, Zwischenschritte …, wert(text)], kein Glied doppelt */
   kette,
+  // ansatz(text) → [Zwischenschritte] für den Tipp zu Termen, deren Kette keinen zeigt (freiwillig, siehe anfang in worte.js)
   /** typische Fehlvorstellungen als { name: text → falscher Wert }, nur zum Messen, wie weit man damit kommt */
   irrtuemer: { vermischt },
 
@@ -85,6 +86,7 @@ export const THEMA = {
   einfuehrung: { level: "domino-1", grund: () => 'Weil <span class="mathe" style="white-space:nowrap">12 = 4 · 3</span> ist, gilt:' },
 
   // ---------- Bild ----------
+  // tracht: { weste, tief, fliege } Farben des Maulwurfs (freiwillig, siehe maulwurf.js)
   /** Mosaik aus kleinen Steinen, das am Ende umfällt. nr: Nummer des Levels. Zeilen von oben nach unten, siehe pixelbild.js */
   bild: (nr) => wurzelBild(Math.min(9, nr) ** 2),
 };
