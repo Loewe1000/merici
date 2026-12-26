@@ -67,7 +67,7 @@ export function useAppPartie<S, Z>(spiel: string, variante: string, stufe: Gegne
   return { stand: def.sicht(stand, 0) as S, sitz: 0, amZug, sieger, gegner: "die App", zug };
 }
 
-export function useRaumPartie<S, Z>(start: RaumSicht): Partie<S, Z> & { raum: RaumSicht } {
+export function useRaumPartie<S, Z>(start: RaumSicht): Partie<S, Z> & { raum: RaumSicht; nochmal: () => Promise<string | null> } {
   const def = SPIELE[start.spiel];
   const [raum, setRaum] = useState<RaumSicht>(start);
   const [stoerung, setStoerung] = useState<string | null>(null);
@@ -94,20 +94,22 @@ export function useRaumPartie<S, Z>(start: RaumSicht): Partie<S, Z> & { raum: Ra
     return () => { aus = true; };
   }, [start.id]);
 
-  const zug = useCallback(async (z: Z) => {
+  const sende = useCallback(async (anfrage: Promise<RaumSicht>) => {
     try {
-      const neu = await spieleApi.zug(raum.id, z);
+      const neu = await anfrage;
       if (neu.fassung > fassung.current) { fassung.current = neu.fassung; setRaum(neu); }
       return null;
     } catch (error) {
       return (error as Error).message;
     }
-  }, [raum.id]);
+  }, []);
+  const zug = useCallback((z: Z) => sende(spieleApi.zug(raum.id, z)), [raum.id, sende]);
+  const nochmal = useCallback(() => sende(spieleApi.nochmal(raum.id)), [raum.id, sende]);
 
   const stand = raum.stand as S;
   return {
     raum, stand, sitz: raum.sitz, amZug: def.amZug(stand) as Sitz | null, sieger: def.sieger(stand) as Sitz | null,
-    gegner: raum.gegner ?? "dein Gegenüber", zug, verlassen: raum.verlassen, stoerung,
+    gegner: raum.gegner ?? "dein Gegenüber", zug, nochmal, verlassen: raum.verlassen, stoerung,
   };
 }
 

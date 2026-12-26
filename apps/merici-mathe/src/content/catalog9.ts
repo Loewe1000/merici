@@ -330,7 +330,7 @@ export const klasse9: Book = {
         {
           "id": "k9-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-wurzel-gitter",
@@ -399,30 +399,6 @@ export const klasse9: Book = {
                 "3": "Beweis mit binomischer Formel, Gleichung mit zwei Lösungen"
               },
               "typeHint": "Auswahl der falschen Zeile, Zahlenlücke, Termlücke, Lösungsmengen-Feld",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-wurzel-zielschuss",
-              "title": "Spiel: Wurzel-Zielschuss",
-              "description": "Schicke eine Rakete zur genannten Wurzel auf dem Zahlenstrahl. Schachtle ohne Taschenrechner mit Quadratzahlen ein. Nach dem Start zeigen Quadrate, warum die Wurzel dort liegt.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Stelle auf dem Zahlenstrahl antippen, ab Stufe 2 mit Zoom), allein gegen die App",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-wurzel-domino",
-              "title": "Spiel: Wurzel-Domino",
-              "description": "Lege Wurzelterme und ihre Werte zu einer Kette (√49 und 7, √50 und 5√2), bis alle Steine umkippen und ein Baum wächst. Ab Stufe 2 ist die Kette ein Ring mit zwei Enden. Fangsteine zeigen typische Fehler wie √(a + b) = √a + √b.",
-              "coverage": "new",
-              "levels": {
-                "1": "Kette aus 6 Steinen, Wurzeln aus Quadratzahlen, Dezimalzahlen und Brüchen, 1 Stein, der fast passt",
-                "2": "Kreis aus 8 Steinen, Produkte und Quotienten (√2 · √8), 2 Steine, die fast passen",
-                "3": "Kreis aus 10 Steinen, Teilwurzeln und Summen (√50, 3√2 + 2√2), 3 Steine, die fast passen"
-              },
-              "typeHint": "Spiel (Steine im Vorrat antippen, Kette legen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -780,7 +756,7 @@ export const klasse9: Book = {
         {
           "id": "k9-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-pyth-tripel",
@@ -836,16 +812,6 @@ export const klasse9: Book = {
               },
               "typeHint": "3D-Körper, Netz, Vermutung ohne Wertung, Zahlenlücken",
               "digital": "gut (Taschenrechner erlaubt)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-schraege-quadrate",
-              "title": "Spiel: Schräge Quadrate",
-              "description": "Auf dem Gitter abwechselnd Punkte setzen. Wer ein Quadrat aus vier eigenen Punkten vollendet (auch schräg), bekommt so viele Punkte wie Kästchen. Das Kind erkennt das Quadrat selbst, ruft „Quadrat!“, rechnet die Fläche a² + b² aus und trägt sie ein (bei mehreren Quadraten die Summe der Flächen), sonst (auch bei nicht gemeldetem Quadrat) verfallen die Punkte; danach zeigt die App die Seitenlänge √(a² + b²). Wer anfängt, hat einen Vorteil.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Gitterpunkt antippen), gegen die App oder zu zweit an zwei Tablets",
-              "digital": "gut",
               "entwurf": true
             }
           ],
@@ -1772,7 +1738,7 @@ export const klasse9: Book = {
         {
           "id": "k9-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-parabel-hirte",
@@ -1827,16 +1793,6 @@ export const klasse9: Book = {
                 "3": "mit Decke: der Scheitel begrenzt a"
               },
               "typeHint": "Vermutung, Regler im Koordinatensystem, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-par-treffer",
-              "title": "Spiel: Parabel-Treffer",
-              "description": "Stelle a, d und e der Parabel f(x) = a(x − d)² + e ein und lass den Delfin durch die Reifen springen. Zuerst ein Regler mit Vorschau, dann zwei, am Ende alle drei mit Sperre.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Parameter einstellen, Ringe im Koordinatensystem treffen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -2195,7 +2151,7 @@ export const klasse9: Book = {
         {
           "id": "k9-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-aehn-schatten",
@@ -2250,20 +2206,6 @@ export const klasse9: Book = {
                 "3": "viele Vergleichsdreiecke, auch Faktor 0,5 und 1,5"
               },
               "typeHint": "Mehrfachauswahl, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-schattenwerfer",
-              "title": "Spiel: Schattenwerfer",
-              "description": "Eine Lampe wirft ein Dreieck als Schatten auf eine grüne Zielfigur. Finde den Gitterpunkt, an dem die Lampe stehen muss. Die App zeichnet zu jedem Versuch die Strahlen und den Schatten und sagt, wohin er verrutscht ist.",
-              "coverage": "new",
-              "levels": {
-                "1": "Streckfaktor 2 oder 3 gegeben, Schatten größer",
-                "2": "Faktor 1/2, 1/3, −1 oder −2 gegeben (Schatten kleiner oder auf dem Kopf)",
-                "3": "Faktor nicht gegeben, aus Seitenlängen und Lage der Figuren wählen"
-              },
-              "typeHint": "Spiel (Gitterpunkt antippen, Strahlen und Schattenfigur), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -2779,7 +2721,7 @@ export const klasse9: Book = {
         {
           "id": "k9-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-trig-steigung",
@@ -2849,20 +2791,6 @@ export const klasse9: Book = {
               },
               "typeHint": "Punkt auf dem Gitter setzen, Zahlenlücken, Auswahl",
               "digital": "gut (Taschenrechner erlaubt)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-funkpeilung",
-              "title": "Spiel: Funkpeilung",
-              "description": "Ein Schiff in Seenot liegt im Nebel. Zwei Leuchttürme peilen es an. Berechne mit dem Sinussatz, wie weit es von einem Turm entfernt ist, und schicke das Rettungsboot los. Die App fährt das Boot und meldet geborgen oder daneben.",
-              "coverage": "new",
-              "levels": {
-                "1": "beide Peilwinkel spitz, Türme 8, 10 oder 12 km auseinander",
-                "2": "ein stumpfer Winkel, auch von Turm B gefragt",
-                "3": "Peilungen als Kompasskurs von Norden, erst die Winkel im Dreieck bestimmen"
-              },
-              "typeHint": "Spiel (Zahleingabe in km, Skizze mit Boot), allein am Tablet",
-              "digital": "gut",
               "entwurf": true
             }
           ],

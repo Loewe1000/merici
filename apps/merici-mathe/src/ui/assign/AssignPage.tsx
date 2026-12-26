@@ -9,11 +9,8 @@
 // Verteilen führt mit „Zur Klasse 5a“ zurück.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useEntwurfVersion } from "@schule/kern/src/ui/entwurf";
-import { SpielVorschau } from "@schule/kern/src/ui/spiele/SpielVorschau";
-import "../../spiele/ui";
-import { spielZuBlock } from "@schule/kern/src/spiele";
-import { Check, ChevronDown, ChevronRight, ClipboardCheck, FileText, Gamepad2, ListChecks, ListOrdered, Minus, Search, Send, X } from "lucide-react";
-import { EMPTY_BOOK, isWorkshopBlock, isGameBlock, getBlockDef, locateBlock, type Book, type Chapter, type Section, type Task } from "../../content";
+import { Check, ChevronDown, ChevronRight, ClipboardCheck, FileText, ListChecks, ListOrdered, Minus, Search, Send, X } from "lucide-react";
+import { EMPTY_BOOK, isWorkshopBlock, getBlockDef, locateBlock, type Book, type Chapter, type Section, type Task } from "../../content";
 import type { ClassCatalogStatus, ClassInfo, OwnUsage } from "../../shared/api-types";
 import { ErrorBox, formatClassName, Loading } from "@schule/kern/src/ui/common";
 import { blockTitle } from "../Book";
@@ -137,24 +134,6 @@ function BlockCard({ id, on, statuses, onToggle, onTry }: { id: string; on: bool
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref);
   const task = useMemo(() => (seen ? exampleTask(id) : null), [seen, id]);
-  // Spiele lassen sich nicht verteilen (nur freies Üben): kein Kästchen, statt der Beispielaufgabe „Spielen“ auf der Spielseite
-  if (isGameBlock(id)) {
-    return (
-      <article className="bc-card spiel" aria-label={`${title} (Spiel)`}>
-        <div className="bc-head">
-          <h4 className="bc-title"><RichText text={title} /></h4>
-        </div>
-        <div className="snip-slot">
-          <SpielVorschau spiel={spielZuBlock(id) ?? ""} />
-          <p className="muted small-print">Nur zum freien Üben, verteilen lässt es sich nicht.</p>
-        </div>
-        <div className="bc-foot">
-          <span className="as-tags" />
-          <a className="button ghost small try-button" href={href.block(id)}><Gamepad2 size={18} aria-hidden="true" /> Spielen</a>
-        </div>
-      </article>
-    );
-  }
   return (
     <article className={"bc-card selectable" + (on ? " on" : "")} aria-label={isWorkshopBlock(id) ? `${title} (Werkstatt)` : title} onClick={selectOnClick(onToggle)}>
       <div className="bc-head">
@@ -348,9 +327,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
 
   /** Abschnitt als kompakte Zeile; aufgeklappt darunter die Übungskarten (Vorschau erst, wenn sichtbar) */
   const sectionBlock = (item: Section, ids: string[], key: string, open: boolean, onOpen: (open: boolean) => void, prefix = "") => {
-    // Spiele (nur „Knobeln und Spielen“) stehen ohne Kästchen hinter den Übungen, damit Lehrkräfte sie ausprobieren können
-    const games = item.blocks.map((block) => block.id).filter(isGameBlock);
-    if (!ids.length && !games.length) return null;
+    if (!ids.length) return null;
     const state = tri(ids, selected);
     const name = sectionName(item);
     const gridId = `${listId}-${key}`;
@@ -369,13 +346,13 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
             </button>
           </h3>
           <span className="bc-section-meta">
-            <span className="as-count">{plural(ids.length, "Übung", "Übungen")}{games.length > 0 && ` · ${plural(games.length, "Spiel", "Spiele")}`}</span>
+            <span className="as-count">{plural(ids.length, "Übung", "Übungen")}</span>
            
             <GroupTags statuses={statuses} ids={ids} />
           </span>
           <SelectAll ids={ids} selected={selected} name={name} onClick={() => toggleGroup(ids)} />
         </div>
-        {open && <div id={gridId} className="bc-grid">{ids.map(card)}{games.map(card)}</div>}
+        {open && <div id={gridId} className="bc-grid">{ids.map(card)}</div>}
       </section>
     );
   };

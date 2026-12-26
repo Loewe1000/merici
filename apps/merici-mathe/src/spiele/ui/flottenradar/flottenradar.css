@@ -68,9 +68,6 @@ body:has(.fr-laeuft) .sg-decke:has(.sg-finale) { opacity: 0; pointer-events: non
 .fr-bilanz div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .fr-bilanz dd { margin: 0; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .fr-ruf { animation: none; } .fr-buehne.wackelt0, .fr-buehne.wackelt1 { animation: none; } }
-/* Vorschau fürs Startbild */
-.fr-vorschau { display: block; width: 100%; height: 170px; }
-.bc-card .fr-vorschau { height: 150px; }
 
 body:has(.fr-laeuft) .sg-funken { display: none; }
 .fr-punkt { white-space: nowrap; }

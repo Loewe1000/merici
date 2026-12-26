@@ -123,3 +123,26 @@ test("Spiel über mehrere Runden: Jede Runde zählt einmal, und zwar für jeden,
   await zug("b", 1);
   assert.deepEqual([await siege("a"), await siege("b")], [1, 2]);
 });
+
+test("Nochmal: erst wenn beide wollen, beginnt im selben Raum eine neue Partie mit vertauschtem Anfang", async () => {
+  type S = { beginnt: number; sieger: 0 | 1 | null };
+  registriereSpiele([{ zug: {
+    id: "test-nochmal", titel: "Nochmal", varianten: [{ id: "x", titel: "X", kurz: "" }],
+    start: (_v, _rnd, beginnt): S => ({ beginnt, sieger: null }), zug: (s: S, sitz) => ({ ...s, sieger: sitz }), amZug: () => null,
+    sieger: (s: S) => s.sieger, sicht: (s: S) => s, appZug: () => ({}),
+  } }]);
+  const { call } = testApp();
+  const raum = await call("a", "POST", "/api/spiele/raeume", { spiel: "test-nochmal", variante: "x" });
+  await call("b", "POST", "/api/spiele/raeume/beitreten", { code: raum.data.code });
+  const ort = `/api/spiele/raeume/${raum.data.id as string}`;
+  const anfang = (raum.data.stand as S).beginnt;
+  assert.deepEqual((await call("a", "POST", `${ort}/nochmal`)).data.nochmal, [false, false], "mitten in der Partie zählt der Wunsch nicht");
+  await call("a", "POST", `${ort}/zug`, { zug: {} });
+  assert.deepEqual((await call("a", "POST", `${ort}/nochmal`)).data.nochmal, [true, false]);
+  const b = await call("b", "GET", `${ort}?v=0`);
+  assert.deepEqual([b.data.nochmal, b.data.partie, (b.data.stand as S).sieger], [[false, true], 1, 0]);
+  const neu = await call("b", "POST", `${ort}/nochmal`);
+  assert.deepEqual([neu.data.nochmal, neu.data.partie, neu.data.stand], [[false, false], 2, { beginnt: 1 - anfang, sieger: null }]);
+  await call("a", "POST", `${ort}/verlassen`);
+  assert.equal((await call("b", "POST", `${ort}/nochmal`)).status, 409);
+});

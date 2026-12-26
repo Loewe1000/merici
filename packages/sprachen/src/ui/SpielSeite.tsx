@@ -3,7 +3,7 @@
 // pause.tsx und rufen keine Pause-Anfragen (Test: src/spiele/anbindung.test.ts). Im Spiel heißt das Anhalten „Spiel anhalten“ (P oder Esc),
 // die Server-Pause der Übungen heißt weiter „Pause der Übung“.
 import type { ReactNode } from "react";
-import { SpielBereich } from "@schule/kern/src/ui/spiele/SpielBereich";
+import { SoloBereich } from "@schule/kern/src/ui/spiele/SoloBereich";
 import { spielZuBlock } from "@schule/kern/src/spiele";
 import { BackLink } from "@schule/kern/src/ui/layout";
 import { Breadcrumb } from "@schule/kern/src/ui/common";
@@ -31,7 +31,7 @@ export function SpielSeite({ blockId, role, back }: { blockId: string; role: "st
       <div className="spiel-seite">
         <h1 className="block-title"><RichText text={block.title} /></h1>
         <p className="block-description"><RichText text={block.description} /></p>
-        <SpielBereich spiel={spiel} angemeldet={role === "student" || role === "teacher"} />
+        <SoloBereich spiel={spiel} angemeldet={role === "student" || role === "teacher"} />
       </div>
     </>
   ));

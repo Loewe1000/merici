@@ -9,7 +9,7 @@ const NAMEN: Record<Welt, string> = { meer: "Auf dem Meer", weltraum: "Im Weltra
 
 export function Titelkarte({ spiel, titel, welt }: { spiel: string; titel: string; welt: Welt }) {
   const Zeichen = ZEICHEN[welt];
-  const vorschau = !!VORSCHAUEN[spiel] || spiel === "nim-zahlenstrahl" || spiel === "schiffe-koordinaten";
+  const vorschau = !!VORSCHAUEN[spiel];
   return (
     <div className={"sg-titelkarte" + (vorschau ? " mit-vorschau" : "")}>
       {vorschau

@@ -1,6 +1,6 @@
 // Katalog-Hilfen für „Aufgaben verteilen“: fertige Übungen je Kapitel/Abschnitt, dreistufige Auswahl,
 // Kurzbeschreibung einer Auswahl („Kapitel 1 komplett · 2 aus 1.3“), Suche mit Kapitel- und Abschnitts-Treffern.
-import { books as allBooks, isGameBlock, isReady, locateBlock, type BlockInfo, type Book, type Chapter, type Section } from "../../content";
+import { books as allBooks, isReady, locateBlock, type BlockInfo, type Book, type Chapter, type Section } from "../../content";
 import type { BlockClassStatus, ClassCatalogStatus } from "../../shared/api-types";
 import { normalize } from "../BlockPicker";
 import { bookWithoutDrafts } from "@schule/kern/src/content/entwurf";
@@ -14,8 +14,8 @@ export const shownBooks = (): Book[] => allBooks.map(bookWithoutDrafts);
 export const GRADES = [5, 6, 7, 8, 9, 10, 11, 12];
 
 /** verteilbare Übungen eines Abschnitts (fertig, keine Spiele: die gibt es nur zum freien Üben) */
-export const readySectionIds = (section: Section) => section.blocks.filter((block) => isReady(block.id) && !isGameBlock(block.id)).map((block) => block.id);
-/** „ganzes Kapitel“: ohne den freiwilligen Abschnitt „Knobeln und Spielen“ */
+export const readySectionIds = (section: Section) => section.blocks.filter((block) => isReady(block.id)).map((block) => block.id);
+/** „ganzes Kapitel“: ohne den freiwilligen Abschnitt „Knobeln“ */
 export const readyChapterIds = (chapter: Chapter) => chapter.sections.filter((section) => !section.knobeln).flatMap(readySectionIds);
 
 /** Hat das Buch mindestens eine fertige Übung? Jahrgänge ohne fertige Übung (z. B. 8–10 im Aufbau) werden nicht angeboten. */
@@ -124,7 +124,7 @@ function entries(book: Book): Entry[] {
   let list = indexByBook.get(book);
   if (!list) {
     list = book.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks
-      .filter((block) => isReady(block.id) && !isGameBlock(block.id))
+      .filter((block) => isReady(block.id))
       .map((block) => ({
         chapter, section, block,
         titleHay: normalize(block.title),

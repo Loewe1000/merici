@@ -525,7 +525,7 @@ function TaskCard(props: TaskScreenProps) {
         {task.knobel ? (
           <Tag title="Knobelaufgabe: besonders knifflig, freiwillig">★ Knobelaufgabe</Tag>
         ) : (
-          !props.pflicht && <Tag tone="kuer">Kür</Tag>
+          !props.pflicht && <Tag tone="kuer">freiwillig</Tag>
         )}
         {taskOpen && <WeltHinweis {...props} />}
       </div>

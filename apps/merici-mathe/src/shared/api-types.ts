@@ -140,7 +140,7 @@ export interface User {
   niveau?: "gA" | "eA";
   /** nur Schüler:innen: was „Frei üben“ je Klasse zeigt (kern/src/shared/frei-ueben.ts); fehlt = alles frei */
   freiUeben?: FreiRegel;
-  /** Kind: Kapitel mit freigeschaltetem „Knobeln und Spielen“ („7-3“); fehlt bei Lehrkräften */
+  /** Kind: Kapitel mit freigeschaltetem „Knobeln“ („7-3“); fehlt bei Lehrkräften */
   knobelFrei?: string[];
   /**
    * nur Schüler:innen: selbst gewählte schriftliche Rechenverfahren (user_prefs.calc_methods, src/content/methods.ts);

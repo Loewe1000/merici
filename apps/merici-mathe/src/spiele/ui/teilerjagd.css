@@ -55,10 +55,6 @@
 .tj-verlauf summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
 .tj-verlauf b { font-weight: 700; }
 .tj-verlauf span { display: block; color: var(--muted); }
-.tj-vorschau .kachel { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.500; }
-.tj-vorschau .kachel.ich { fill: var(--spiel-soft); stroke: var(--spiel); }
-.tj-vorschau .kachel.andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-dasharray: 4 3; }
-.tj-vorschau text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }
 @keyframes tj-dreh { 0% { transform: rotateY(0) scale(1.15); } 100% { transform: rotateY(360deg) scale(1); } }
 @keyframes tj-puls { from { transform: scale(1); } to { transform: scale(1.08); } }
 @keyframes tj-huepf { 40% { transform: scale(1.28); } }
@@ -66,3 +62,9 @@
   .tj-tafel button.frisch, .tj-tafel button.schau, .tj-hort strong, .tj-drache.froh { animation: none; }
   .tj-tafel button, .tj-truhe .deckel, .tj-tau i { transition: none; }
 }
+/* Quer am Tablet und Beamer: Die Tafel füllt die Höhe */
+@media (orientation: landscape) and (min-height: 700px) { @container (min-width: 760px) {
+  .tj-tafel:not(.n30) { gap: 22px 8px; padding: 14px 0; }
+  .tj-tafel:not(.n30) button { width: min(132px, 100%); font-size: 2.3rem; }
+  .tj-tafel.n30 button { width: min(92px, 100%); }
+} }

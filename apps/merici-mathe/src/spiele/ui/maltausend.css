@@ -15,7 +15,7 @@
 .mt-pult .mt-entdeckung .zb-tasten { flex-direction: column; max-width: 250px; }
 .mt-pult .mt-entdeckung .zb-anzeige { width: 100%; }
 .mt-pult .mt-entdeckung .zb-block { grid-template-columns: repeat(3, 1fr); }
-.mt-himmel svg { display: block; width: 100%; height: clamp(500px, calc(100dvh - 300px), 600px) !important; max-width: none !important; margin-inline: auto; }
+.mt-himmel svg { display: block; width: 100%; height: clamp(500px, calc(var(--spiel-hoehe, 100dvh) - 300px), 600px) !important; max-width: none !important; margin-inline: auto; }
 .mt-himmel.bebt { animation: mt-beben .45s ease-in-out; }
 .mt-himmel.bebt2 { animation: mt-beben2 .45s ease-in-out; }
 .mt-qualm circle { fill: #dfe3ff; opacity: 0; animation: mt-qualm 1s ease-out; }
@@ -76,7 +76,6 @@
 .mt-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .mt-entdeckung h3 { margin: 0; font-size: 1.1rem; }
 .mt-entdeckung p { margin: 0; line-height: 1.45; }
-.mt-skala { margin: -8px 0 0; font-size: .9rem; color: var(--muted); }
 @keyframes mt-funkel { to { opacity: .25; } }
 @keyframes mt-stapel { from { transform: scaleY(0); } }
 @keyframes mt-zuendet { 0%, 60% { opacity: 1; transform: scaleY(2) scaleX(1.3); } }

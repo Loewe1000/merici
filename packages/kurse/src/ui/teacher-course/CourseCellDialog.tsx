@@ -115,7 +115,7 @@ export function CourseCellDialog({ classId, studentId, taskId, onClose }: { clas
   const title = detail ? `${detail.student.name} · ${detail.task.title}` : "Level";
   const subtitle = detail && task ? (
     <>
-      {task.chapterTitle ? `${task.chapterTitle} · ` : ""}{task.pflicht ? "Pflicht" : "Kür"} · <CourseStateMark state={detail.state} size={14} />
+      {task.chapterTitle ? `${task.chapterTitle} · ` : ""}{task.pflicht ? "Pflicht" : "freiwillig"} · <CourseStateMark state={detail.state} size={14} />
     </>
   ) : undefined;
 

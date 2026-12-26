@@ -3,8 +3,8 @@
 .zs { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
 .zs-feld { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (orientation: landscape) { @container (min-width: 720px) { .zs-feld { grid-template-columns: minmax(0, 1fr) 270px; align-items: start; } } }
-.zs-berg { position: relative; isolation: isolate; flex-shrink: 0; border-radius: 22px; overflow: hidden; height: clamp(470px, 66dvh, 640px); background: linear-gradient(#8fcdf2, #dff2fb 65%, #cfe8c3); border: 2px solid #3f7f9e; }
-@media (orientation: portrait) { .zs-berg { height: clamp(520px, 60dvh, 760px); } }
+.zs-berg { position: relative; isolation: isolate; flex-shrink: 0; border-radius: 22px; overflow: hidden; height: clamp(470px, calc(var(--spiel-hoehe, 100dvh) - 200px), 760px); background: linear-gradient(#8fcdf2, #dff2fb 65%, #cfe8c3); border: 2px solid #3f7f9e; }
+@media (orientation: portrait) { .zs-berg { height: clamp(520px, calc(var(--spiel-hoehe, 100dvh) * 0.6), 760px); } }
 .zs-kulisse { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none !important; z-index: -1; }
 .zs-kulisse .fern { fill: #a9c0d4; }
 .zs-kulisse .nah { fill: #6f9a72; }
@@ -33,10 +33,10 @@
 .zs-steine li { z-index: 3; }
 .zs-kletterer { position: absolute; width: 40px; height: 52px; translate: -50% calc(-100% - 16px); pointer-events: none; transition: left .2s ease-in-out, top .2s ease-in-out; filter: drop-shadow(0 3px 2px rgb(0 0 0 / .4)); z-index: 2; }
 .zs-kletterer.andere:not(.unten) { margin-left: 6px; }
-.zs-kletterer.unten { width: 30px; height: 36px; translate: -100% calc(-100% + 8px); }
-.zs-kletterer.andere.unten { translate: 140% calc(-100% + 8px); }
+.zs-kletterer.unten { width: 30px; height: 36px; translate: -50% calc(-100% + 8px); }
+.zs-kletterer.andere.unten { translate: 300% calc(-100% + 8px); }
 .zs-kletterer svg { width: 100%; height: 100%; overflow: visible; animation: zs-sprung .6s ease-out; }
-.zs-kletterer.unten b { font-size: .7rem; line-height: 1.3; padding: 0 5px; }
+.zs-kletterer.unten b { left: calc(100% + 1px); bottom: 2px; translate: 0 0; font-size: .7rem; line-height: 1.3; padding: 0 5px; }
 .zs-kletterer b { position: absolute; left: 50%; bottom: calc(100% + 2px); z-index: 1; translate: -50% 0; padding: 0 8px; border-radius: 99px; background: #0f6b47; color: #fff; font-size: .85rem; line-height: 1.5; white-space: nowrap; }
 .zs-kletterer.andere b { background: #a93a1e; }
 .zs-kletterer.dran b { outline: 3px solid #ffd23f; }
@@ -102,11 +102,6 @@
 .zs-antworten button.falsch { background: var(--bad-soft); border-color: var(--bad); }
 .zs-antworten button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .zs-rechnungen { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
-.zs-vorschau .kachel { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
-.zs-vorschau .kachel.ich { fill: var(--spiel-soft); stroke: var(--spiel); }
-.zs-vorschau .kachel.andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-dasharray: 4 3; }
-.zs-vorschau .kachel.gewinn { stroke: var(--star); stroke-width: 3; }
-.zs-vorschau text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }
 
 @media (orientation: portrait) {
   .zs-seite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }

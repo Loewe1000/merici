@@ -2,6 +2,7 @@
 import { teilAusPfad, uebersichtHref } from "@schule/kern/src/ui/uebersicht/adressen";
 import { useEffect, useState } from "react";
 import type { Level } from "../content";
+import { KURS_STATT_UEBUNG } from "../content/alte-spiele";
 import { kursVonLevel } from "../kurse/kurse";
 
 /** Eintrag eines Trainingsplans zum Üben: Abschnitt, Zeile, Anzahl Aufgaben; blockId bei Einträgen mit mehreren
@@ -184,6 +185,8 @@ export function parseHash(hash: string): Route {
   if (first === "probe" && second && third === "ueben" && parts.length === 3) return { name: "probePractice", testId: second };
   if (first === "probe" && second && third === "ueben" && parts[3] && parts.length === 4) return { name: "probePractice", testId: second, section: parts[3] };
   if (first === "kapitel" && second && parts.length === 2) return { name: "chapter", chapterId: second };
+  // Spiele waren früher Übungen: alte Links führen auf den Kurs
+  if ((first === "block" || first === "ueben") && second && KURS_STATT_UEBUNG[second]) return { name: "kurs", kurs: KURS_STATT_UEBUNG[second] };
   if (first === "block" && second && parts.length === 2) return { name: "block", blockId: second, ...withBack };
   if (first === "ueben" && second && parts.length === 2) return { name: "practice", blockId: second, level: null };
   if (first === "ueben" && second && isLevel(third) && parts.length === 3) return { name: "practice", blockId: second, level: Number(third) as Level };

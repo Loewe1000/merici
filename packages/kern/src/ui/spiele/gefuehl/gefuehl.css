@@ -16,7 +16,6 @@
 .spiel-laeuft .spiel-kopfzeile { border-bottom: 0; padding: 0; scroll-margin-top: 8px; }
 .sg-feld { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--surface) 93%, transparent); }
 .sg-feld .solo-feld { gap: 10px; }
-.sg-feld .sm-brett { margin-inline: auto; }
 .sg-feld .sm-auftrag { padding: 8px 14px; }
 .sg-feld .sm-meldung { min-height: 2.2em; padding-block: 4px; }
 /* Der Hauptknopf bleibt sichtbar: die Knopfleiste klebt unten */
@@ -29,37 +28,6 @@
 .sg-feld .sm-leiste[data-klebt] { border: 1.5px solid var(--line-strong); background: var(--surface); cursor: pointer; }
 .sg-feld .sm-leiste[data-klebt]::before { content: "↓ Unten geht es weiter"; flex-basis: 100%; text-align: center; font-size: .9rem; font-weight: 700; color: var(--muted); }
 .sg-feld .sm-leiste[data-klebt="eingabe"]::before { content: "↓ Unten fehlt noch eine Eingabe"; color: var(--ink); }
-/* Quer am Tablet: hohe Spiele zweispaltig, links Zeichnung, rechts Eingaben */
-@media (orientation: landscape) and (min-width: 1000px) {
-  .sg-feld :is(.se, .zb-brett, .ln, .kwerk, .qs:has(> .qs-raum)) { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: repeat(8, auto) 1fr; column-gap: 16px; row-gap: 0; align-content: start; align-items: start; }
-  .sg-feld :is(.se, .zb-brett, .ln, .kwerk, .qs:has(> .qs-raum)) > * { grid-column: 2; margin-block: 0 10px; min-width: 0; }
-  .sg-feld :is(.se, .zb-brett, .ln, .kwerk, .qs:has(> .qs-raum)) > :is(.sm-auftrag, .sm-meldung, .spiel-status, .ln-punkte, .zb-live) { grid-column: 1 / -1; }
-  .sg-feld .se > .se-legende { grid-column: 1; grid-row: 3; }
-  .sg-feld .se > .se-saeulen { grid-column: 1; grid-row: 4 / -1; }
-  .sg-feld .se > .se-pegel { grid-row: 3 / span 2; }
-  .sg-feld .se .se-tick { font-size: 20px; }
-  .sg-feld .kwerk { max-width: none; }
-  .sg-feld .kwerk > .kwerk-feld { grid-column: 1; grid-row: 3 / -1; }
-  .sg-feld .zb { max-width: none; }
-  .sg-feld .zb-brett > .zb-svg { grid-column: 1; grid-row: 4 / -1; }
-  .sg-feld .qs > .qs-raum { grid-column: 1; grid-row: 3 / -1; }
-  .sg-feld .ln > .ln-gitter { grid-column: 1; grid-row: 3 / -1; max-width: min(640px, max(440px, calc(100dvh - 260px))); }
-}
-/* Wahlweise für Spiele: Zeichnung links, Bedienung rechts (auf breitem Bildschirm) */
-.sg-zweispaltig { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
-.sg-zweispaltig > .sg-flaeche { flex: 1 1 460px; min-width: 0; }
-.sg-zweispaltig > .sg-seite { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-/* Memory quer: alle Karten ohne Rollen sichtbar (ab 17 Karten 5 Spalten, damit 4 Reihen reichen) */
-@media (orientation: landscape) and (min-width: 900px) and (max-height: 960px) {
-  .sg-feld .pa { max-width: none; }
-  .sg-feld .pa-karten:has(> :nth-child(17)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .sg-feld .pa-karte { aspect-ratio: auto; min-height: 0; height: clamp(96px, calc((100dvh - 250px) / 4), 160px); grid-template-rows: minmax(0, 1fr); }
-}
-
-@media (orientation: portrait) and (min-width: 700px) and (min-height: 1000px) {
-  .sg-feld .pa-karten { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sg-feld .pa-karte { aspect-ratio: auto; min-height: 0; height: clamp(110px, calc((100dvh - 300px) / 5), 170px); grid-template-rows: minmax(0, 1fr); }
-}
 
 /* ---- Anleitung als Überlagerung ---- */
 .sg-decke { position: fixed; inset: 0; z-index: 200; display: flex; padding: 16px; overflow-y: auto; background: rgb(8 14 28 / .45); animation: sg-auf .2s ease-out; }
@@ -103,7 +71,6 @@
 .sg-titelkarte { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 190px; padding: 18px; border-radius: 18px; text-align: center;
   background: linear-gradient(150deg, color-mix(in srgb, var(--welt) 42%, var(--surface)), color-mix(in srgb, var(--welt2) 30%, var(--surface))); }
 .sg-titelbild { width: 100%; max-width: 360px; box-sizing: border-box; padding: 10px; border-radius: 14px; background: var(--surface); }
-.sg-titelbild .spiel-vorschau { height: 190px; }
 .sg-zeichen { display: inline-flex; padding: 18px; border-radius: 50%; background: var(--surface); color: color-mix(in srgb, var(--welt) 75%, var(--ink)); box-shadow: 0 6px 20px rgb(0 0 0 / .12); }
 .sg-titel { margin: 0; font-size: 1.7rem; font-weight: 800; line-height: 1.2; text-wrap: balance; }
 .sg-weltname { margin: 0; color: var(--ink); opacity: .75; font-weight: 600; }

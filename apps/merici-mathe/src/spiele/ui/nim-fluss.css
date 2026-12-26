@@ -92,7 +92,6 @@
 @keyframes nf-summt { 25% { transform: translate(4px, -4px); } 60% { transform: translate(-4px, 2px); } }
 @keyframes nf-nein { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
 @keyframes nf-auf { from { opacity: 0; translate: 0 14px; } }
-.nf-vorschau { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .nf-frosch { transition: none; }
   .nf-frosch .huepft, .nf-fliege, .nf-bogen path, .nf-stern, .nf-rose.daneben .nf-blatt, .nf-zuschauer.dran .figur, .nf-platsch *, .nf-zunge, .nf-schnapp { animation: none; }

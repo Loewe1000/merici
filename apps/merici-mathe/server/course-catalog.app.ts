@@ -9,6 +9,7 @@ import { klasse8 } from "../src/content/catalog8.ts";
 import { klasse9 } from "../src/content/catalog9.ts";
 import { klasse10 } from "../src/content/catalog10.ts";
 import { klasse11 } from "../src/content/catalog11.ts";
+import { klasse12 } from "../src/content/catalog12.ts";
 
 type Kapitel = CourseChapter & { universe: string };
 type Level = CourseLevel & { chapterId: string; universe: string; version: number; concept: string; tips: readonly string[] };
@@ -20,7 +21,7 @@ const levels: Level[] = KURSE.flatMap((kurs) => kurs.kapitel.flatMap((k) => k.le
 })));
 for (const liste of [chapters, levels]) if (new Set(liste.map((e) => e.id)).size !== liste.length) throw new Error("Kapitel- und Level-ids müssen über alle Kurse eindeutig sein");
 
-const themen = [klasse5, klasse6, klasse7, klasse8, klasse9, klasse10, klasse11].flatMap((buch) => buch.chapters);
+const themen = [klasse5, klasse6, klasse7, klasse8, klasse9, klasse10, klasse11, klasse12].flatMap((buch) => buch.chapters);
 const kursVon = (id: string) => KURSE.find((kurs) => kurs.id === id);
 const freiwillig = new Set(KURSE.flatMap((kurs) => kurs.kapitel.flatMap((k) => k.level.filter((l) => l.zusatz).map((l) => l.id))));
 

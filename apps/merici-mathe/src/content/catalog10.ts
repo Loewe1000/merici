@@ -395,7 +395,7 @@ export const klasse10: Book = {
         {
           "id": "k10-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-vf-simpson",
@@ -450,20 +450,6 @@ export const klasse10: Book = {
                 "3": "zwei beliebige Angaben bekannt"
               },
               "typeHint": "Mehrfachauswahl mit Rückmeldung je Option, Vierfeldertafel mit Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-kommissar-vierfeld",
-              "title": "Spiel: Kommissar Vierfeld",
-              "description": "Ein Kriminalfall mit Hinweiskarten. Fülle die verdeckte Vierfeldertafel aus den Hinweisen („Von den Personen mit Brille tragen 60 % eine Mütze“) dann belege zwei Zeugenaussagen über Anteile mit „x von y“ aus deiner Tafel und fasse den Täter. Passt die Tafel nicht, nennt die App den Hinweis, den du noch einmal prüfen sollst.",
-              "coverage": "new",
-              "levels": {
-                "1": "drei Hinweise mit absoluten Zahlen, zwei Zeugen mit bedingten Anteilen",
-                "2": "drei Hinweise, einer mit Prozent einer Teilgruppe, zwei Zeugen mit bedingten Anteilen",
-                "3": "vier Hinweise, meist Prozente, auch von allen Personen, drei Fälle"
-              },
-              "typeHint": "Spiel (Hinweiskarten, Vierfeldertafel mit Zahlfeldern und Randsummen, Beweis „x von y“), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -1168,7 +1154,7 @@ export const klasse10: Book = {
         {
           "id": "k10-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-pot-endziffer",
@@ -1223,20 +1209,6 @@ export const klasse10: Book = {
                 "3": "Ketten und Stapel aus Milliarden Teilen mit Erde, Raumstation und Everest vergleichen"
               },
               "typeHint": "Vermutung, Zahlenlücken (auch mit Bereich), Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-potenz-duell",
-              "title": "Spiel: Potenz-Duell",
-              "description": "Du und die App habt je sieben Karten mit Potenzen. Die App legt eine Karte, du antwortest mit einer von dir, die größere gewinnt die Runde. Ordne erst deine Karten nach Größe, dann gilt: Wer fünf Runden holt, gewinnt das Duell. Spare dir die starken Karten. Gegen eine sehr große Karte darfst du eine kleine abgeben.",
-              "coverage": "new",
-              "levels": {
-                "1": "natürliche Hochzahlen, auch 0 und 1",
-                "2": "negative Hochzahlen und Brüche als Basis, Karten der App verdeckt",
-                "3": "rationale Hochzahlen und Wurzeln (27^(2/3), 4^(−1/2)), Karten der App verdeckt"
-              },
-              "typeHint": "Spiel (Karten der Größe nach antippen, dann Karten ausspielen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -2031,7 +2003,7 @@ export const klasse10: Book = {
         {
           "id": "k10-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-exp-seerosen",
@@ -2100,30 +2072,6 @@ export const klasse10: Book = {
                 "3": "Wert in der Mitte und danach, Vermutung gegen gleichmäßigen Zuwachs"
               },
               "typeHint": "Tabelle, Zahlenlücken, Vermutung, Graph im Lösungsweg",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-exp-algenbluete",
-              "title": "Spiel: Algenblüte",
-              "description": "Im See wachsen die Algen jede Woche um denselben Prozentsatz. Plane für 12 Wochen Maßnahmen (Filter und Nährstoffsperre, ab der mittleren Stufe auch ein Sonnensegel), damit es nach Woche 12 nicht zu viele Algen sind. Ab der mittleren Stufe kommen die Punkte nur Woche für Woche dazu: Was lohnt sich wann?",
-              "coverage": "new",
-              "levels": {
-                "1": "Filter und Nährstoffsperre, Vorschau der Kurve beim Planen",
-                "2": "zusätzlich Sonnensegel, 3 neue Punkte je Woche, Sonnensegel erst ab Woche 4, ohne Vorschau (selbst rechnen mit Taschenrechner)",
-                "3": "knappes Budget und ein Höchstwert, der in jeder Woche gilt"
-              },
-              "typeHint": "Spiel (Maßnahmen auf Wochen legen, Kurve im Diagramm, Wachstumsfaktor und Rate selbst rechnen), allein am Tablet",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-exp-mal-tausend",
-              "title": "Spiel: Mal-Tausend",
-              "description": "Start bei 1. Abwechselnd mit einer Zahl von 2 bis 9 multiplizieren. Wer zuerst mindestens 1000 erreicht, gewinnt die Runde. Es geht über zwei Gewinnrunden, das Anfangsrecht wechselt. Im Kern ein Strategiespiel mit Wachstumsnachspann: Danach vier Fragen zu Sofortsieg, sicherer Zahl, Zügen mit ·9 und Verdopplungen.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Faktor antippen), gegen die App oder zu zweit an zwei Tablets, mit Entdeckung nach dem Spiel",
               "digital": "gut",
               "entwurf": true
             }
@@ -2508,7 +2456,7 @@ export const klasse10: Book = {
         {
           "id": "k10-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-kreis-seil",
@@ -2563,20 +2511,6 @@ export const klasse10: Book = {
                 "3": "versetzte Packung, wie viele Münzen passen"
               },
               "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken mit Rundung, Auswahl mit Rückmeldung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-kreis-rad-rennen",
-              "title": "Spiel: Rad-Rennen",
-              "description": "Ein Rad soll genau am Ziel stehen bleiben. Bestimme, wie oft es sich drehen muss oder wie groß sein Radius ist. Dann rollt es als Animation los und zeigt, wie nah du warst.",
-              "coverage": "new",
-              "levels": {
-                "1": "Radius gegeben, Umdrehungen gesucht",
-                "2": "Umdrehungen gegeben, Radius gesucht",
-                "3": "zwei Räder auf einer Achse sollen gleichzeitig am Ziel ankommen"
-              },
-              "typeHint": "Spiel (Zahlfeld für Umdrehungen oder Radius, Roll-Animation mit Zielmarke), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3411,7 +3345,7 @@ export const klasse10: Book = {
         {
           "id": "k10-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-koerper-archimedes",
@@ -3466,20 +3400,6 @@ export const klasse10: Book = {
                 "3": "das Tetraeder im Würfel"
               },
               "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Zahlen- und Bruchlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-koerper-verpackung",
-              "title": "Spiel: Verpackungs-Designer",
-              "description": "Entwirf eine Dose, einen Karton, eine Geschenkpackung oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße mit zwei Reglern ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper zum Auftrag, rechnest du seine Oberfläche. Der Pappvorrat muss für alle drei Pakete reichen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Zylinder, Quader und offener Eimer",
-                "2": "Spitztüte (Kegel mit Mantellinie s), Geschenkpackung (Pyramide mit Seitenhöhe s) und Zylinder",
-                "3": "zusammengesetzte Körper: Trinkflasche (Zylinder mit Halbkugel), Keksdose (Zylinder mit Kegeldeckel), Eistüte (Kegel mit Halbkugel)"
-              },
-              "typeHint": "Spiel (Regler für Radius oder Seite und Höhe, Vorderansicht der Form, zwei Zahlfelder mit Toleranz 2 %), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -4021,7 +3941,7 @@ export const klasse10: Book = {
         {
           "id": "k10-6-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-per-riesenrad",
@@ -4076,16 +3996,6 @@ export const klasse10: Book = {
                 "3": "rechter Winkel zum ersten oder zweiten Mal, Anzahl 22"
               },
               "typeHint": "Zahlenlücken mit Rundung, Zahlenlücke für die Anzahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-per-wellenreiter",
-              "title": "Spiel: Wellenreiter",
-              "description": "Stelle Amplitude, Faktor b, Verschiebung und Mittellinie der Wellenbahn f(x) = a · sin(b · (x − c)) + d ein, damit der Surfer auf deiner Welle durch die Ringe fährt. Am Ende auch Kosinuskurven mit Hindernis.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Parameter einstellen, Ringe auf einer Achse im Bogenmaß treffen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -4364,7 +4274,7 @@ export const klasse10: Book = {
         {
           "id": "k10-7-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-zahl-periode",
@@ -4433,30 +4343,6 @@ export const klasse10: Book = {
                 "3": "Fehlersuche und eigenes Gegenbeispiel"
               },
               "typeHint": "Vermutung, Sortieren, Auswahllücken, offene Zahl mit Bedingung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zahl-zwischen-duell",
-              "title": "Spiel: Zwischen-Duell",
-              "description": "Auf dem Zahlenstrahl stehen 0 und 1. Abwechselnd einen neuen Bruch nennen, der zwischen den Nachbarn des zuletzt genannten Bruchs liegt. Wer keinen mehr findet, verliert. Danach: Warum gewinnt, wer klug zählt, und was wäre ohne Nennergrenze?",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Bruchkachel antippen, Zahlenstrahl mit Lücke), gegen die App oder zu zweit an zwei Tablets, mit Entdeckung nach dem Spiel (Gerade oder ungerade, Dichtheit der Brüche)",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zahl-folgenfaenger",
-              "title": "Spiel: Folgenfänger",
-              "description": "Zu sehen sind nur die ersten Glieder einer Folge. Bestimme den Grenzwert g aus dem Term und wirf ein Netz. Ein Fernglas prüft danach weit rechts. Das Netz zählt nur, wenn g der Grenzwert ist.",
-              "coverage": "new",
-              "levels": {
-                "1": "Netzbreite vorgegeben, Grenzwert finden und alle Glieder ab n = 20 ins Netz",
-                "2": "Grenzwert finden, Netzbreite vorgegeben (bis ±0,015), kleinstes n finden, ab dem alle Glieder im Netz liegen",
-                "3": "Netz mit höchstens der verlangten Breite wählen oder erkennen, dass bei Folgen ohne Grenzwert kein schmales Netz passt"
-              },
-              "typeHint": "Spiel (Zahlfeld für g, Netzbreite, Zahlfeld für n, Punktdiagramm der Folge mit Fernglas), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }

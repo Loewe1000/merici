@@ -13,8 +13,8 @@
 .zd-feld { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .zd-buehne, .zd-pult { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 @media (orientation: landscape) { @container (min-width: 700px) { .zd-feld { grid-template-columns: minmax(0, 1fr) 372px; align-items: start; } } }
-.zd-schlucht { position: relative; isolation: isolate; flex-shrink: 0; height: clamp(380px, calc(100dvh - 330px), 500px); border-radius: 20px; overflow: hidden; background: linear-gradient(#8ec9ee, #ffe3b0 70%, #f4b475); border: 2px solid #6e3f22; }
-@media (orientation: portrait) { .zd-schlucht { height: clamp(380px, 38dvh, 500px); } }
+.zd-schlucht { position: relative; isolation: isolate; flex-shrink: 0; height: clamp(380px, calc(var(--spiel-hoehe, 100dvh) - 330px), 500px); border-radius: 20px; overflow: hidden; background: linear-gradient(#8ec9ee, #ffe3b0 70%, #f4b475); border: 2px solid #6e3f22; }
+@media (orientation: portrait) { .zd-schlucht { height: clamp(380px, calc(var(--spiel-hoehe, 100dvh) * 0.38), 500px); } }
 .zd-ferne { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none !important; z-index: -1; }
 .zd-ferne .sonne { fill: #fff3c4; }
 .zd-ferne .berg { fill: #b78bb0; }

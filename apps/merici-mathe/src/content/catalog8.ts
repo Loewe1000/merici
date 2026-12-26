@@ -441,7 +441,7 @@ export const klasse8: Book = {
         {
           "id": "k8-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-gl-bruchsumme",
@@ -496,20 +496,6 @@ export const klasse8: Book = {
                 "3": "aus dem Weg des Hundes auf den Vorsprung schließen"
               },
               "typeHint": "Vermutung, Zahlenlücken mit Einheit, Punkt im Diagramm",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-gleichung-memory",
-              "title": "Spiel: Gleichungs-Memory",
-              "description": "Eine Gleichung, vier Gesichter: Aufgabe, Waage, Gleichung und Lösung. Jede Vierergruppe öffnet ein Schloss der Schatztruhe.",
-              "coverage": "new",
-              "levels": {
-                "1": "4 einfache Gleichungen mit Waage",
-                "2": "Klammern und x auf beiden Seiten",
-                "3": "Brüche, negative Lösung, keine Lösung und alle Zahlen"
-              },
-              "typeHint": "Spiel (Memory, Karten antippen)",
               "digital": "gut",
               "entwurf": true
             }
@@ -1149,7 +1135,7 @@ export const klasse8: Book = {
         {
           "id": "k8-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-fl-spitze",
@@ -1190,20 +1176,6 @@ export const klasse8: Book = {
                 "3": "Vierecke, Geobrett mit schräger Seite"
               },
               "typeHint": "Tabellen mit Figuren, Termlücke, Zählen, Punkt setzen",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-dreiecks-landnahme",
-              "title": "Spiel: Dreiecks-Landnahme",
-              "description": "Auf einem Gitter nehmen zwei abwechselnd Land: ein Dreieck mit Ecken auf Gitterpunkten. Wer ein Dreieck setzt, muss dessen Flächeninhalt richtig eintippen, sonst verfällt der Zug. Dreiecke haben 2 bis 8 Kästchen, und jede Größe darf man nur einmal nehmen. Jedes Kästchen ist ein Punkt, dazu kommen Schätze auf der Insel und ein Bonus für richtige Flächen in Folge. Wer zuerst 40 Punkte hat, gewinnt.",
-              "coverage": "new",
-              "levels": {
-                "1": "Dreiecke mit waagerechter Seite (Variante „Mit waagerechter Seite“, App-Gegner probiert)",
-                "2": "dieselbe Variante gegen einen klügeren Gegner",
-                "3": "beliebige schiefe Dreiecke (Variante „Beliebige Dreiecke“, App spielt klug)"
-              },
-              "typeHint": "Spiel (Gitterpunkte antippen, Fläche eintippen), gegen die App oder zu zweit an zwei Tablets",
               "digital": "gut",
               "entwurf": true
             }
@@ -2170,7 +2142,7 @@ export const klasse8: Book = {
         {
           "id": "k8-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-term-zauber",
@@ -2211,20 +2183,6 @@ export const klasse8: Book = {
                 "3": "rechteckiges Beet, Weg ringsum"
               },
               "typeHint": "Vermutung, Zahlenlücken, Termlücke, Gleichung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-term-domino",
-              "title": "Spiel: Term-Domino",
-              "description": "Lege gleichwertige Terme zu einer Kette (3(x + 4) und 3x + 12, (x + 3)² und x² + 6x + 9), bis die Rakete startet. Ab Stufe 2 ist die Kette ein Ring mit zwei Enden. Fangsteine sind „fast gleich“, zum Beispiel x² + 9 statt (x + 3)².",
-              "coverage": "new",
-              "levels": {
-                "1": "Kette aus 6 Steinen, eine Klammer ausmultiplizieren und ausklammern, 1 Stein, der fast passt",
-                "2": "Kreis aus 8 Steinen, zwei Klammern, 2 Steine, die fast passen",
-                "3": "Kreis aus 10 Steinen, binomische Formeln, 3 Steine, die fast passen"
-              },
-              "typeHint": "Spiel (Steine im Vorrat antippen, Kette legen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -2732,7 +2690,7 @@ export const klasse8: Book = {
         {
           "id": "k8-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-lin-bedingung",
@@ -2773,16 +2731,6 @@ export const klasse8: Book = {
                 "3": "neuen Preis je Besuch frei wählen (mehrere richtig)"
               },
               "typeHint": "Vermutung, Tabelle, Zahlenlücken mit Bedingung, Koordinatensystem mit Graphen",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-lin-laser",
-              "title": "Spiel: Laser-Rätsel",
-              "description": "Stelle Steigung m und y-Achsenabschnitt b ein, drehe die Laserkanone und sprenge die Kristallsterne im Koordinatensystem. Zuerst mit Vorschau, dann aus zwei Sternen berechnet, am Ende mit Schutzwänden.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Parameter mit Plus/Minus und Zahlfeld einstellen, Treffer im Koordinatensystem), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3186,7 +3134,7 @@ export const klasse8: Book = {
         {
           "id": "k8-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-lgs-zahlen",
@@ -3241,20 +3189,6 @@ export const klasse8: Book = {
                 "3": "zusätzlich rückwärts den Goldanteil der Mischung bestimmen"
               },
               "typeHint": "Skizze der Waage, Vermutung, Zahlenlücken, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-piratenkarte",
-              "title": "Spiel: Piratenkarte",
-              "description": "Zwei Hinweise sind Gleichungen mit x und y, der Schatz liegt auf beiden Linien. Punkte ausrechnen, als Pflöcke selbst ins Gitter stecken und graben. Wer ohne Seile wettet, bekommt dreifache Münzen. Auf der Nebelkarte muss gleichgesetzt oder eingesetzt werden.",
-              "coverage": "new",
-              "levels": {
-                "1": "beide Hinweise als y = mx + t mit ganzen Zahlen, Schnittpunkt auf einem Gitterpunkt",
-                "2": "Steigungen mit Brüchen, Hinweise auch als ax + by = c",
-                "3": "auch Karten ohne Schatz und mit unendlich vielen Schatzplätzen"
-              },
-              "typeHint": "Spiel (selbst berechnete Punkte ins Gitter stecken, Linien werden gespannt, am Schnittpunkt graben), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3561,7 +3495,7 @@ export const klasse8: Book = {
         {
           "id": "k8-6-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-zuf-wege",
@@ -3617,20 +3551,6 @@ export const klasse8: Book = {
               },
               "typeHint": "Skizze Straßennetz, Vermutung, Tabelle mit Zahlenlücken, Zahlenlücke, Bruchlücke",
               "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-kugelbahn-prognose",
-              "title": "Spiel: Kugelbahn-Prognose",
-              "description": "Kugeln fallen durch Weichen in Fächer. Berechne mit den Pfadregeln, wie viele von n Kugeln in ein Fach fallen. Stimmt die Rechnung, wählst du einen Fangkorb um deine Prognose und siehst dem Kugelregen zu.",
-              "coverage": "new",
-              "levels": {
-                "1": "faire Weichen (1/2 zu 1/2), erst zwei, dann drei Reihen",
-                "2": "Weichen mit 1/3 zu 2/3, zwei Reihen",
-                "3": "drei Reihen mit verschiedenen Weichen hintereinander, auch zwei Fächer zusammen"
-              },
-              "typeHint": "Spiel (Kugelbahn mit Weg zum Antippen, Zahleingabe der Prognose, Fangkorb und Kugelregen), allein am Tablet",
-              "digital": "gut (gewertet wird die Rechnung, nicht der Zufall)",
               "entwurf": true
             }
           ],

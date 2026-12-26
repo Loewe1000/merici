@@ -75,6 +75,20 @@ test("Katalog: ids stehen fest, jedes Level hat Text und Tipp, das Kapitel im Bu
     const letzte = zahlen.reduce((x, y) => x + y, 0);
     assert.deepEqual(spiel.kapitel.map((k) => [k.id, k.level.map((l) => l.id)]), nummern.map((ns, i) => [`${kuerzel}-kapitel-${i + 1}`, ns.map((n) => (n === letzte ? `${kuerzel}-zufall` : `${kuerzel}-${n}`))]));
   }
+  // Spiele mit Stufen: je Variante ein Kapitel <kurs>-<variante>, darin die Stufen 1 bis 3; Einzelspiele haben ein Kapitel
+  const stufenspiele: Record<string, string[] | null> = {
+    "wer-sagt-20": ["zwanzig", "dreissig", "fuenfundzwanzig"], teilerjagd: ["bis14", "bis18", "bis30"], nim: ["minus15", "minus20", "ziel5", "rueck"],
+    "schiffe-versenken": ["klein", "gross", "schraeg"], "konstruktions-werkstatt": null, "zufalls-detektiv": null, "dreiecks-landnahme": ["waagerecht", "beliebig"],
+    "schraege-quadrate": ["gerade", "schraeg", "gross"], "mal-tausend": ["hundert", "tausend", "kleine"], "zwischen-duell": ["sechs", "zehn", "zwoelf"], "uboot-jagd": null,
+  };
+  for (const [id, varianten] of Object.entries(stufenspiele)) {
+    const stufen = (vor: string) => [1, 2, 3].map((n) => `${vor}-${n}`);
+    assert.deepEqual(KURSE.find((k) => k.id === id)!.kapitel.map((k) => [k.id, k.level.map((l) => l.id)]),
+      varianten ? varianten.map((v) => [`${id}-${v}`, stufen(`${id}-${v}`)]) : [[`${id}-kapitel-1`, stufen(id)]]);
+  }
+  for (const ids of [KURSE.map((k) => k.id), KURSE.flatMap((k) => k.kapitel.map((c) => c.id)), KURSE.flatMap((k) => k.kapitel.flatMap((c) => c.level.map((l) => l.id)))]) {
+    assert.equal(new Set(ids).size, ids.length, "ids sind über alle Kurse eindeutig");
+  }
   assert.equal(kursKatalog.levels.length, KURSE.flatMap((k) => k.kapitel.flatMap((x) => x.level)).length);
   for (const level of kursKatalog.levels) {
     assert.deepEqual([level.concept, level.tips], [levelText(level.id).text, [levelText(level.id).tipp]], level.id);

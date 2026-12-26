@@ -515,22 +515,8 @@ export const klasse12: Book = {
         {
           "id": "k12-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-gauss-werkstatt",
-              "title": "Spiel: Gauß-Werkstatt",
-              "description": "Ein Gleichungssystem steht als Zahlenschema auf der Werkbank. Wähle Zeilenoperationen und baue in möglichst wenigen Zügen die Treppe aus Nullen. Sag die neuen Zahlen selbst voraus, dann bestimmst du die Lösungsmenge.",
-              "coverage": "new",
-              "levels": {
-                "1": "3×3 eindeutig lösbar, kleine Zahlen, Lösung x, y, z eintragen",
-                "2": "auch unlösbare und unterbestimmte Systeme, Lösungsmenge benennen",
-                "3": "Zeilentausch nötig, knappes Zugziel, Lösbarkeit und Lösung"
-              },
-              "typeHint": "Spiel (Zahlenschema mit Zeilenwahl, Faktoren und Rückgängig, danach Zahlfelder oder Auswahl der Lösungsmenge), allein am Tablet",
-              "digital": "gut (gewertet werden Stufenform im Zugziel und Lösungsmenge, die App rechnet die Zeilen)",
-              "entwurf": true
-            },
             {
               "id": "knobel-qlgs-dritte",
               "title": "Die dritte Gleichung entscheidet",
@@ -1594,22 +1580,8 @@ export const klasse12: Book = {
         {
           "id": "k12-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-funktionsbaukasten",
-              "title": "Spiel: Funktionsbaukasten",
-              "description": "Ein Zielgraph ist gegeben. Baue aus Maschinen wie Verschieben, Strecken, e-Funktion und Logarithmus eine Straße, deren Graph genau auf dem Ziel liegt. Dann läuft eine Zahl durch dein Band.",
-              "coverage": "new",
-              "levels": {
-                "1": "ein Funktionsbaustein mit Verschiebung oder Streckung, höchstens 3 Bausteine",
-                "2": "Verschiebung vor und danach, bis zu 4 Bausteine",
-                "3": "Spiegelung, zwei Funktionsbausteine, wenige Bausteine erlaubt"
-              },
-              "typeHint": "Spiel (Bausteinleiste mit Zahlwahl, Kette, Live-Graph gegen Zielgraph), allein am Tablet",
-              "digital": "gut (gewertet wird die Funktion, jede Kette mit demselben Graphen zählt)",
-              "entwurf": true
-            },
             {
               "id": "knobel-qwachs-verdopplung",
               "title": "Wie lange, bis es sich verdoppelt?",
@@ -2517,22 +2489,8 @@ export const klasse12: Book = {
         {
           "id": "k12-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-stausee-manager",
-              "title": "Spiel: Stausee-Manager",
-              "description": "Der Zufluss in einen Stausee ist über den Tag gegeben. Lege den Abfluss fest, sage den Pegel am Abend voraus und lass den Tag laufen. Der See darf weder überlaufen noch austrocknen.",
-              "coverage": "new",
-              "levels": {
-                "1": "eine Regenspitze, die der Ablauf allein nicht schafft",
-                "2": "zusätzlich Trockenzeit mit Restwasser",
-                "3": "Turbinenbedarf in zwei Blöcken, Abfluss darf sich nur sanft ändern"
-              },
-              "typeHint": "Spiel (Säulen für Zufluss und Abfluss mit Plus/Minus je Block, Pegelverlauf mit Band), allein am Tablet",
-              "digital": "gut (gewertet wird der Bestand aus Zufluss minus Abfluss, kein Zufall)",
-              "entwurf": true
-            },
             {
               "id": "knobel-qint-weg",
               "title": "Wann holt B den A ein?",
@@ -3074,22 +3032,8 @@ export const klasse12: Book = {
         {
           "id": "k12-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-scharen-detektiv",
-              "title": "Spiel: Scharen-Detektiv",
-              "description": "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Berechne t aus einem Punkt jeder Kurve, sprenge die Kristalle mit dem Laser und sage beim Kettenschuss weitere Punkte voraus.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Kurven, Verschiebung und Streckung",
-                "2": "drei Kurven, Nullstellen, e-Funktion, Hyperbel, Wendepunkt",
-                "3": "Extrempunkte markieren und die Ortskurve wählen"
-              },
-              "typeHint": "Spiel (t je Kurve aus einem Punkt berechnen, Suchkurve als Rückmeldung; in Stufe 3 Auswahl der Ortskurve), allein am Tablet",
-              "digital": "gut (gewertet wird t genau und die Ortskurve der Extrempunkte)",
-              "entwurf": true
-            },
             {
               "id": "knobel-qschar-knick",
               "title": "Glatter Übergang",
@@ -4118,36 +4062,8 @@ export const klasse12: Book = {
         {
           "id": "k12-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-uboot-jagd",
-              "title": "Spiel: U-Boot-Jagd",
-              "description": "Ein U-Boot liegt verborgen in einem Quader unter Wasser. Lege Sonar-Geraden x = p + t·v durch den Raum und finde es mit den Echos: Richtung, Abstand Punkt-Gerade und ein fahrendes U-Boot.",
-              "coverage": "new",
-              "levels": {
-                "1": "Auf einen Punkt zielen, mit Lotfußpunkt und Abstand aus dem Echo weiterrechnen",
-                "2": "Echo nennt nur den Abstand, Koordinaten des U-Boots erschließen",
-                "3": "Fahrendes U-Boot: Ort, Minute und Torpedofahrt berechnen"
-              },
-              "typeHint": "Spiel (3D-Quader, Spaltenvektoren für Stützpunkt und Richtung), allein am Tablet",
-              "digital": "gut (Geradengleichung, Abstand, Bewegung auf einer Geraden)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-kollisionskurs",
-              "title": "Spiel: Kollisionskurs",
-              "description": "Eine Drohne ist mit einem Paket ausgerissen. Schneiden sich die Bahnen? Und ist die Fang-Drohne wirklich zur selben Zeit am selben Ort? Rechne und ändere Start oder Richtung.",
-              "coverage": "new",
-              "levels": {
-                "1": "Kreuzungspunkt gegeben, Flugzeiten berechnen und neuen Startpunkt bestimmen",
-                "2": "Treffen, nur Kreuzung oder windschief mit Zeiten und Höhen, dann Startpunkt oder Steigung ändern",
-                "3": "Abfangen: Richtung oder Startpunkt berechnen, auch mit späterem Start"
-              },
-              "typeHint": "Spiel (3D-Luftraum mit Flug-Animation, Zeitleiste, Zahlentasten), allein am Tablet",
-              "digital": "gut (gewertet wird die Rechnung mit Parametern t und s)",
-              "entwurf": true
-            },
             {
               "id": "knobel-qvek-wuerfel",
               "title": "Der schiefe Würfel",
@@ -5004,7 +4920,7 @@ export const klasse12: Book = {
         {
           "id": "k12-6-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-ebene-bauen",
@@ -5060,20 +4976,6 @@ export const klasse12: Book = {
               },
               "typeHint": "Schrägbild (coord3), Koordinatengleichung als offene Antwort (`coordEq`), Zahlfeld",
               "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-ebenen-baumeister",
-              "title": "Spiel: Ebenen-Baumeister",
-              "description": "Stelle die Ebenengleichung ein und starte den Laserschnitt durch den Raum. Triff alle Kristalle und verfehle die Bombe.",
-              "coverage": "new",
-              "levels": {
-                "1": "Ebene durch einen Punkt mit gegebenem Normalenvektor oder parallel zu einer Ebene",
-                "2": "Ebene durch drei Punkte oder mit gegebenen Achsenabschnitten",
-                "3": "Ebene, die eine Gerade enthält und senkrecht zu einer Ebene steht, oder parallel zu zwei Richtungen ist"
-              },
-              "typeHint": "Spiel (vier Zahlfelder für a, b, c, d, drehbares Schrägbild `coord3` mit Ebenenstücken), allein am Tablet",
-              "digital": "gut (gewertet wird die Rechnung, Prüfung über Punktprobe und Skalarprodukt)",
               "entwurf": true
             }
           ],
@@ -5691,7 +5593,7 @@ export const klasse12: Book = {
         {
           "id": "k12-7-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-abstand-seiten",
@@ -5747,20 +5649,6 @@ export const klasse12: Book = {
               },
               "typeHint": "Querschnittsskizze, Vermutung, Zahlfelder, Punktfeld",
               "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-lotsen",
-              "title": "Spiel: Lotsen-Spiel",
-              "description": "Deine Paketdrohne hat wenig Akku. Berechne den Lotfußpunkt und lande auf dem kürzesten Weg.",
-              "coverage": "new",
-              "levels": {
-                "1": "Landefläche ist eine Ebene, Fußpunkt ganzzahlig",
-                "2": "Landestreifen ist eine Gerade",
-                "3": "zwei Landeflächen, beide Abstände (Punkt-Ebene) berechnen, dann auf der näheren landen"
-              },
-              "typeHint": "Spiel (Fußpunkt als drei Zahlfelder, drehbares Schrägbild `coord3`), allein am Tablet",
-              "digital": "gut (Prüfung über Punktprobe und Abstand)",
               "entwurf": true
             }
           ],
@@ -6426,7 +6314,7 @@ export const klasse12: Book = {
         {
           "id": "k12-8-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-fair-wuerfel",
@@ -6496,20 +6384,6 @@ export const klasse12: Book = {
               },
               "typeHint": "Zahlfelder, Liniendiagramm, Auswahl",
               "digital": "gut (Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-fairness-labor",
-              "title": "Spiel: Fairness-Labor",
-              "description": "Deine Schulfestbude ist noch unfair. Setze den Gewinn so, dass der Erwartungswert 0 ist. Dann schicke Gäste hin und sieh, was in der Kasse passiert.",
-              "coverage": "new",
-              "levels": {
-                "1": "Glücksrad mit drei Feldern, ein Gewinn gesucht, Beiträge der Zeilen live",
-                "2": "zwei Würfel, zwei Gewinne mit einer Bedingung gesucht",
-                "3": "zwei Ziehungen ohne Zurücklegen, Wahrscheinlichkeiten mit der Pfadregel selbst rechnen"
-              },
-              "typeHint": "Spiel (Gewinn-Zahlfelder in einer Tabelle, Simulations-Diagramm), allein am Tablet",
-              "digital": "gut (gewertet wird der exakte Erwartungswert, nicht die Simulation)",
               "entwurf": true
             }
           ],
@@ -7219,7 +7093,7 @@ export const klasse12: Book = {
         {
           "id": "k12-9-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-bin-mindestens",
@@ -7289,34 +7163,6 @@ export const klasse12: Book = {
               },
               "typeHint": "Zahlfelder (Rundung), Auswahl (Entscheidung, Deutung)",
               "digital": "gut (Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-sigma-wanderung",
-              "title": "Spiel: Sigma-Wanderung",
-              "description": "Stelle einen Korb um den Erwartungswert auf, der etwa 68 % oder 95 % der Ergebnisse fängt. Tippe, wie viele von 200 Bällen er fängt.",
-              "coverage": "new",
-              "levels": {
-                "1": "bekanntes p, glatte Standardabweichung, Zone für 68 %",
-                "2": "krumme Zahlen, Zone für 68 % oder 95 %",
-                "3": "p verdeckt, erst mit Stichproben erforschen, dann Zone für 95 %"
-              },
-              "typeHint": "Spiel (Zone mit zwei Zahlfeldern, Stichproben-Maschine mit Säulendiagramm), allein am Tablet",
-              "digital": "gut (gewertet wird die Binomialverteilung, nicht der Zufall)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-pruefplan",
-              "title": "Spiel: Prüfplan-Planer",
-              "description": "Eine Fabrik prüft Lieferungen mit Stichproben. Stelle n und c so ein, dass gute Kisten fast immer durchkommen und schlechte fast nie. Bleibe dabei im Budget.",
-              "coverage": "new",
-              "levels": {
-                "1": "Live-Kurve ablesen und vorhersagen, großzügiges Budget",
-                "2": "P(X ≤ c) selbst rechnen, dann Test mit Zahlen (begrenzt), knapperes Budget",
-                "3": "wenige Tests nur mit Haken, knappes Budget, höhere Sicherheit"
-              },
-              "typeHint": "Spiel (n und c mit Plus- und Minus-Knöpfen, Kurve der Annahmewahrscheinlichkeit mit Zielzonen), allein am Tablet",
-              "digital": "gut (gewertet wird die kumulierte Binomialverteilung)",
               "entwurf": true
             }
           ],
@@ -7940,7 +7786,7 @@ export const klasse12: Book = {
         {
           "id": "k12-10-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-sigma-rueckwaerts",
@@ -7996,34 +7842,6 @@ export const klasse12: Book = {
               },
               "typeHint": "Histogramme, Tabelle mit Auswahl-Lücken, Zahlfelder, Auswahl",
               "digital": "gut (ab Stufe 2 Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-glocken-passer",
-              "title": "Spiel: Glockenkurven-Passer",
-              "description": "Messdaten liegen als Kugelsäulen vor. Ziehe μ und σ einer Glocke so zurecht, dass sie passt. Manche Daten sind gar nicht normalverteilt: Dann passt keine Glocke.",
-              "coverage": "new",
-              "levels": {
-                "1": "Glocke live, Passung erst nach dem Prüfen",
-                "2": "ohne Live-Anzeige, μ und σ aus dem Histogramm ablesen, Glocke erst beim Prüfen",
-                "3": "auch schiefe, zweigipflige und gleichmäßige Daten: „Keine Glocke passt“ sagen und den Grund nennen"
-              },
-              "typeHint": "Spiel (Histogramm mit Glocke, μ und σ mit Plus- und Minus-Knöpfen, Passungsbalken), allein am Tablet",
-              "digital": "gut (gewertet wird die Überdeckung von Säulen und Glocke)",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-konfidenz-faenger",
-              "title": "Spiel: Konfidenz-Fänger",
-              "description": "Eine Umfrage soll einen unbekannten Anteil schätzen. Rechne aus, wie viele Menschen du befragen musst, und wirf 50 Netze aus. Zu weite Netze reißen, zu große Befragungen kosten Münzen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Niveau 95 % fest, nur n wählen, ungünstigster Fall p = 0,5",
-                "2": "Niveau mitwählen, mehr Sicherheit kostet mehr Befragte",
-                "3": "Anteil grob bekannt, damit weniger Befragte genügen"
-              },
-              "typeHint": "Spiel (Niveau und Stichprobenumfang wählen, 50 Intervalle als Balken über der Anteilsachse), allein am Tablet",
-              "digital": "gut (gewertet wird die Rechnung, die Simulation ist Anschauung)",
               "entwurf": true
             }
           ],

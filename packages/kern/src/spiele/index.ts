@@ -1,5 +1,5 @@
-// Alle Lernspiele. Ein Spiel hängt im Katalog als Übung mit eigener ID (z. B. „spiel-rat-nim“) im Abschnitt
-// „Knobeln und Spielen“; SPIEL_BLOECKE ordnet die Übung dem Spiel zu (BlockPage zeigt dann das Spiel statt der Stufenwahl).
+// Alle Lernspiele. Je nach App steht ein Spiel in einem Kurs (Mathe: apps/merici-mathe/src/kurse/stufenspiele) oder als Übung mit
+// eigener ID „spiel-…“ im Katalog (Musik); SPIEL_BLOECKE ordnet dort die Übung dem Spiel zu.
 // Zwei Arten:
 //   Zugspiele (SpielDef): gegen die App oder zu zweit an zwei Tablets; der Server prüft jeden Zug (SPIELE).
 //   Einzelspiele (SoloSpielInfo): allein, drei Stufen, Sterne = höchste geschaffte Stufe; Regeln laufen nur im Browser.
@@ -17,10 +17,7 @@ export const SPIELE: Record<string, SpielDef<any, any>> = { [nim.id]: nim, [schi
 export const SOLO_SPIELE: Record<string, SoloSpielInfo> = {};
 
 /** Übung im Katalog → Spiel */
-export const SPIEL_BLOECKE: Record<string, string> = {
-  "spiel-rat-nim": nim.id,
-  "spiel-rat-schiffe": schiffe.id,
-};
+export const SPIEL_BLOECKE: Record<string, string> = {};
 
 export interface SpielAnmeldung {
   /** Übungs-ID im Katalog */

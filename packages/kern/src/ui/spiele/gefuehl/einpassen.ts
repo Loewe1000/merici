@@ -23,6 +23,12 @@ function verdeckt(feld: HTMLElement, leiste: Element) {
   return [...feld.querySelectorAll<HTMLInputElement>(EINGABEN)].find((i) => !i.value && !leiste.contains(i) && i.getBoundingClientRect().bottom > oben + 8);
 }
 
+/** was rollt: eine Fläche über der Seite (Kurse) oder die Seite selbst */
+function rollt(feld: HTMLElement): Element | Window {
+  for (let e = feld.parentElement; e && e !== document.body; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
+  return window;
+}
+
 function markiere(feld: HTMLElement) {
   for (const leiste of feld.querySelectorAll<HTMLElement>(KLEBER)) {
     leiste.removeAttribute("data-klebt");
@@ -72,7 +78,7 @@ export function useEinpassen(ref: RefObject<HTMLElement | null>) {
       if (!leiste.hasAttribute?.("data-klebt")) return;
       const eingabe = verdeckt(feld, leiste);
       if (eingabe) eingabe.scrollIntoView({ block: "center", behavior: "smooth" });
-      else window.scrollBy({ top: window.innerHeight / 2, behavior: "smooth" });
+      else rollt(feld).scrollBy({ top: window.innerHeight / 2, behavior: "smooth" });
     };
     const beobachter = new ResizeObserver(bald);
     beobachter.observe(feld);

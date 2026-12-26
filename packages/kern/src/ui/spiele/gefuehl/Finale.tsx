@@ -9,12 +9,14 @@ import { funken } from "./funken";
 import { klang } from "./ton";
 import "./gefuehl.css";
 
-export function Finale({ geschafft, stufe, bilanz, titel, text, extra, knoepfe }: {
+export function Finale({ geschafft, stufe, bilanz, titel, hinweis, text, extra, knoepfe }: {
   geschafft: boolean;
   /** so viele Sterne fliegen beim Gewinnen ein; ohne Angabe keine Sterne */
   stufe?: number;
   bilanz?: Bilanz;
   titel: string;
+  /** ein Satz, der auch in der zugeklappten Leiste steht */
+  hinweis?: string;
   text?: ReactNode;
   extra?: ReactNode;
   knoepfe: ReactNode;
@@ -45,7 +47,7 @@ export function Finale({ geschafft, stufe, bilanz, titel, text, extra, knoepfe }
   if (zeige === "leiste") {
     return (
       <div ref={leiste} className={"spiel-ende sg-endleiste" + (geschafft ? " geschafft" : "")} role="status">
-        <p><strong>{titel}</strong></p>
+        <p><strong>{titel}</strong>{hinweis && <> {hinweis}</>}</p>
         <div className="spiel-knoepfe">{knoepfe}<button type="button" className="button" onClick={() => setZeige("karte")}>Ergebnis zeigen</button></div>
       </div>
     );
@@ -62,6 +64,7 @@ export function Finale({ geschafft, stufe, bilanz, titel, text, extra, knoepfe }
         )}
         <h2>{titel}</h2>
         {!geschafft && mitRunden && <p className="sg-weit">So weit gekommen: <strong>Runde {Math.min(bilanz.geschafft! + 1, bilanz.runden!)} von {bilanz.runden}</strong></p>}
+        {hinweis && <p role="status">{hinweis}</p>}
         {text && <div className="sg-finale-text">{text}</div>}
         {bilanz && (
           <dl className="sg-bilanz">

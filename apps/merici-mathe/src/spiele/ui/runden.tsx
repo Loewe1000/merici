@@ -217,10 +217,3 @@ export function zufall(seed = Math.floor(Math.random() * 2 ** 31)): () => number
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-export const ganzZufall = (rnd: () => number, von: number, bis: number) => von + Math.floor(rnd() * (bis - von + 1));
-export function mischen<T>(rnd: () => number, xs: readonly T[]): T[] {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}

@@ -5,7 +5,8 @@
 // Alle 5 Fälle teilen sich EINE Münzkasse, auch falsche Anklagen kosten daraus. Gewonnen wird mit 5 richtigen Anklagen.
 // Die Punkte (Bestwert) belohnen vor allem die Beweislage: wie sicher die gezogenen Kugeln wirklich auf die angeklagte
 // Figur zeigen. Wenig ziehen und raten spart zwar Münzen, bringt aber keinen Sicherheitsbonus.
-import type { Rnd } from "./zufallslabor";
+
+type Rnd = () => number;
 
 export type DetektivStufe = 1 | 2 | 3;
 

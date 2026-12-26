@@ -8,7 +8,6 @@
 // Stufe 2: nur der Abstand (auch d = 0 ist nur ein Echo). Das Kind gibt am Ende die Position selbst an.
 // Stufe 3: Das U-Boot fährt auf h: x = a + s·w. Boot 1: Stelle zur Minute s. Boot 2: Minute aus einer Koordinate.
 // Boot 3: Der Torpedo braucht selbst Zeit (x = p + t·v mit t in Minuten) und muss zur Minute s dort sein.
-import type { SpielAnmeldung } from "@schule/kern/src/spiele";
 
 export type Stufe = 1 | 2 | 3;
 export type V = [number, number, number];
@@ -251,21 +250,3 @@ export function pruefeBergung(r: Runde, x: V, echos: Echo[]): { ok: boolean; tex
   }
   return { ok: false, text: `Bei ${punkt(x)} ist es nicht. Alle Echos passen, aber es gibt mehrere solche Stellen. Peile noch aus einer anderen Richtung.` };
 }
-
-export const UBOOT_SPIELE: SpielAnmeldung[] = [
-  {
-    block: "spiel-uboot-jagd",
-    solo: {
-      id: "uboot-jagd",
-      titel: "U-Boot-Jagd",
-      kurz: "Unter Wasser liegt ein U-Boot, das du nicht siehst. Lege eine Sonar-Gerade durch den Raum und finde es mit den Echos.",
-      stufen: {
-        1: "Ziele auf einen Punkt U. Das Echo nennt den Lotfußpunkt F, damit rechnest du weiter.",
-        2: "Das Echo nennt nur den Abstand. Berechne die Koordinaten.",
-        3: "Das U-Boot fährt. Berechne Ort und Zeit, am Ende braucht sogar dein Torpedo Zeit.",
-      },
-      ziel: "Finde alle 3 U-Boote, bevor der Sonar-Vorrat leer ist.",
-      anleitung: "Alle drei U-Boote teilen sich einen Vorrat an Peilungen. Wer sparsam peilt, bekommt das Sonar-Abzeichen, steigt im Rang und darf ein Schatzwrack heben. Stelle die Zahlen mit − und + ein und drehe das Bild mit dem Finger.",
-    },
-  },
-];

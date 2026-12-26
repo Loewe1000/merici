@@ -126,7 +126,6 @@
 .zdk-sturz .button { min-height: 52px; min-width: 12em; margin-top: 8px; }
 @keyframes zdk-stern { from { transform: scale(0) rotate(-90deg); } }
 
-.zdk-vorschau .zdk-frage { font-size: 34px; }
 
 @media (prefers-reduced-motion: reduce) {
   .zdk-sack, .zdk-sack.wackelt, .zdk-flug, .zdk-landet, .zdk-karte.taeter, .zdk-karte.wackelt, .zdk-stempel, .zdk-kurve, .zdk-lohn strong, .zdk-sturz-sterne span.voll, .zdk-komplize.neu, .zdk-blatt, .zdk-balken > div { animation: none; }

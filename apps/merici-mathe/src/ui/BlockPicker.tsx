@@ -6,9 +6,8 @@ import { ArrowLeft, Check, ChevronRight, Plus, Search, X } from "lucide-react";
 import { ToolBadge } from "@schule/luecken/src/ui/ToolBadge";
 import { blockPassesTool, ToolFilter, useToolFilter } from "@schule/luecken/src/ui/toolFilter";
 import { bookFor, EaBadge, NiveauSeg, useVisibleNiveau } from "@schule/kern/src/ui/niveau";
-import { books as allBooks, EMPTY_BOOK, isWorkshopBlock, inNiveau, isEaOnly, isGameBlock, isReady, locateBlock, LEVEL_LABELS, getBlockDef, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
+import { books as allBooks, EMPTY_BOOK, isWorkshopBlock, inNiveau, isEaOnly, isReady, locateBlock, LEVEL_LABELS, getBlockDef, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
 /** verteilbar: fertig und kein Spiel (Spiele gibt es nur zum freien Üben) */
-const assignable = (id: string) => isReady(id) && !isGameBlock(id);
 import { Dialog } from "@schule/kern/src/ui/common";
 import { TaskPreview } from "./TaskPreview";
 import { SuggestButton } from "./SuggestDialog";
@@ -41,7 +40,7 @@ function entries(): Entry[] {
   if (!index || indexVersion !== stand) {
     indexVersion = stand;
     index = shownBooks().flatMap((book) => book.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.blocks.map((block) => ({
-      book, chapter, section, block, ready: assignable(block.id), titleHay: normalize(block.title),
+      book, chapter, section, block, ready: isReady(block.id), titleHay: normalize(block.title),
       hay: normalize(`${block.title} ${block.description} ${section.title} ${chapter.title}`),
     })))));
   }
@@ -49,7 +48,7 @@ function entries(): Entry[] {
 }
 
 /** Jahrgänge mit mindestens einer fertigen Übung (Jahrgänge im Aufbau erscheinen nicht in der Auswahl) */
-const pickerBooksOf = (list: Book[]) => list.filter((book) => book.chapters.some((chapter) => chapter.sections.some((section) => section.blocks.some((block) => assignable(block.id)))));
+const pickerBooksOf = (list: Book[]) => list.filter((book) => book.chapters.some((chapter) => chapter.sections.some((section) => section.blocks.some((block) => isReady(block.id)))));
 const sectionName = (section: Section) => (section.number ? `${section.number} ${section.title}` : section.title.replace(/^Streifzug:\s*/, "Streifzug: "));
 const shortTitle = (title: string) => (title.length > 34 ? title.slice(0, 32).trimEnd() + " …" : title);
 
@@ -172,7 +171,7 @@ export function BlockPickerDialog({ title = "Übungen wählen", selected, max, o
             <ul className="picker-tree">
               {book.chapters.map((chapter) => {
                 const open = openChapters.includes(chapter.id);
-                const readyInChapter = chapter.sections.reduce((sum, item) => sum + item.blocks.filter((block) => assignable(block.id)).length, 0);
+                const readyInChapter = chapter.sections.reduce((sum, item) => sum + item.blocks.filter((block) => isReady(block.id)).length, 0);
                 return (
                   <li key={chapter.id}>
                     <button
@@ -189,7 +188,7 @@ export function BlockPickerDialog({ title = "Übungen wählen", selected, max, o
                     {open && (
                       <ul>
                         {chapter.sections.map((item) => {
-                          const ready = item.blocks.filter((block) => assignable(block.id)).length;
+                          const ready = item.blocks.filter((block) => isReady(block.id)).length;
                           const current = !searching && item.id === sectionId;
                           return (
                             <li key={item.id}>
@@ -240,7 +239,7 @@ export function BlockPickerDialog({ title = "Übungen wählen", selected, max, o
           <section className="picker-preview" aria-label="Vorschau">
             <header className="pane-head">
               <button type="button" className="button ghost small pane-back" onClick={() => setView("list")}><ArrowLeft size={18} aria-hidden="true" /> Zurück zur Liste</button>
-              {previewId && assignable(previewId) && (
+              {previewId && isReady(previewId) && (
                 <AddButton selected={selected.includes(previewId)} onToggle={() => toggle(previewId)} title={locateBlock(previewId)?.block.title ?? previewId} wide />
               )}
             </header>

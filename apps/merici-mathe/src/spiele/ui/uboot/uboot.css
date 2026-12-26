@@ -135,3 +135,7 @@
   .ub-schatz > .ub-los { min-width: 260px; }
 }
 @media (prefers-reduced-motion: reduce) { .ub-flotte li svg, .ub-abzeichen, .ub-radar, .ub-radar * { animation: none !important; } .ub-truhe .deckel, .ub-truhe .muenzen { transition: none; } }
+@media (max-width: 599px) {
+  .ub-flotte ol { flex-wrap: wrap; }
+  .ub-bedienung { grid-template-columns: minmax(0, 1fr); }
+}

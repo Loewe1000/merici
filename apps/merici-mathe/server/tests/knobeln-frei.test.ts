@@ -1,4 +1,4 @@
-// Tests: „Knobeln und Spielen“ je Klasse freischalten – Einstellung (Recht, nur Kapitel mit solchem Abschnitt), Sperre für
+// Tests: „Knobeln“ je Klasse freischalten – Einstellung (Recht, nur Kapitel mit solchem Abschnitt), Sperre für
 // Kinder (check, Runde), Zugewiesenes bleibt erreichbar, user.knobelFrei in /api/me, Frei-üben-Modus bleibt beim Ändern erhalten
 // npx tsx --test server/tests/knobeln-frei.test.ts
 
@@ -22,7 +22,7 @@ const block = (id: string) => ({ id, title: `Übung ${id}`, coverage: "taught", 
 const catalog = buildCatalog([{
   grade: 6,
   chapters: [
-    { number: "1", title: "Kapitel 1", sections: [{ number: "1.1", title: "Abschnitt", blocks: [block("a6")] }, { number: "", title: "Knobeln und Spielen", knobeln: true, blocks: [block("k6")] }] },
+    { number: "1", title: "Kapitel 1", sections: [{ number: "1.1", title: "Abschnitt", blocks: [block("a6")] }, { number: "", title: "Knobeln", knobeln: true, blocks: [block("k6")] }] },
     { number: "2", title: "Kapitel 2", sections: [{ number: "2.1", title: "Abschnitt", blocks: [block("c6")] }] },
   ],
 }], () => ({ levels: [1, 2] as Level[] }));

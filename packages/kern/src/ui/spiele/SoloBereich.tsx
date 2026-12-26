@@ -7,8 +7,7 @@ import { Finale } from "./gefuehl/Finale";
 import { neueStatistik } from "./gefuehl/kontext";
 import { Stationen } from "./gefuehl/Stationen";
 import { Titelkarte } from "./gefuehl/Titelkarte";
-import { weltVon } from "./gefuehl/welten";
-import { SOLO_UI, WELTEN } from "./registry";
+import { SOLO_UI, weltVon } from "./registry";
 import { SpielRahmen } from "./SpielRahmen";
 import { spieleApi } from "./spiele-api";
 import "./spiele.css";
@@ -67,7 +66,7 @@ export function SoloBereich({ spiel, angemeldet }: { spiel: string; angemeldet: 
     );
   }
 
-  const welt = WELTEN[spiel] ?? weltVon(spiel);
+  const welt = weltVon(spiel);
   return (
     <section className="spiel-bereich spiel-start" data-welt={welt}>
       <div className="sg-start">

@@ -33,9 +33,10 @@ export function ZaehlBrett({ partie, revanche }: { partie: Partie<ZaehlStand, Za
   const [meldung, setMeldung] = useState<string | null>(null);
   const [sendet, setSendet] = useState(false);
   const { melde } = useGefuehl();
-  const ichDran = amZug === sitz && !sendet;
   const hier = useKlettern(stand.zahl);
   const angekommen = hier >= stand.zahl;
+  // erst ziehen, wenn der andere oben angekommen ist: vorher steht noch die alte Zahl da
+  const ichDran = amZug === sitz && !sendet && angekommen;
   const oben = sieger !== null && angekommen;
   const gesagt = new Map<number, "ich" | "andere">();
   for (const z of stand.verlauf) if (z.nach <= hier) gesagt.set(z.nach, z.sitz === sitz ? "ich" : "andere");
@@ -45,7 +46,7 @@ export function ZaehlBrett({ partie, revanche }: { partie: Partie<ZaehlStand, Za
 
   const ziehen = async (add: number) => {
     if (sieger !== null || sendet) return;
-    if (amZug !== sitz) return;
+    if (amZug !== sitz || !angekommen) return;
     setSendet(true);
     const fehler = await partie.zug({ add });
     setSendet(false);
@@ -68,7 +69,8 @@ export function ZaehlBrett({ partie, revanche }: { partie: Partie<ZaehlStand, Za
   const status: { art: string; text: string } = sieger !== null
     ? (sieger === sitz ? { art: "gut", text: `Gewonnen! Du hast die ${stand.ziel} gesagt.` } : { art: "info", text: `${gross(gegner)} hat die ${stand.ziel} gesagt.` })
     : meldung ? { art: "falsch", text: meldung }
-      : amZug === sitz ? { art: "dran", text: `Du bist dran. Welche Zahl sagst du?` }
+      : amZug === sitz && !angekommen ? { art: "info", text: `${gross(gegner)} klettert …` }
+        : amZug === sitz ? { art: "dran", text: `Du bist dran. Welche Zahl sagst du?` }
         : { art: "info", text: `${gross(gegner)} ist dran …` };
 
   const punkte = pfad(stand.ziel);
@@ -104,7 +106,7 @@ export function ZaehlBrett({ partie, revanche }: { partie: Partie<ZaehlStand, Za
                   v === hier ? "jetzt" : "",
                   zieht && letzter && v > letzter.von && v <= hier ? "zaehlt" : "",
                   v < stand.zahl && !wer ? "vorbei" : "",
-                  ichDran && angekommen && v > stand.zahl && stand.schritte.includes(v - stand.zahl) ? "naechste" : "",
+                  ichDran && v > stand.zahl && stand.schritte.includes(v - stand.zahl) ? "naechste" : "",
                   gewinn.has(v) ? "gewinn" : "",
                 ].filter(Boolean).join(" ");
                 return (
