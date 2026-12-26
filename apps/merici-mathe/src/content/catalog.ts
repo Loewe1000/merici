@@ -2494,15 +2494,15 @@ export const klasse5: Book = {
             },
             {
               "id": "knobel-rech-zahlenmauer",
-              "title": "Zahlenmauer mit Haken",
-              "description": "Zahlen unten so anordnen, dass die Spitze möglichst groß oder klein wird, und gleiche unbekannte Steine aus der Spitze erschließen.",
+              "title": "Zahlenmauer: Die Zahl ganz oben",
+              "description": "Karten so unten in eine Zahlenmauer legen, dass ganz oben eine bestimmte Zahl steht.",
               "coverage": "new",
               "levels": {
-                "1": "3 Steine unten: größte und kleinste Spitze, dann wie oft die Mitte zählt",
-                "2": "4 Steine unten: größte und kleinste Spitze",
-                "3": "4 Steine, zwei gleiche unbekannte: Zahl finden und Zuwachs verteilen"
+                "1": "vier Karten, vier Steine unten",
+                "2": "fünf Karten, fünf Steine unten",
+                "3": "fünf Steine unten, eine von sechs Karten bleibt übrig"
               },
-              "typeHint": "Rechenmauer mit Zahlenlücken (Bedingung), Vermutung ohne Wertung",
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
@@ -3253,14 +3253,14 @@ export const klasse5: Book = {
             {
               "id": "knobel-geo-vierter-punkt",
               "title": "Der vierte Eckpunkt",
-              "description": "Den vierten Eckpunkt eines schiefen Rechtecks oder eines Parallelogramms setzen und alle Lagen entdecken.",
+              "description": "Alle Punkte finden, die drei Ecken zu einem Parallelogramm oder zwei Ecken zu einem Quadrat ergänzen.",
               "coverage": "new",
               "levels": {
-                "1": "schräges Rechteck",
-                "2": "Parallelogramm: erst vermuten, zwei Stellen, dann die dritte",
-                "3": "alle drei Stellen, dann wie oft das Dreieck ABC in das große passt"
+                "1": "Parallelogramm, alle Punkte liegen im Gitter",
+                "2": "Parallelogramm, manchmal passt ein Punkt nicht ins Gitter",
+                "3": "Quadrat aus zwei Ecken, schräg im Gitter"
               },
-              "typeHint": "Vermutung ohne Wertung, Punkte setzen (mehrere Lösungen), Zahlenlücke",
+              "typeHint": "Knobelbrett: Punkte setzen",
               "digital": "gut",
               "entwurf": true
             },
@@ -3889,15 +3889,15 @@ export const klasse5: Book = {
             },
             {
               "id": "knobel-flaeche-kaestchen-umfang",
-              "title": "Ein Kästchen dazu: Was macht der Rand?",
-              "description": "Ein Kästchen wird an eine Figur gesetzt. Kann der Umfang dabei gleich bleiben? Wie viele Kästchen passen in denselben Rand?",
+              "title": "Kästchen und Rand",
+              "description": "Eine Figur aus Kästchen färben, bei der die Zahl der Kästchen und die Länge des Randes stimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Ein Kästchen so färben, dass der Umfang gleich bleibt",
-                "2": "So viele Kästchen anfügen, dass der Umfang nicht wächst",
-                "3": "Kleinster und größter Umfang, warum immer gerade"
+                "1": "6 bis 10 Kästchen, eines ist vorgegeben",
+                "2": "9 bis 16 Kästchen, zwei sind vorgegeben",
+                "3": "eine Figur vergrößern, ohne dass der Rand zu lang wird"
               },
-              "typeHint": "Vermutung, Kästchen färben, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Kästchen färben",
               "digital": "gut",
               "entwurf": true
             },
@@ -4542,14 +4542,14 @@ export const klasse5: Book = {
             {
               "id": "knobel-volumen-quader-aus-wuerfeln",
               "title": "Die sparsame Schachtel",
-              "description": "Würfel werden in eine Schachtel verpackt. Welche Quaderform braucht am wenigsten Karton?",
+              "description": "Die Kanten einer Schachtel finden, wenn die Zahl der Würfel und der Karton vorgegeben sind.",
               "coverage": "new",
               "levels": {
-                "1": "Drei Schachteln vergleichen und die sparsamste finden",
-                "2": "Alle Schachteln zählen, dann die sparsamste",
-                "3": "Die sparsamste und eine Schachtel aus der Kartonmenge zurückfinden"
+                "1": "Würfelzahl und höchstens so viel Karton",
+                "2": "Würfelzahl und genau so viel Karton",
+                "3": "mit gegebenem Karton möglichst viele Würfel einpacken"
               },
-              "typeHint": "Vermutung, 3D-Bilder, Tabelle, Zahlenlücken",
+              "typeHint": "Knobelbrett: Zahlen einstellen",
               "digital": "gut",
               "entwurf": true
             },
@@ -4569,15 +4569,15 @@ export const klasse5: Book = {
             },
             {
               "id": "knobel-volumen-wuerfelgebaeude",
-              "title": "Würfelgebäude umbauen",
-              "description": "Ein Gebäude aus Würfeln: Oberfläche bestimmen und einen Würfel so versetzen, dass sie gleich bleibt oder kleiner wird.",
+              "title": "Würfelgebäude gesucht",
+              "description": "Ein Gebäude aus Würfeln bauen, bei dem die Zahl der Würfel und die Oberfläche stimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Versetzen vorhersagen und Berührungen vergleichen",
-                "2": "Bestes aus drei Gebäuden, dann selbst versetzen",
-                "3": "Besten Platz finden und Gleichbleiben schaffen"
+                "1": "wenige Würfel, ein Turm steht schon",
+                "2": "mehr Würfel, zwei Türme stehen schon",
+                "3": "möglichst viele Würfel mit begrenzter Oberfläche"
               },
-              "typeHint": "3D-Bilder, Bauplan, Vermutung, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Bauen mit Würfeln",
               "digital": "gut",
               "entwurf": true
             },

@@ -1,0 +1,219 @@
+// Ein Rätsel spielen: Brett, das eigene Ergebnis sofort daneben, beliebig viele Versuche, Tipps nur auf Wunsch, Lösung nur auf Wunsch.
+// Der Rahmen (Kopfzeile, Weiter, Pause, Aufhören) gehört dem Kern; diese Ansicht setzt nur den Bereich unten (Zurück, Neu, Prüfen).
+// Ergebnis: gelöst = „first“ (gleich, wie viele Versuche es waren), Lösung angesehen = „failed“.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Check, Eye, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
+import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
+import { ConfirmDialog } from "@schule/kern/src/ui/common";
+import { fromCore } from "../../adapter";
+import { gleicherStand, istLeer, leererStand, messText, pruefeVersuch, raetselVon, standPasst, tippsVon, type Stand } from "../../content/knobel";
+import type { GapInput, Task } from "../../content/types";
+import type { CheckLog, StepLog } from "../../shared/logs";
+import { ContentView } from "../content/ContentView";
+import { RichText } from "../content/richText";
+import type { LueckenResultLog } from "../snapshotCompat";
+import { WorkedWay } from "../worked";
+import { KnobelBrett } from "./KnobelBrett";
+import { Messwerte } from "./Messwerte";
+import "./knobel.css";
+
+/** gesicherter Zustand einer Aufgabe (Pause) */
+interface SpielZustand { knobel: 1; stand: Stand; versuche: number; tipps: number; checks: CheckLog[]; fertig: "geloest" | "angesehen" | null }
+type Meldung = { ton: "falsch" | "offen" | "gut" | "info"; text: string; n: number } | null;
+
+/** so viele Prüfungen behält das Protokoll (die letzten), so viele Züge gehen zurück */
+const PROTOKOLL = 30, ZUEGE = 200;
+
+const eingabe = (stand: Stand): GapInput => ({ kind: "knobel", stand });
+
+export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onResult, onViewState, onTouched }: ExerciseViewProps & { host: NonNullable<ExerciseViewProps["host"]> }) {
+  const task = useMemo(() => fromCore(core as never) as Task, [core]);
+  const raetsel = raetselVon(task)!;
+  const step = task.steps[0];
+  const tipps = useMemo(() => tippsVon(step), [step]);
+  const { brett } = raetsel;
+
+  const alt = useRef((viewState as SpielZustand | undefined)?.knobel === 1 ? (viewState as SpielZustand) : null).current;
+  const [stand, setStand] = useState<Stand>(() => {
+    const entwurf = (draft as GapInput[] | null | undefined)?.[0];
+    if (!alt?.fertig && entwurf?.kind === "knobel" && standPasst(brett, entwurf.stand)) return entwurf.stand;
+    return alt && standPasst(brett, alt.stand) ? alt.stand : leererStand(brett);
+  });
+  const [zurueck, setZurueck] = useState<Stand[]>([]);
+  const [versuche, setVersuche] = useState(alt?.versuche ?? 0);
+  const [offen, setOffen] = useState(alt?.tipps ?? 0);
+  const [tipp, setTipp] = useState(alt?.tipps ?? 0);
+  const [fertig, setFertig] = useState<SpielZustand["fertig"]>(alt?.fertig ?? null);
+  const [meldung, setMeldung] = useState<Meldung>(null);
+  const [frage, setFrage] = useState(false);
+  const [zeigtEigenen, setZeigtEigenen] = useState(false);
+  const checks = useRef<CheckLog[]>(alt?.checks ?? []);
+  const geprueft = useRef<Stand | null>(null);
+  const zaehler = useRef(0);
+  const melde = (ton: NonNullable<Meldung>["ton"], text: string) => setMeldung({ ton, text, n: ++zaehler.current });
+  const spielt = fertig === null;
+
+  const schritt = (geloest: boolean): StepLog => ({ checks: checks.current, hintOpened: offen > 0, solutionShown: !geloest, ...(offen ? { hintLevel: Math.min(3, offen) as 1 | 2 | 3 } : {}) });
+  const beende = (geloest: boolean) => {
+    setFertig(geloest ? "geloest" : "angesehen");
+    onResult(geloest ? "first" : "failed", { steps: [schritt(geloest)] } satisfies LueckenResultLog);
+  };
+
+  const ziehe = (neu: Stand, mit = false) => {
+    if (!spielt || gleicherStand(neu, stand)) return;
+    if (!mit) setZurueck((liste) => [...liste, stand].slice(-ZUEGE));
+    setStand(neu);
+    // die Meldung gilt dem geprüften Versuch: beim Weiterbauen verschwindet sie
+    setMeldung(null);
+    onTouched?.();
+    onDraft?.([eingabe(neu)]);
+  };
+  const nimmZurueck = () => {
+    const letzter = zurueck.at(-1);
+    if (!letzter) return;
+    setZurueck(zurueck.slice(0, -1));
+    setStand(letzter);
+    setMeldung(null);
+    onDraft?.([eingabe(letzter)]);
+  };
+
+  const pruefe = () => {
+    if (!spielt) return;
+    let befund;
+    try { befund = pruefeVersuch(raetsel, stand); } catch { melde("info", "Dieses Rätsel lässt sich gerade nicht prüfen."); return; }
+    if (befund.status === "offen") { melde("offen", befund.meldung ?? "Leg zuerst los."); return; }
+    const neu = !geprueft.current || !gleicherStand(geprueft.current, stand);
+    geprueft.current = stand;
+    if (neu) {
+      checks.current = [...checks.current, { inputs: [eingabe(stand)], status: [befund.status === "ok" ? "ok" : "error"], at: new Date().toISOString() } satisfies CheckLog].slice(-PROTOKOLL);
+      setVersuche((n) => n + 1);
+    }
+    if (befund.status === "falsch") { melde("falsch", befund.meldung ?? "Das passt noch nicht."); return; }
+    melde("gut", "Das passt.");
+    beende(true);
+  };
+
+  const holeTipp = () => {
+    if (offen >= tipps.length) { setFrage(true); return; }
+    setOffen(offen + 1);
+    setTipp(offen + 1);
+    onTouched?.();
+  };
+
+  // Bereich unten: immer dieselbe Leiste
+  useLayoutEffect(() => {
+    host.setDock({
+      status: (
+        <div className="knobel-werkzeug">
+          <button type="button" className="button ghost knobel-knopf" onClick={nimmZurueck} disabled={!spielt || zurueck.length === 0} aria-label="Einen Zug zurück" data-keep-enter><Undo2 size={22} aria-hidden="true" /><span>Zurück</span></button>
+          <button type="button" className="button ghost knobel-knopf" onClick={() => ziehe(leererStand(brett))} disabled={!spielt || istLeer(brett, stand)} aria-label="Brett leeren" data-keep-enter><RotateCcw size={20} aria-hidden="true" /><span>Leeren</span></button>
+        </div>
+      ),
+      ...(spielt ? { primary: { label: "Prüfen", onClick: pruefe } } : {}),
+      ariaLabel: "Rätsel",
+    });
+  });
+  useLayoutEffect(() => () => host.setDock(null), [host]);
+
+  // Eingabetaste prüft, solange kein Knopf im Brett gemeint ist
+  const taste = useRef<(e: KeyboardEvent) => void>(() => {});
+  taste.current = (e) => {
+    if (host.overlay() || frage || document.querySelector("[role=dialog]")) return;
+    if (e.key === "Escape") { host.requestQuit(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); nimmZurueck(); return; }
+    if (e.key === "Enter" && spielt && !(e.target as HTMLElement | null)?.closest?.("button, a, [role=checkbox], [role=application]")) { e.preventDefault(); pruefe(); }
+  };
+  useEffect(() => {
+    const hoere = (e: KeyboardEvent) => taste.current(e);
+    window.addEventListener("keydown", hoere);
+    return () => window.removeEventListener("keydown", hoere);
+  }, []);
+
+  // Pause, „Aufhören?“, „Aufgabe melden“
+  const jetzt = useRef({ stand, versuche, offen, fertig, meldung });
+  jetzt.current = { stand, versuche, offen, fertig, meldung };
+  useEffect(() => {
+    const zustand: SpielZustand = { knobel: 1, stand, versuche, tipps: offen, checks: fertig ? [] : checks.current, fertig };
+    onViewState?.(zustand, { step: 0, tries: Math.min(versuche, 200) }, versuche > 0 || offen > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [versuche, offen, fertig]);
+  const begonnen = spielt && !istLeer(brett, stand);
+  useEffect(() => { host.setBegun(begonnen); }, [host, begonnen]);
+  useEffect(() => { if (fertig) onDraft?.(null); }, [fertig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    host.setReportContext(() => {
+      const s = jetzt.current;
+      return {
+        stepIdx: 0, inputs: [eingabe(s.stand)], mode: s.fertig === "geloest" ? "done" : s.fertig === "angesehen" ? "solution" : "edit", failed: s.fertig === "angesehen",
+        remark: false, hintShown: s.offen > 0, whyShown: false, wayShown: s.fertig === "angesehen",
+        steps: [{ checks: checks.current, hintOpened: s.offen > 0, solutionShown: s.fertig === "angesehen", ...(s.offen ? { hintLevel: Math.min(3, s.offen) } : {}) }],
+      };
+    });
+    return () => host.setReportContext(null);
+  }, [host]);
+  const sichern = useRef(() => {});
+  sichern.current = () => { if (begonnen) onDraft?.([eingabe(stand)]); };
+  useEffect(() => beiSichern(() => sichern.current()), []);
+
+  const loesungDa = fertig === "angesehen";
+  const gezeigt = loesungDa && !zeigtEigenen ? raetsel.loesung : stand;
+  const davor = step.content.filter((node) => node.t !== "knobel");
+  const alleTipps = offen >= tipps.length;
+
+  return (
+    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "")} data-art={brett.art}>
+      <section className="knobel-frage" aria-label="Rätsel">
+        <p className="knobel-text"><RichText text={step.instruction} formulas /></p>
+        {davor.length > 0 && <div className="knobel-davor"><ContentView content={davor} /></div>}
+      </section>
+
+      <div className="knobel-brettfeld">
+        <KnobelBrett brett={brett} stand={gezeigt} onStand={spielt ? ziehe : undefined} imSpiel />
+        <span className="visually-hidden" aria-live="polite">{spielt ? messText(raetsel, stand) : ""}</span>
+      </div>
+
+      <section className="knobel-seite" aria-label="Dein Versuch">
+        <Messwerte raetsel={raetsel} stand={gezeigt} />
+        <div className="knobel-meldung" role="status" aria-live="polite">
+          {fertig === "geloest"
+            ? <p key="gut" className="knobel-satz gut"><Check size={22} strokeWidth={3} aria-hidden="true" /><span>Das passt.{versuche > 1 ? ` Gelöst nach ${versuche} Versuchen.` : ""}</span></p>
+            : loesungDa
+              ? <p key="loesung" className="knobel-satz info"><Eye size={22} aria-hidden="true" /><span>{zeigtEigenen ? "Das ist dein letzter Versuch." : "Das ist eine Lösung."}</span></p>
+              : meldung && <p key={meldung.n} className={`knobel-satz ${meldung.ton}`}><span>{meldung.text}</span></p>}
+        </div>
+        <div className="knobel-tipps">
+          {spielt ? (
+            <>
+              <div className="knobel-tippleiste">
+                <span className="knobel-tippwahl" role="group" aria-label="Tipps">
+                  {tipps.map((_, i) => (i < offen
+                    ? <button key={i} type="button" className={"knobel-tippnr" + (tipp === i + 1 ? " an" : "")} aria-pressed={tipp === i + 1} aria-label={`Tipp ${i + 1}`} onClick={() => setTipp(i + 1)} data-keep-enter>{i + 1}</button>
+                    : null))}
+                </span>
+                <button type="button" className="button ghost knobel-knopf knobel-tippholen" onClick={holeTipp} data-keep-enter>
+                  {alleTipps ? <><Eye size={20} aria-hidden="true" /><span>Lösung ansehen</span></> : <><Lightbulb size={20} aria-hidden="true" /><span>{offen === 0 ? "Tipp" : "Noch ein Tipp"}</span></>}
+                </button>
+              </div>
+              <div className="knobel-tipptext" aria-live="polite">{tipp > 0 && <p key={tipp}><RichText text={tipps[tipp - 1]} formulas /></p>}</div>
+            </>
+          ) : fertig === "geloest" ? (
+            raetsel.ueberraschung && <p className="knobel-ueberraschung"><RichText text={raetsel.ueberraschung} formulas /></p>
+          ) : (
+            <div className="knobel-weg" tabIndex={0} role="group" aria-label="So kommst du darauf">
+              <button type="button" className="button ghost knobel-knopf" onClick={() => setZeigtEigenen(!zeigtEigenen)} data-keep-enter>{zeigtEigenen ? "Lösung zeigen" : "Meinen Versuch zeigen"}</button>
+              <WorkedWay step={step} />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {frage && (
+        <ConfirmDialog
+          title="Lösung ansehen?" text="Dann ist dieses Rätsel zu Ende." confirmLabel="Lösung ansehen" cancelLabel="Weiter knobeln" safeDefault
+          onCancel={() => setFrage(false)} onConfirm={() => { setFrage(false); setMeldung(null); beende(false); }}
+        />
+      )}
+    </div>
+  );
+}

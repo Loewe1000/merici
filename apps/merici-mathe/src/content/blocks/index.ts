@@ -1,4 +1,5 @@
 // Alle Block-Generatoren. Neue Themen-Dateien hier eintragen.
+import { meldeRaetsel } from "@schule/kern/src/shared/raetsel";
 import type { BlockDef } from "../types";
 import { builtinTemplates } from "@schule/luecken/src/content/workshop/builtin";
 import { templateBlockDef, type WorkshopTemplate } from "@schule/luecken/src/content/workshop/template";
@@ -326,6 +327,7 @@ const byId = new Map<string, BlockDef>();
 for (const def of blockDefs) {
   if (byId.has(def.id)) throw new Error("Block doppelt definiert: " + def.id);
   byId.set(def.id, def);
+  if (def.raetsel) meldeRaetsel(def.id);
 }
 
 // Umgestellte eingebaute Übungen (JSON-Vorlagen in src/content/workshop/builtin): ersetzen den TypeScript-Generator gleicher ID.
@@ -365,4 +367,5 @@ export function registerBuiltinDef(def: BlockDef) {
   if (byId.has(def.id)) throw new Error(`Übungs-ID doppelt: ${def.id}`);
   blockDefs.push(def);
   byId.set(def.id, def);
+  if (def.raetsel) meldeRaetsel(def.id);
 }

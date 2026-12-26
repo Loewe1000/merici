@@ -30,6 +30,7 @@ import { shortDue } from "@schule/kern/src/shared/schedule";
 import { kidStandLine, type LsStatus } from "../shared/lernstand";
 import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
 import { ToolBadge, ToolChip } from "@schule/luecken/src/ui/ToolBadge";
+import { istRaetsel } from "@schule/kern/src/shared/raetsel";
 import { FREI_GESPERRT_TEXT, FREI_KAPITEL_GESPERRT_TEXT, KNOBELN_GESPERRT_TEXT, useFrei } from "@schule/kern/src/ui/freiRegel";
 import { freiUebenApi } from "@schule/kern/src/ui/FreiUebenEinstellung";
 import { chapterForTool, ToolFilter, useToolFilter } from "@schule/luecken/src/ui/toolFilter";
@@ -797,7 +798,8 @@ function AssignmentCard({ assignment, progress, main, paused, partial = false }:
   const [count, setCount] = useState<number>(DEFAULT_START_COUNT);
   const solved = assignment.solved ?? 0;
   const place = assignment.kind === "worksheet" ? "Aufgabenserie" : assignment.mix?.length ? "Hausaufgabe · gemischt" : assignment.blockId ? blockPlace(assignment.blockId) : "";
-  const countLabel = assignment.countBy === "child" ? null : aufgaben(assignment.count);
+  const raetsel = istRaetsel(single);
+  const countLabel = raetsel ? "Ein Rätsel" : assignment.countBy === "child" ? null : aufgaben(assignment.count);
   // Was fehlt noch bis „erledigt“ – kindgerecht (der Stand aus freiem Üben zählt hier nicht)
   const rest = assignment.count - solved;
   const todo = assignment.countBy === "min" && solved > 0 ? `noch ${rest} ${rest === 1 ? "Aufgabe" : "Aufgaben"} bis erledigt` : "eine Runde, dann erledigt";
@@ -810,7 +812,7 @@ function AssignmentCard({ assignment, progress, main, paused, partial = false }:
       </div>
       <h3>{assignmentTitle(assignment)}<KidEaTag blockId={single} />{single && <HomeTool blockId={single} />}</h3>
       <p className="kid-meta-row">
-        <span className="kid-todo">{[countLabel, own?.sure ? "Eine Runde zum Auffrischen reicht" : todo].filter(Boolean).join(" · ")}</span>
+        <span className="kid-todo">{[countLabel, raetsel ? null : own?.sure ? "Eine Runde zum Auffrischen reicht" : todo].filter(Boolean).join(" · ")}</span>
         {single && !(own?.sure && levels.length <= 1) && <span className="kid-stand-line">{standSentence(own, levels)}</span>}
       </p>
       {assignment.note && <TeacherNote note={assignment.note} teacherName={assignment.teacherName} />}
@@ -834,7 +836,7 @@ function AssignmentCard({ assignment, progress, main, paused, partial = false }:
               {assignment.countBy === "child" && <CountSeg counts={CHILD_COUNTS} value={count} onChange={setCount} />}
             </span>
             <span className="kid-card-go">
-              {single && assignment.examples !== false && <ExampleOpener blockId={single} level={level} variant="button" />}
+              {single && !raetsel && assignment.examples !== false && <ExampleOpener blockId={single} level={level} variant="button" />}
               <a className={"button lg " + (main ? "primary" : "secondary")} href={go}>Üben <ChevronRight size={20} aria-hidden="true" /></a>
             </span>
           </div>
@@ -1176,6 +1178,7 @@ function BlockPageView({ blockId, role, progress, back }: { blockId: string; rol
   }
   if (role === "student" && location.eaOnly && niveau === "gA") return <main className="page narrow kid-page"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><p className="calm-note">Diese Übung gehört nicht zu deinem Kurs.</p></main>;
   const ready = role === "teacher" ? isViewable(blockId) : isReady(blockId);
+  const raetsel = istRaetsel(blockId);
   const levels = blockLevels(blockId);
   // Vorschlag: die niedrigste noch nicht sichere Stufe (Lernstand-Regel); ganz neu: die leichteste
   const level = picked ?? (role === "student" ? recommendedLevel(blockId, own) : preselectLevel(blockId, own));
@@ -1200,10 +1203,10 @@ function BlockPageView({ blockId, role, progress, back }: { blockId: string; rol
           )}
           <LevelChoice blockId={blockId} value={level} onChange={setLevel} mastered={sureTop(own) as Level | 0} label={paused ? "Neue Runde: wie schwer?" : "Wie schwer?"} />
           {role === "student" && <GoalBarFor blockId={blockId} progress={own} />}
-          {role === "student" && <div className="example-row"><ExampleOpener blockId={blockId} level={level} /></div>}
+          {role === "student" && !raetsel && <div className="example-row"><ExampleOpener blockId={blockId} level={level} /></div>}
           {role === "student" ? (
             <div className={"start-row" + (paused ? "" : " sticky-start")}>
-              <span className="start-count"><span className="start-count-label">Wie viele Aufgaben?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={(n) => { setCount(n); setUntil(false); }} open={untilSureOfferedFor(blockId, own) ? { label: UNTIL_SURE_LABEL, on: until, onPick: () => setUntil(true) } : undefined} /></span>
+              {raetsel ? <span className="start-count muted">Ein Rätsel. Du darfst so oft probieren, wie du willst.</span> : <span className="start-count"><span className="start-count-label">Wie viele Aufgaben?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={(n) => { setCount(n); setUntil(false); }} open={untilSureOfferedFor(blockId, own) ? { label: UNTIL_SURE_LABEL, on: until, onPick: () => setUntil(true) } : undefined} /></span>}
               {(() => {
                 const go = until && untilSureOfferedFor(blockId, own) ? href.practiceUntilSure(blockId, level) : href.practice(blockId, level, count);
                 return paused
@@ -1214,7 +1217,7 @@ function BlockPageView({ blockId, role, progress, back }: { blockId: string; rol
           ) : (
             <div className="topic-start">
               <a className="button primary big practice-button" href={href.practice(blockId, level)}>Üben</a>
-              <p className="muted small-print">{DEFAULT_COUNT} Aufgaben auf Stufe {LEVEL_LABELS[level]}. Bei guten oder schlechten Ergebnissen fragt die App, ob schwerer oder leichter geübt werden soll.</p>
+              <p className="muted small-print">{raetsel ? <>Ein Rätsel auf Stufe {LEVEL_LABELS[level]}. Danach bietet die App noch eines an.</> : <>{DEFAULT_COUNT} Aufgaben auf Stufe {LEVEL_LABELS[level]}. Bei guten oder schlechten Ergebnissen fragt die App, ob schwerer oder leichter geübt werden soll.</>}</p>
             </div>
           )}
           {role === "teacher" && (

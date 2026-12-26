@@ -2,6 +2,7 @@
 // Plan: docs/plan-knobeln/KLASSE-5-6.md. Päckchen mit Muster, Zahlenmauer mit Haken, Rechenzeichen einsetzen, die Seerose.
 // Die App prüft alles selbst: feste Zahlen oder Bedingungen (accept, distinct). Vorne steht oft eine Vermutung ohne Wertung.
 
+import { zahlenmauer } from "./knobel-k5-raetsel/zahlenmauer";
 import type { BlockDef, Content, Inline, Level, Pt, Rng } from "../types";
 import { ALL, block, choiceK, type Draft, fmt, mk, ng, pick, randInt, retry, sample, selK, stp, table, text, vermutung, wl } from "./util-knobel5";
 
@@ -319,130 +320,6 @@ function paeckchen(level: Level, rng: Rng): Draft {
     [wl("Muster rückwärts", pack.patternText), wl("Aufgabe finden", "So passt es.", ...pack.back.calc)]);
   const steps = pack.limit ? [step1, step3, step4, ...pack.limit] : [step1, step2, step3, step4];
   return { intro: [text("Dieses Päckchen hat ein Muster. Die ersten Zeilen sind schon ausgerechnet.")], steps };
-}
-
-// ===========================================================================
-// knobel-rech-zahlenmauer: Zahlenmauer mit Haken
-
-type Wall = number[][];
-/** Mauer: row 0 = Spitze (1 Stein), unterste Reihe n Steine */
-function buildWall(bottom: number[]): Wall {
-  const rows: Wall = [bottom];
-  while (rows[0].length > 1) rows.unshift(rows[0].slice(1).map((x, i) => rows[0][i] + x));
-  return rows;
-}
-
-const wallTable = (rows: Inline[][]): Content => {
-  const n = rows.length, cols = 2 * n - 1;
-  return {
-    t: "table", wall: true,
-    rows: rows.map((bricks, r) => {
-      const line: Inline[][] = Array.from({ length: cols }, () => [""]);
-      bricks.forEach((brick, k) => { line[n - 1 - r + 2 * k] = [brick]; });
-      return line;
-    }),
-  };
-};
-
-/** Wie oft zählt jeder untere Stein in der Spitze? */
-const weights = (n: number) => (n === 3 ? [1, 2, 1] : [1, 3, 3, 1]);
-const topOf = (bottom: number[]) => buildWall(bottom)[0][0];
-const oneOf = (list: number[]) => list.map((v) => `x = ${v}`).join(" or ");
-/** leere Mauer mit Fragezeichen oben, unten die Lücken */
-const blankRows = (n: number, bottom: Inline[], top: Inline = "?"): Inline[][] =>
-  Array.from({ length: n }, (_, r) => (r === n - 1 ? bottom : r === 0 ? [top] : Array.from({ length: r + 1 }, () => "?" as Inline)));
-
-function mauerOrdnen(level: Level, rng: Rng): Draft {
-  const n = level === 1 ? 3 : 4;
-  const nums = sample(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9], n);
-  const sorted = [...nums].sort((a, b) => a - b);
-  const w = weights(n);
-  const inner = n === 3 ? [sorted[n - 1]] : sorted.slice(-2);
-  const outer = sorted.filter((x) => !inner.includes(x));
-  const maxBottom = n === 3 ? [outer[0], inner[0], outer[1]] : [outer[0], inner[0], inner[1], outer[1]];
-  const maxTop = topOf(maxBottom);
-  const minInner = n === 3 ? [sorted[0]] : sorted.slice(0, 2);
-  const minOuter = sorted.filter((x) => !minInner.includes(x));
-  const minTop = topOf(n === 3 ? [minOuter[0], minInner[0], minOuter[1]] : [minOuter[0], minInner[0], minInner[1], minOuter[1]]);
-  const rule = "Steine in der Mitte landen öfter in der Spitze als Steine am Rand.";
-  const sum = nums.reduce((a, b) => a + b, 0);
-  const gaps = maxBottom.map((v, i) => {
-    const isInner = i > 0 && i < n - 1;
-    const list = isInner ? inner : outer;
-    return ng(v, {
-      width: 3, accept: oneOf(list), distinct: "m",
-      acceptMessage: nums.includes(v) ? "So wird die Spitze nicht am größten. Welcher Platz zählt öfter?" : "Nimm nur die angegebenen Zahlen.",
-    });
-  });
-  const topGap = (value: number, message: string) => ng(value, { width: 4, mistakes: [
-    mk(sum, { message: "Die Spitze ist nicht einfach die Summe unten.", why: "Manche Steine werden in der Mauer mehrmals gezählt.", next: "Rechne die Mauer Reihe für Reihe aus.", short: "Rechne Reihe für Reihe.", tag: "nur addiert", row: 0, rule }),
-    mk(value === maxTop ? minTop : maxTop, { message, why: "Du hast den falschen Stein in die Mitte gestellt.", next: "Welche Zahl gehört in die Mitte?", short: message, tag: "falsche Mitte", row: 0, rule }),
-  ] });
-  const list = [...nums].join(", ");
-  const calc = (bottom: number[]) => {
-    const rows = buildWall(bottom);
-    return rows.slice(0, -1).reverse().flatMap((row, k) => row.map((v, c) => `${fmt(rows[rows.length - 1 - k][c])} + ${fmt(rows[rows.length - 1 - k][c + 1])} = ${fmt(v)}`));
-  };
-  return {
-    intro: [text(`Jeder Stein ist die Summe der zwei Steine darunter. Unten sollen die Zahlen ${list} stehen.`)],
-    steps: [
-      vermutung("Ändert sich die Spitze, wenn du unten tauschst?", ["Nein, sie bleibt gleich.", "Ja, sie ändert sich."], 1),
-      stp(`Stelle ${list} unten so auf, dass die Spitze möglichst groß wird.`,
-        [wallTable(blankRows(n, gaps)), text("Die Spitze ist dann ", topGap(maxTop, "Das ist die kleinste Spitze."), ".")],
-        "Probiere zwei Anordnungen aus. Welche Spitze ist größer?",
-        "Verfolge eine Zahl nach oben. Wie oft wird sie mitgezählt?",
-        `Zum Beispiel ${maxBottom.join(", ")}. Die Spitze ist ${fmt(maxTop)}.`,
-        [wl("Mitte wählen", "Die mittleren Steine gehen mehrmals in die Spitze ein. Dorthin gehören große Zahlen."), wl("Ausrechnen", `Stehen unten ${maxBottom.join(", ")}, addierst du Reihe für Reihe.`, ...calc(maxBottom))]),
-      stp("Und wie klein kann die Spitze werden?", [text("Die kleinste Spitze ist ", topGap(minTop, "Das ist die größte Spitze."), ".")],
-        "Welche Zahlen sollen jetzt in die Mitte?", "Denke an das Gegenteil von eben.", `Die kleinste Spitze ist ${fmt(minTop)}.`,
-        [wl("Mitte wählen", "Jetzt kommen die kleinen Zahlen in die Mitte."), wl("Ausrechnen", "Addiere Reihe für Reihe.", `Die Spitze ist ${fmt(minTop)}.`)]),
-      stp("Warum? Verfolge den zweiten Stein von links.", [text("Er steckt ", ng(w[1], { width: 3, mistakes: [
-        mk(n === 3 ? 1 : 2, { message: "Zähle alle Wege nach oben.", why: "Von diesem Stein führen mehrere Wege bis zur Spitze.", next: "Zeichne die Wege vom Stein nach oben.", short: "Er zählt über mehrere Wege.", tag: "Wege vergessen", row: 0, rule }),
-      ] }), "-mal in der Spitze."), text("Ein Stein am Rand steckt ", ng(1, { width: 3 }), "-mal darin.")],
-        "Schreibe statt der Zahlen Buchstaben a, b, c unten hin.", "Zähle, wie oft b in der Spitze vorkommt.",
-        `Der zweite Stein zählt ${fmt(w[1])}-mal, ein Randstein einmal.`,
-        [wl("Buchstaben", "Schreibe unten Buchstaben und addiere nach oben."), wl("Zählen", "Die mittleren Buchstaben kommen öfter vor.", n === 3 ? "a + 2 · b + c" : "a + 3 · b + 3 · c + d")]),
-    ],
-  };
-}
-
-function mauerHaken(rng: Rng): Draft {
-  const inside = rng() < 0.5;
-  const x = randInt(rng, 3, 12);
-  const [a, b] = retry(() => { const p = [randInt(rng, 2, 9), randInt(rng, 2, 9)]; return p[0] !== p[1] && p[0] !== x && p[1] !== x ? p : null; });
-  const bottom = inside ? [a, x, x, b] : [x, a, b, x];
-  const top = topOf(bottom);
-  const count = inside ? 6 : 2;
-  const rule = "Ein Stein in der Mitte zählt dreimal, ein Stein am Rand einmal.";
-  const gap = () => ng(x, { width: 3, mistakes: [
-    mk(Math.round((top - (inside ? a + b : 3 * (a + b))) / 2), { message: "Zähle, wie oft ein ?-Stein vorkommt.", why: "Die Spitze enthält die unteren Steine verschieden oft.", next: "Probiere deine Zahl aus und rechne die Mauer hoch.", short: "Die Steine zählen verschieden oft.", tag: "falsch gezählt", row: 0, rule }),
-    mk(top - a - b, { message: "Die Spitze ist keine einfache Summe.", why: "Manche Steine zählen mehrmals.", next: "Rechne die Mauer mit deiner Zahl nach.", short: "Rechne die Mauer nach.", tag: "nur abgezogen", row: 0, rule }),
-  ] });
-  const cells: Inline[] = bottom.map((v, i) => ((inside ? i === 1 || i === 2 : i === 0 || i === 3) ? gap() : fmt(v)));
-  const delta = 12;
-  const change = delta / count;
-  return {
-    intro: [text("Jeder Stein ist die Summe der zwei Steine darunter. In den beiden leeren Steinen unten steht dieselbe Zahl.")],
-    steps: [
-      stp(`Die Spitze ist ${fmt(top)}. Welche Zahl gehört in beide Steine?`, [wallTable(blankRows(4, cells, fmt(top)))],
-        "Rate eine Zahl und rechne die Mauer hoch. Zu groß oder zu klein?",
-        "Schreibe x in die Steine. Wie oft landet x oben?",
-        `In beide Steine gehört ${fmt(x)}.`,
-        [wl("Zählen", `Die ${inside ? "mittleren Steine zählen je dreimal" : "Randsteine zählen je einmal"}.`), wl("Rest verteilen", `Ziehe die bekannten Anteile ab und verteile den Rest auf ${fmt(count)} gleiche Teile.`, `${fmt(top)} − ${fmt(top - count * x)} = ${fmt(count * x)}`, `${fmt(count * x)} : ${fmt(count)} = ${fmt(x)}`)]),
-      stp(`Jetzt ist die Spitze um ${delta} größer. Die bekannten Steine bleiben. Um wie viel wächst jede gesuchte Zahl?`,
-        [text("Jede gesuchte Zahl wächst um ", ng(change, { width: 3, mistakes: [
-          mk(delta / 2 === change ? delta : delta / 2, { message: "Zähle, wie oft die Zahl oben ankommt.", why: "Eine größere Zahl unten wirkt an mehreren Stellen nach oben.", next: "Erhöhe beide Steine um 1. Wie viel wächst die Spitze?", short: "Erhöhe um 1 und beobachte die Spitze.", tag: "falsch verteilt", row: 0, rule }),
-        ] }), ".")],
-        "Mach beide Zahlen um 1 größer. Wie viel wächst die Spitze?",
-        "Teile den Zuwachs der Spitze durch diesen Wert.",
-        `Jede Zahl wächst um ${fmt(change)}.`,
-        [wl("Plus 1", `Werden beide um 1 größer, wächst die Spitze um ${fmt(count)}.`), wl("Aufteilen", "Teile den ganzen Zuwachs.", `${fmt(delta)} : ${fmt(count)} = ${fmt(change)}`)]),
-    ],
-  };
-}
-
-function zahlenmauer(level: Level, rng: Rng): Draft {
-  return level === 3 ? mauerHaken(rng) : mauerOrdnen(level, rng);
 }
 
 // ===========================================================================
@@ -774,7 +651,7 @@ function seerose(level: Level, rng: Rng): Draft {
 
 export const knobelK5Kap2Blocks: BlockDef[] = [
   block("knobel-rech-paeckchen", ALL, paeckchen),
-  block("knobel-rech-zahlenmauer", ALL, zahlenmauer),
+  zahlenmauer,
   block("knobel-rech-operatoren", ALL, operatoren),
   block("knobel-rech-seerose", ALL, seerose),
 ];

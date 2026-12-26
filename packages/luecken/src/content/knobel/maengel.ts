@@ -1,0 +1,68 @@
+// Prüfung eines gebauten Rätsels (Selbsttest, Tests): Ist es lösbar, ist nichts geschenkt, verraten die Tipps nicht alles?
+import type { Task } from "../types";
+import { tippsVon, tippVerraet } from "./aufgabe";
+import { gleicherStand, leererStand, standPasst } from "./brett";
+import { raetselVon } from "./fach";
+import { messwerte, pruefeVersuch } from "./regeln";
+import type { KnobelRaetsel, Stand } from "./typen";
+
+const STRICH = /—| – /;
+
+/** Mängel in Worten; leer = in Ordnung. Für Aufgaben ohne Knobelbrett immer leer. */
+export function knobelMaengel(task: Pick<Task, "steps">): string[] {
+  const knoten = task.steps.flatMap((step) => step.content.filter((node) => node.t === "knobel"));
+  if (!knoten.length) return [];
+  const raetsel = raetselVon(task);
+  if (!raetsel || knoten.length !== 1) return ["Ein Rätsel hat genau einen Schritt mit genau einem Knobelbrett."];
+  const step = task.steps[0], maengel: string[] = [];
+  const { brett, loesung } = raetsel;
+  if (!standPasst(brett, loesung)) return ["Die Musterlösung passt nicht zum Brett."];
+  try {
+    const befund = pruefeVersuch(raetsel, loesung);
+    if (befund.status !== "ok") maengel.push(`Die Musterlösung gilt nicht als richtig: ${befund.meldung ?? befund.status}`);
+    if (pruefeVersuch(raetsel, leererStand(brett)).status === "ok") maengel.push("Das leere Brett gilt schon als richtig.");
+    if (messwerte(raetsel, loesung).some((zeile) => zeile.offen)) maengel.push("Ein Messwert der Musterlösung fehlt (Messung angemeldet? Daten richtig?).");
+  } catch (fehler) { maengel.push(fehler instanceof Error ? fehler.message : String(fehler)); }
+  // nach dem Speichern als JSON muss alles gleich sein (keine Funktionen, kein undefined in Listen)
+  if (JSON.stringify(JSON.parse(JSON.stringify(raetsel))) !== JSON.stringify(raetsel) || !gleicherStand(loesung, JSON.parse(JSON.stringify(loesung)) as Stand)) maengel.push("Das Rätsel übersteht das Speichern nicht (nur reine Daten erlaubt).");
+  const tipps = tippsVon(step);
+  if (tipps.length !== 3) maengel.push(`Es braucht drei Tipps, hier sind ${tipps.length}.`);
+  if (new Set(tipps).size !== tipps.length) maengel.push("Zwei Tipps sind gleich.");
+  tipps.forEach((tipp, i) => { if (tippVerraet(brett, loesung, tipp)) maengel.push(`Tipp ${i + 1} verrät die ganze Lösung.`); });
+  if ((step.worked?.length ?? 0) < 2) maengel.push("Der Weg zur Lösung braucht mindestens zwei Zeilen.");
+  for (const text of [step.instruction, ...tipps, raetsel.ueberraschung ?? "", ...(step.worked ?? []).flatMap((zeile) => [zeile.title, zeile.text])]) if (typeof text === "string" && STRICH.test(text)) maengel.push(`Gedankenstrich in „${text}“.`);
+  return maengel;
+}
+
+/** Stände, die ein Zug von der Musterlösung entfernt sind (für Beispielprotokolle und Tests) */
+export function nachbarn(raetsel: KnobelRaetsel): Stand[] {
+  const s = raetsel.loesung, brett = raetsel.brett;
+  switch (s.art) {
+    case "karten": return s.plaetze.slice(1).map((_, i) => ({ ...s, plaetze: s.plaetze.map((k, j) => (j === i ? s.plaetze[i + 1] : j === i + 1 ? s.plaetze[i] : k)) }));
+    case "faerben": return s.farben.flatMap((f, i) => (f === 0 || (brett.art === "faerben" && brett.fest?.some(([x, y]) => y * brett.spalten + x === i)) ? [] : [{ ...s, farben: s.farben.map((q, j) => (j === i ? 0 : q)) }]));
+    case "punkte": return s.punkte.length > 1 ? s.punkte.map((_, i) => ({ ...s, punkte: s.punkte.filter((_, j) => j !== i) })) : s.punkte.map(([x, y]): Stand => ({ ...s, punkte: [[x > 0 ? x - 1 : x + 1, y]] }));
+    case "bauen": return s.hoehen.flatMap((h, i) => (h === 0 || (brett.art === "bauen" && brett.fest?.some(([x, y]) => y * brett.spalten + x === i)) ? [] : [{ ...s, hoehen: s.hoehen.map((q, j) => (j === i ? h - 1 : q)) }]));
+    case "zahlen": return s.texte.flatMap((t, i) => (/^\d+$/.test(t) ? [{ ...s, texte: s.texte.map((q, j) => (j === i ? String(Number(t) + 1) : q)) }] : []));
+  }
+}
+/** nahe an der Musterlösung und wirklich falsch; keiner gefunden = null */
+export const fastRichtig = (raetsel: KnobelRaetsel, zufall: () => number): Stand | null => {
+  const falsch = nachbarn(raetsel).filter((stand) => pruefeVersuch(raetsel, stand).status === "falsch");
+  return falsch.length ? falsch[Math.floor(zufall() * falsch.length)] : null;
+};
+
+const kurz = (n: unknown, bis = 1000): boolean => typeof n === "number" && Number.isInteger(n) && Math.abs(n) <= bis;
+/** Sieht ein Wert von außen aus wie der Stand eines Bretts? (Meldungen: ohne die Aufgabe daneben) */
+export function istStand(wert: unknown): wert is Stand {
+  const s = wert as Record<string, unknown> | null;
+  if (!s || typeof s !== "object" || Array.isArray(s)) return false;
+  const reihe = (liste: unknown, gut: (x: unknown) => boolean) => Array.isArray(liste) && liste.length <= 900 && liste.every(gut);
+  switch (s.art) {
+    case "karten": return reihe(s.plaetze, (k) => k === null || kurz(k));
+    case "faerben": return reihe(s.farben, (f) => kurz(f, 2));
+    case "punkte": return reihe(s.punkte, (p) => Array.isArray(p) && p.length === 2 && p.every((x) => kurz(x)));
+    case "bauen": return reihe(s.hoehen, (h) => kurz(h, 20));
+    case "zahlen": return reihe(s.texte, (t) => typeof t === "string" && t.length <= 12);
+    default: return false;
+  }
+}

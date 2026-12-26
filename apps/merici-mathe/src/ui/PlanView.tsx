@@ -62,6 +62,7 @@ function LevelChip({ value, levels, locked, onChange }: { value: Level; levels: 
  * Haken sagt nur, dass die Runde gemacht ist – ob die Übung sicher sitzt, zeigen die Punkte (Lernstand-Regel).
  */
 function doneText(rules: EntryRules, state: EntryState): string {
+  if (rules.raetsel) return "Rätsel gemacht";
   if (!state.solved) return "Runde gemacht";
   if (rules.countBy === "min") return `${state.solved} Aufgaben gemacht`;
   return rules.countBy === "child" ? "Runde gemacht" : `${aufgaben(Math.min(state.solved, rules.count))} gemacht`;
@@ -105,7 +106,7 @@ function EntryActions({ rules, state, go, fixedCount, next, level, paused }: { r
       ? <span className="pe-act"><span className="pe-count">{solved} von {rules.count} Aufgaben gemacht</span><Los n={Math.max(3, rules.count - solved)} /></span>
       : <span className="pe-act"><span className="pe-count">{aufgaben(rules.count)}</span><Los n={rules.count} /></span>;
   }
-  return <span className="pe-act"><span className="pe-count">{aufgaben(rules.count)}</span><Los n={rules.count} /></span>;
+  return <span className="pe-act"><span className="pe-count">{rules.raetsel ? "Ein Rätsel" : aufgaben(rules.count)}</span><Los n={rules.count} label={rules.raetsel ? "Knobeln" : undefined} /></span>;
 }
 
 /** gleicher Text bis auf Groß-/Kleinschreibung und Leerzeichen */

@@ -1,6 +1,7 @@
 // Fachbezogenes für den Lücken-Player: jede App meldet es einmal an (apps/<app>/src/ui/luecken.app.tsx, vom Player geladen).
 // Alles Optionale fehlt = der Player verhält sich wie ohne diese Fachsache.
 import type { ComponentType } from "react";
+import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
 import type { AnyGap } from "./content/check";
 import type { CalcMethodPrefs, CalcOp } from "./content/methods";
 import type { EqChain, GapInput, Step, Task } from "./content/types";
@@ -73,7 +74,11 @@ export interface LueckenRegistration {
   fitSkip?: readonly string[];
   /** Auflösung vor dem Prüfen (Physik: Freitext „Nenne ein Gerät“); fehlt = es wird sofort geprüft */
   resolve?: LueckenResolve;
+  /** eigene Spielansicht statt der Schritt-Ansicht für besondere Aufgaben (Mathe: Knobelbrett); null = gewöhnliche Aufgabe */
+  spiel?(task: Task): SpielAnsicht | null;
 }
+
+export type SpielAnsicht = ComponentType<ExerciseViewProps & { host: NonNullable<ExerciseViewProps["host"]> }>;
 
 let registered: LueckenRegistration = {};
 
@@ -86,6 +91,7 @@ export const lueckenNodes = (): LueckenNodes => registered.nodes ?? {};
 export const lueckenBadges = (): ComponentType<{ task: Task }>[] => registered.headerBadges ?? [];
 export const lueckenFitSkip = (): readonly string[] => registered.fitSkip ?? [];
 export const lueckenResolve = (): LueckenResolve | undefined => registered.resolve;
+export const lueckenSpiel = (task: Task): SpielAnsicht | null => registered.spiel?.(task) ?? null;
 export const lueckenVariants = (): LueckenVariants | undefined => registered.variants;
 export function lueckenPads(): LueckenPads {
   if (!registered.pads) throw new Error("registerLuecken: keine Tastenfelder angemeldet (pads)");

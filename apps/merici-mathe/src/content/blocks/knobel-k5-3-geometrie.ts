@@ -3,6 +3,7 @@
 // Die App prüft alles selbst: feste Zahlen, Mehrfachauswahl mit Grafik-Kärtchen (Netze werden im Generator gefaltet geprüft),
 // Punkte setzen mit allen richtigen Lagen (accept, im Generator ausgerechnet). Vorne steht oft eine Vermutung ohne Wertung.
 
+import { vierterPunkt } from "./knobel-k5-raetsel/vierter-punkt";
 import type { BlockDef, Content, Level, Pt, Rng, WorkedLine } from "../types";
 import { ALL, block, choiceK, type Cell, type Draft, fmt, figureOne, mk, ng, pick, randInt, retry, sample, shuffle, stp, text, vermutung, wl } from "./util-knobel5";
 
@@ -271,113 +272,12 @@ function wuerfelnetze(level: Level, rng: Rng): Draft {
 }
 
 // ===========================================================================
-// knobel-geo-vierter-punkt: Der vierte Eckpunkt
-
-const eq = (p: Pt, q: Pt) => p[0] === q[0] && p[1] === q[1];
-const labelOf = (p: Pt) => `(${p[0]}|${p[1]})`;
-const walk = (from: Pt, to: Pt) => {
-  const dx = to[0] - from[0], dy = to[1] - from[1];
-  return [dx !== 0 ? `${Math.abs(dx)} nach ${dx > 0 ? "rechts" : "links"}` : "", dy !== 0 ? `${Math.abs(dy)} nach ${dy > 0 ? "oben" : "unten"}` : ""].filter(Boolean).join(" und ");
-};
-
-function vierterPunkt(level: Level, rng: Rng): Draft {
-  const rule = "Gegenüberliegende Seiten sind parallel und gleich lang. Man geht dort denselben Weg.";
-  const swapped = (p: Pt) => ({ at: [p[1], p[0]] as Pt, message: "x und y sind vertauscht.", why: "Die erste Zahl geht nach rechts, die zweite nach oben.", next: "Lies bei den Nachbarpunkten erst rechts, dann oben ab.", short: "x und y sind vertauscht.", tag: "vertauscht", row: 0, rule });
-  if (level === 1) {
-    // schiefes Quadrat auf beiden Seiten der Strecke AB
-    const { A, B, up, down } = retry(() => {
-      const u = pick(rng, [[2, 1], [3, 1], [2, -1], [3, -1], [3, 2], [3, -2], [2, 2], [2, -2]]);
-      const v: Pt = [-u[1], u[0]];
-      const A: Pt = [randInt(rng, 0, 9), randInt(rng, 0, 8)];
-      const B: Pt = [A[0] + u[0], A[1] + u[1]];
-      const up: Pt[] = [[B[0] + v[0], B[1] + v[1]], [A[0] + v[0], A[1] + v[1]]];
-      const down: Pt[] = [[B[0] - v[0], B[1] - v[1]], [A[0] - v[0], A[1] - v[1]]];
-      return [A, B, ...up, ...down].every((p) => p[0] >= 0 && p[0] <= 10 && p[1] >= 0 && p[1] <= 8) ? { A, B, up, down } : null;
-    });
-    const ends = [{ at: A, label: "A" }, { at: B, label: "B" }];
-    const sq = (at: Pt, message: string, why: string, next: string, tag: string) => ({ at, message, why, next, short: message, tag, row: 0, rule: "Im Quadrat sind alle Seiten gleich lang und alle Winkel rechte Winkel." });
-    const gapsFor = (sol: Pt[], other: Pt[], labels: string[], wrongSide: string) => sol.map((answer, i) => ({
-      gap: "gridpoint" as const, label: labels[i], answer,
-      mistakes: [
-        swapped(answer),
-        sq(other[i], wrongSide, "Auf der anderen Seite der Strecke AB liegt das andere Quadrat.", "Spiegle deine Richtung: Gehe auf die andere Seite von AB.", "falsche Seite"),
-        sq(sol[1 - i], `${labels[i]} gehört neben ${i === 0 ? "B" : "A"}.`, "Die Ecken eines Vierecks werden der Reihe nach benannt.", "Laufe einmal um das Quadrat: A, B, dann die beiden neuen Ecken.", "Ecken vertauscht"),
-      ].filter((m, j, all) => !eq(m.at, answer) && !eq(m.at, A) && !eq(m.at, B) && m.at[0] >= 0 && m.at[1] >= 0 && m.at[0] <= 10 && m.at[1] <= 8 && all.findIndex((o) => eq(o.at, m.at)) === j),
-    }));
-    const dx = B[0] - A[0], dy = B[1] - A[1];
-    const turned = `Von A nach B geht es ${walk(A, B)}. Für die Seite daneben dreht sich der Weg: ${Math.abs(dy)} und ${Math.abs(dx)} Kästchen tauschen ihre Rollen.`;
-    return {
-      intro: [text("A und B sind zwei Ecken eines Quadrats. Die Strecke AB liegt schief auf dem Gitter.")],
-      steps: [
-        stp("Setze C und D so, dass ein Quadrat ABCD entsteht. Es soll über der Strecke AB liegen.",
-          [{ t: "coord", xMax: 10, yMax: 8, points: ends, lines: [{ points: [A, B] }], place: gapsFor(up, down, ["C", "D"], "Dieser Punkt liegt unter AB.") }],
-          "Wie kommst du von A nach B? Die Seite BC ist genauso lang und steht senkrecht dazu.", "Vertausche die beiden Schritte des Weges. Eine Richtung dreht sich um.",
-          `C${labelOf(up[0])} und D${labelOf(up[1])}`,
-          [wl("Weg ablesen", turned), wl("Ecken setzen", `Von B aus kommst du zu C${labelOf(up[0])}, von A aus zu D${labelOf(up[1])}.`)]),
-        stp("Es gibt noch ein zweites Quadrat mit der Seite AB. Setze seine beiden Ecken E und F. E liegt neben B.",
-          [{ t: "coord", xMax: 10, yMax: 8, points: [...ends, { at: up[0], label: "C" }, { at: up[1], label: "D" }], polygons: [{ points: [A, B, up[0], up[1]], fill: false }], place: gapsFor(down, up, ["E", "F"], "Dort liegt schon das erste Quadrat.") }],
-          "Wo ist noch Platz für ein Quadrat an der Strecke AB?", "Gehe von B genau entgegengesetzt wie zu C.",
-          `E${labelOf(down[0])} und F${labelOf(down[1])}`,
-          [wl("Andere Seite", `Von B nach C ging es ${walk(B, up[0])}. Zu E geht es genau umgekehrt: ${walk(B, down[0])}.`), wl("Ecken", `E${labelOf(down[0])} und F${labelOf(down[1])}`)]),
-      ],
-    };
-  }
-  const found = retry(() => {
-    const P = (): Pt => [randInt(rng, 1, 9), randInt(rng, 1, 7)];
-    const A = P(), B = P(), C = P();
-    if ((B[0] - A[0]) * (C[1] - A[1]) === (B[1] - A[1]) * (C[0] - A[0])) return null;
-    const dist = (p: Pt, q: Pt) => Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]));
-    if (dist(A, B) < 2 || dist(A, C) < 2 || dist(B, C) < 2) return null;
-    const d1: Pt = [A[0] + C[0] - B[0], A[1] + C[1] - B[1]];
-    const d2: Pt = [A[0] + B[0] - C[0], A[1] + B[1] - C[1]];
-    const d3: Pt = [B[0] + C[0] - A[0], B[1] + C[1] - A[1]];
-    if (![d1, d2, d3].every((d) => d[0] >= 0 && d[0] <= 10 && d[1] >= 0 && d[1] <= 8)) return null;
-    // kein rechter Winkel: sonst wäre eine der Lösungen ein Rechteck
-    const dot = (p: Pt, q: Pt, r: Pt) => (q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1]);
-    if (dot(A, B, C) === 0 || dot(B, A, C) === 0 || dot(C, A, B) === 0) return null;
-    return { A, B, C, sols: [d1, d2, d3] };
-  });
-  const { A, B, C, sols } = found;
-  const worked: WorkedLine[] = [
-    wl("Drei Möglichkeiten", "D kann gegenüber von A, von B oder von C liegen."),
-    wl("Gegenüber von B", `Von B nach A geht es ${walk(B, A)}. Von C aus genauso: D${labelOf(sols[0])}.`),
-    wl("Gegenüber von C", `Von C nach A geht es ${walk(C, A)}. Von B aus genauso: D${labelOf(sols[1])}.`),
-    wl("Gegenüber von A", `Von A nach B geht es ${walk(A, B)}. Von C aus genauso: D${labelOf(sols[2])}.`),
-  ];
-  const points = [{ at: A, label: "A" }, { at: B, label: "B" }, { at: C, label: "C" }];
-  const parMsg = { message: "So entsteht kein Parallelogramm.", why: "Die gegenüberliegenden Seiten sind nicht parallel und gleich lang.", next: "Gehe von einer Ecke denselben Weg wie auf der Gegenseite.", short: "Gegenseiten parallel und gleich lang.", tag: "Seiten nicht parallel", row: 0, rule };
-  const mistakesFor = (p: Pt) => [swapped(p), { at: [A[0], C[1]] as Pt, ...parMsg }, { at: [C[0], A[1]] as Pt, ...parMsg }, { at: [B[0], A[1]] as Pt, ...parMsg }, { at: [A[0], B[1]] as Pt, ...parMsg }]
-    .filter((m, i, all) => m.at[0] >= 0 && m.at[1] >= 0 && m.at[0] <= 10 && m.at[1] <= 8 && !sols.some((q) => eq(q, m.at)) && ![A, B, C].some((q) => eq(q, m.at)) && all.findIndex((o) => eq(o.at, m.at)) === i);
-  const guess = vermutung("A, B und C sind Ecken eines Parallelogramms. Wie viele Stellen gibt es für die vierte Ecke?", ["genau eine", "zwei", "drei", "unendlich viele"], 2,
-    [{ t: "coord", xMax: 10, yMax: 8, points }]);
-  const gaps = ["D₁", "D₂", "D₃"].map((label, i) => ({
-    gap: "gridpoint" as const, label, answer: sols[i], accept: sols.filter((_, j) => j !== i),
-    distinctFrom: [0, 1, 2].filter((j) => j !== i),
-    mistakes: mistakesFor(sols[i]),
-  }));
-  const set = stp(level === 2 ? "D kann gegenüber von A, von B oder von C liegen. Setze alle drei Stellen." : "Finde alle Stellen für die vierte Ecke.",
-    [{ t: "coord", xMax: 10, yMax: 8, points, place: gaps }],
-    "Welche Ecke soll D gegenüberliegen? A, B oder C?",
-    "Wähle eine andere Ecke als Gegenüber. Übertrage den Weg.",
-    `Die Punkte sind ${sols.map(labelOf).join(", ")}.`, worked);
-  if (level === 2) return { intro: [text("Es kommt darauf an, welche Ecke der vierten gegenüberliegt.")], steps: [guess, set] };
-  const bigPic: Content = { t: "coord", xMax: 10, yMax: 8, points: [...points, ...sols.map((p, i) => ({ at: p, label: ["D₁", "D₂", "D₃"][i] }))], polygons: [{ points: sols, fill: false }, { points: [A, B, C] }] };
-  const big = stp("Verbinde deine drei Punkte zu einem großen Dreieck. Wie oft passt das Dreieck ABC hinein?",
-    [bigPic, text("Es passt ", ng(4, { width: 2, mistakes: [
-      mk(3, { message: "Zähle auch die Mitte.", why: "Zwischen den äußeren Dreiecken liegt noch eines.", next: "Schau dir das Dreieck ABC selbst an.", short: "Auch ABC selbst zählt.", tag: "Mitte vergessen", row: 0, rule }),
-    ] }), "-mal hinein.")],
-    "Zerlege das große Dreieck mit den Strecken AB, BC und CA.", "Wie sehen die kleinen Dreiecke aus, verglichen mit ABC?",
-    "Es passt 4-mal hinein.",
-    [wl("Zerlegen", "Die Seiten von ABC teilen das große Dreieck in kleine Dreiecke."), wl("Zählen", "Drei Dreiecke an den Ecken und ABC in der Mitte. Alle sind gleich groß.", "3 + 1 = 4")]);
-  return { intro: [text("Es kommt darauf an, welche Ecke der vierten gegenüberliegt.")], steps: [guess, set, big] };
-}
-
-// ===========================================================================
 // knobel-geo-viereck-steckbrief: Viereck-Detektiv
 
 type VType = "Quadrat" | "Rechteck" | "Raute" | "Parallelogramm" | "Trapez" | "Drachenviereck";
 const TYPES: VType[] = ["Quadrat", "Rechteck", "Raute", "Parallelogramm", "Trapez", "Drachenviereck"];
 /** je ein möglichst allgemeines Bild (Gitterpunkte, y nach unten) */
+const labelOf = (p: Pt) => `(${p[0]}|${p[1]})`;
 const SHAPE: Record<VType, Pt[]> = {
   Quadrat: [[2, 1], [6, 1], [6, 5], [2, 5]],
   Rechteck: [[1, 2], [7, 2], [7, 5], [1, 5]],
@@ -529,6 +429,6 @@ function steckbrief(level: Level, rng: Rng): Draft {
 export const knobelK5Kap3Blocks: BlockDef[] = [
   block("knobel-geo-rechtecke", ALL, rechtecke),
   block("knobel-geo-wuerfelnetze", ALL, wuerfelnetze),
-  block("knobel-geo-vierter-punkt", ALL, vierterPunkt),
+  vierterPunkt,
   block("knobel-geo-viereck-steckbrief", ALL, steckbrief),
 ];

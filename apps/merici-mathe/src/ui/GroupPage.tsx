@@ -12,6 +12,7 @@ import { PlanEntries, PlanProgress } from "./PlanView";
 import { usePausedList } from "@schule/kern/src/ui/player/pause";
 import { TeacherText } from "./content/TeacherText";
 import { isReady } from "../content";
+import { nurRaetsel } from "@schule/kern/src/shared/raetsel";
 import { groupTitle } from "@schule/kern/src/ui/groupTitle";
 import { useWorkshopPending, useWorkshopRefresh } from "@schule/luecken/src/ui/workshopLoader";
 
@@ -30,6 +31,7 @@ const partRules = (part: StudentGroupPart): EntryRules => ({
   count: part.count,
   levelBy: part.levelBy ?? "child",
   startLevel: part.level,
+  ...(!part.mix && nurRaetsel(part.blockId ? [part.blockId] : null) ? { raetsel: true as const } : {}),
 });
 
 export function GroupPage({ groupId, group: initial, progress, preview = false }: { groupId: string; group: StudentGroup | null; progress: BlockProgress[] | null; /** Kindersicht der Lehrkraft: Daten kommen fertig herein, kein Abruf des Kindes */ preview?: boolean }) {

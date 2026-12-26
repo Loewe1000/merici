@@ -7,6 +7,7 @@ import { readTask } from "@schule/luecken/server/log-compat.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { get, type Db } from "./db.ts";
 import { SUGGESTION_INPUTS, type ReportContext, type SuggestionContext, type SuggestionInput } from "../src/shared/api-types.ts";
+import { istStand } from "@schule/luecken/src/content/knobel/index.ts";
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const numOrNull = (value: unknown) => value === null || finite(value);
@@ -31,6 +32,7 @@ export function validGapInput(raw: unknown): boolean {
     case "circle": return raw.value === null || (isObject(raw.value) && isPt(raw.value.center) && finite(raw.value.r));
     case "curve": return Array.isArray(raw.points) && raw.points.length <= 10 && raw.points.every(isPt) && numOrNull(raw.level);
     case "eqchain": return Array.isArray(raw.steps) && raw.steps.length <= 100 && raw.steps.every(isObject) && shortText(raw.op) && shortText(raw.line) && (raw.field === "op" || raw.field === "line");
+    case "knobel": return istStand(raw.stand);
     default: return false;
   }
 }

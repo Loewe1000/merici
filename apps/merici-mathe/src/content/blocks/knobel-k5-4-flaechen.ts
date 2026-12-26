@@ -2,10 +2,10 @@
 // Plan: docs/plan-knobeln/KLASSE-5-6.md. Das größte Gehege (erst vermuten, dann prüfen), die billigste Terrasse mit
 // gleich vielen Platten, ein Kästchen anfügen und den Umfang beobachten. Alles prüft die App selbst.
 
+import { kaestchenUmfang } from "./knobel-k5-raetsel/kaestchen-umfang";
 import type { BlockDef, Content, Level, Pt, Rng } from "../types";
 import {
-  ALL, block, type Cell, cellBox, choiceK, type Draft, fmt, guessStep, hasNoHole, mk, ng, outlineOf, perimeterOf, pick, randInt, randomCells, retry, sample,
-  shiftCells, shuffle, stp, table, text, wl,
+  ALL, block, choiceK, type Draft, fmt, guessStep, mk, ng, pick, randInt, retry, sample, shuffle, stp, table, text, wl,
 } from "./util-knobel5";
 
 const NAMES3 = ["A", "B", "C"];
@@ -309,184 +309,8 @@ function fliesenAnDerWand(rng: Rng, who: string, rule: string, mi: Mi): Draft {
   return { intro, steps: [step0, step1, step2, step3] };
 }
 
-// ===========================================================================
-// knobel-flaeche-kaestchen-umfang: Ein Kästchen dazu
-
-const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const cellKeyOf = (x: number, y: number) => `${x},${y}`;
-/** freie Nachbarkästchen mit der Zahl ihrer Nachbarn in der Figur */
-function neighbours(cells: readonly Cell[]): { cell: Cell; n: number }[] {
-  const set = new Set(cells.map(([x, y]) => cellKeyOf(x, y)));
-  const seen = new Map<string, { cell: Cell; n: number }>();
-  for (const [x, y] of cells) for (const [dx, dy] of DIRS) {
-    const k = cellKeyOf(x + dx, y + dy);
-    if (set.has(k)) continue;
-    const entry = seen.get(k) ?? { cell: [x + dx, y + dy] as Cell, n: 0 };
-    entry.n++;
-    seen.set(k, entry);
-  }
-  return [...seen.values()];
-}
-
-/** Figur mit Rand (1 Kästchen) im Gitter, so verschoben, dass alle Nachbarn im Gitter liegen */
-function placed(cells: readonly Cell[]) {
-  const b = cellBox(cells);
-  const moved = shiftCells(cells, 1 - b.minX, 1 - b.minY);
-  return { moved, cols: b.w + 2, rows: b.h + 2 };
-}
-
-/** Figur, in der genau ein freies Kästchen `want` Nachbarn hat und keines mehr */
-function figureWith(rng: Rng, size: number, want: number): Cell[] {
-  return retry(() => {
-    for (let i = 0; i < 20; i++) {
-      const c = randomCells(rng, size, 5, 5);
-      if (c.length !== size || !hasNoHole(c)) continue;
-      const nb = neighbours(c);
-      if (nb.filter((x) => x.n >= want).length === 1 && nb.some((x) => x.n === want)) return c;
-    }
-    return null;
-  });
-}
-
-function kaestchenUmfang(level: Level, rng: Rng): Draft {
-  const rule = "Jede Seite, mit der das neue Kästchen anliegt, verschwindet aus dem Rand. Die übrigen Seiten kommen neu dazu.";
-  const mi = (v: number, message: string, why: string, next: string, short: string, tag: string, row = 0) => mk(v, { message, why, next, short, tag, row, rule });
-
-  if (level === 3) {
-    const n = randInt(rng, 7, 30);
-    const minP = 2 * Math.ceil(2 * Math.sqrt(n));
-    const maxP = 2 * n + 2;
-    const w = Math.ceil(Math.sqrt(n)), h = Math.ceil(n / w);
-    const step0 = guessStep(`Du legst eine Figur aus ${fmt(n)} Kästchen, die mit ganzen Seiten aneinanderliegen. Kann ihr Umfang eine ungerade Zahl sein?`, [],
-      ["Ja, bei passender Form", "Nein, niemals", "Nur bei ungerader Kästchenzahl"], 1);
-    const step1 = stp("Wie klein kann der Umfang werden? Jede Kästchenseite ist 1 cm lang.",
-      [text("Der kleinste Umfang ist ", ng(minP, { mistakes: [
-        mi(maxP, "Das ist ein langer Streifen.", "Ein Streifen hat sehr viel Rand.", "Lege die Kästchen kompakt, fast wie ein Quadrat.", "Kompakt legen.", "Streifen", 0),
-        mi(minP + 2, "Es geht noch kompakter.", "Es gibt eine Form mit weniger Rand.", "Probiere ein Rechteck, das fast ein Quadrat ist.", "Noch kompakter.", "nicht kompakt", 0),
-        mi(4 * Math.floor(Math.sqrt(n)), "Ein Quadrat passt hier nicht genau.", "Du hast die übrigen Kästchen vergessen.", "Wo legst du die übrigen Kästchen an?", "Reste anlegen.", "Reste vergessen", 0),
-      ] }), " cm.")],
-      "Welche Form hat wenig Rand: ein Streifen oder fast ein Quadrat?",
-      "Lege die Kästchen in ein Rechteck, das fast ein Quadrat ist, und zähle dessen Rand.",
-      `Der kleinste Umfang ist ${minP} cm.`,
-      [wl("Kompakt", `Die Kästchen passen in ein Rechteck mit ${w} und ${h} Kästchen Seitenlänge.`), wl("Rand", "Der Rand ist so lang wie der Rand dieses Rechtecks.", `2 · ${w} + 2 · ${h} = ${minP}`)]);
-    const step2 = stp("Und wie groß kann der Umfang höchstens werden?",
-      [text("Der größte Umfang ist ", ng(maxP, { mistakes: [
-        mi(2 * n, "Es fehlen die beiden Enden.", "An beiden Enden des Streifens liegt noch je eine Seite.", "Zähle einen Streifen aus drei Kästchen nach.", "Die Enden zählen.", "Enden vergessen", 0),
-        mi(4 * n, "So viel Rand haben einzelne Kästchen.", "Wo Kästchen aneinanderliegen, verschwinden Seiten.", "Wie viele Seiten gehen verloren, wenn zwei anliegen?", "Anliegende Seiten fehlen.", "einzeln", 0),
-      ] }), " cm.")],
-      "Wie legst du die Kästchen, damit möglichst wenige Seiten verschwinden?",
-      "Jedes neue Kästchen soll nur mit einer Seite anliegen. Probiere drei Kästchen.",
-      `Ein Streifen aus ${n} Kästchen: ${maxP} cm.`,
-      [wl("Streifen", "Jedes Kästchen liegt nur an einem oder zwei anderen."), wl("Zählen", "Oben und unten je eine Seite pro Kästchen, dazu beide Enden.", `${n} + ${n} + 2 = ${maxP}`)]);
-    const right = "Jede Stelle, an der zwei Kästchen anliegen, nimmt vom Rand aller einzelnen Kästchen genau zwei Seiten weg.";
-    const wr = (t: string, why: string) => ({ text: t, fb: { message: "Das erklärt es nicht.", why, next: "Lege zwei Kästchen aneinander und zähle, wie viele Seiten verschwinden.", short: "Zwei Seiten auf einmal.", row: 1, tag: "Begründung" } });
-    const step3 = stp("Warum ist der Umfang immer eine gerade Zahl?",
-      [choiceK(rng, right, [
-        wr("Ein Kästchen hat vier gleich lange Seiten, und darum hat jede Figur aus Kästchen auch immer gleich lange Seiten am Rand.", "Die Figur kann sehr verschieden lange Ränder haben. Das allein erklärt nichts."),
-        wr("Jede Figur aus Kästchen lässt sich in zwei gleich große Hälften teilen, und darum ist auch der Umfang immer gerade.", "Viele Figuren lassen sich nicht halbieren."),
-      ])],
-      "Stell dir alle Kästchen einzeln vor. Was passiert beim Zusammenschieben?",
-      "Zwei Kästchen legen sich aneinander. Wie viele Seiten verschwinden aus dem Rand?",
-      right,
-      [wl("Einzeln", "Alle Kästchen einzeln haben eine gerade Zahl von Seiten.", `4 · ${n} = ${4 * n}`), wl("Zusammenschieben", "Jede Berührung nimmt genau zwei Seiten weg. Gerade minus gerade bleibt gerade.")]);
-    return { intro: [text("Aus gleich vielen Kästchen entstehen ganz verschiedene Ränder.")], steps: [step0, step1, step2, step3] };
-  }
-
-  if (level === 2) return auffuellen(rng, mi);
-
-  const size = randInt(rng, 5, 7);
-  const cells = figureWith(rng, size, 2);
-  const { moved, cols, rows } = placed(cells);
-  const P = perimeterOf(moved);
-  const set = new Set(moved.map(([x, y]) => cellKeyOf(x, y)));
-  const free: Pt[] = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!set.has(cellKeyOf(x, y))) free.push([x, y]);
-  const target = neighbours(moved).find((x) => x.n === 2) as { cell: Cell; n: number };
-  const picture: Content = { t: "grid", cols, rows, filled: moved, polygons: [{ points: outlineOf(moved) }] };
-  const grid: Content = { t: "grid", cols, rows, filled: moved, polygons: [{ points: outlineOf(moved) }], shade: { gap: "shade", answer: 1, cells: free, exact: [target.cell] } };
-  const after: Content = { t: "grid", cols, rows, filled: [...moved, target.cell] };
-  const step0 = guessStep("Du klebst ein Kästchen an die Figur. Kann der Umfang dabei gleich bleiben?",
-    [picture], ["Nein, er wird immer größer", "Ja, an passenden Stellen"], 1);
-  const step1 = umfangStep(picture, P, size, mi);
-  const step2 = stp("Färbe genau ein Kästchen so dazu, dass der Umfang gleich bleibt.",
-    [grid],
-    "Überlege: Wie viele Seiten verschwinden, wenn das neue Kästchen anliegt?",
-    "Liegt das neue Kästchen mit zwei Seiten an, verschwinden zwei und zwei kommen neu.",
-    "Das Kästchen liegt mit zwei Seiten an: zwei Seiten weg, zwei neu.",
-    [{ ...wl("Anliegen zählen", "Nur an einer Stelle liegt das neue Kästchen mit zwei Seiten an."), show: [after] }, wl("Rand", "Zwei Seiten verschwinden, zwei kommen dazu.")]);
-  return { intro: [text("Alle Kästchen sind 1 cm lang und breit. Mehr Fläche heißt nicht immer mehr Rand.")], steps: [step0, step1, step2] };
-}
-
-/** Schritt „Zähle den Umfang“ */
-function umfangStep(picture: Content, P: number, size: number, mi: Mi) {
-  return stp("Zähle zuerst den Umfang der Figur. Jede Kästchenseite ist 1 cm lang.",
-    [picture, text("Der Umfang ist ", ng(P, { mistakes: [
-      mi(4 * size, "So viel Rand haben einzelne Kästchen.", "Wo zwei Kästchen aneinanderliegen, sind die Seiten innen.", "Zähle nur Seiten, die außen liegen.", "Innere Seiten zählen nicht.", "alle Seiten", 0),
-      mi(size, "Das ist die Zahl der Kästchen.", "Gesucht ist die Länge des Randes.", "Gehe am Rand entlang und zähle jede Seite.", "Randseiten zählen.", "Fläche gezählt", 0),
-      mi(P + 2, "Zwei Seiten zu viel.", "Eine Seite hast du vielleicht doppelt gezählt.", "Setze an jede Randseite einen Strich.", "Nichts doppelt zählen.", "zu viel", 0),
-      mi(P - 2, "Zwei Seiten fehlen.", "Auch Seiten in Einbuchtungen gehören zum Rand.", "Gehe den Rand langsam ab.", "Einbuchtungen mitzählen.", "zu wenig", 0),
-    ] }), " cm.")],
-    "Gehe einmal ganz um die Figur herum.",
-    "Starte an einer Ecke und zähle jede Kästchenseite bis zurück zum Start.",
-    `Der Umfang ist ${P} cm.`,
-    [wl("Rand abgehen", "Jede Kästchenseite am Rand zählt 1 cm."), wl("Ergebnis", `Der Umfang ist ${P} cm.`)]);
-}
-
-/**
- * Stufe 2: so viele Kästchen wie möglich anfügen, ohne dass der Umfang wächst. Die Figur hat schon den Umfang ihres
- * umschließenden Rechtecks, darum ist genau das volle Rechteck die einzige größte Figur.
- */
-function auffuellen(rng: Rng, mi: Mi): Draft {
-  const cells = retry(() => {
-    const size = randInt(rng, 6, 10);
-    for (let i = 0; i < 40; i++) {
-      const c = randomCells(rng, size, 5, 4);
-      const b = cellBox(c);
-      const gaps = b.w * b.h - c.length;
-      if (c.length === size && hasNoHole(c) && b.w >= 3 && b.h >= 3 && gaps >= 3 && gaps <= 8 && perimeterOf(c) === 2 * (b.w + b.h)) return c;
-    }
-    return null;
-  });
-  const { moved, cols, rows } = placed(cells);
-  const b = cellBox(moved);
-  const P = perimeterOf(moved);
-  const size = moved.length;
-  const add = b.w * b.h - size;
-  const set = new Set(moved.map(([x, y]) => cellKeyOf(x, y)));
-  const free: Pt[] = [];
-  const missing: Pt[] = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    if (set.has(cellKeyOf(x, y))) continue;
-    free.push([x, y]);
-    if (x >= b.minX && x < b.minX + b.w && y >= b.minY && y < b.minY + b.h) missing.push([x, y]);
-  }
-  const picture: Content = { t: "grid", cols, rows, filled: moved, polygons: [{ points: outlineOf(moved) }] };
-  const grid: Content = { t: "grid", cols, rows, filled: moved, polygons: [{ points: outlineOf(moved) }], shade: { gap: "shade", answer: add, cells: free, exact: missing } };
-  const after: Content = { t: "grid", cols, rows, filled: [...moved, ...missing] };
-  const step0 = guessStep("Du darfst Kästchen ankleben, aber der Umfang soll nicht größer werden. Wie viele schaffst du höchstens?",
-    [picture], ["kein einziges", "genau eines", "mehrere"], 2);
-  const step1 = umfangStep(picture, P, size, mi);
-  const step2 = stp("Färbe so viele Kästchen wie möglich dazu. Der Umfang darf nicht größer werden.",
-    [grid],
-    "Fange bei den Lücken an, an denen ein Kästchen mit zwei oder mehr Seiten anliegt.",
-    "Nach jedem Kästchen entstehen neue passende Stellen. Mache weiter, bis es keine mehr gibt.",
-    "Am Ende ist ein volles Rechteck entstanden.",
-    [{ ...wl("Lücken füllen", "Jedes Kästchen liegt mit mindestens zwei Seiten an. Am Ende steht ein Rechteck."), show: [after] }, wl("Nicht weiter", "Jedes Kästchen außerhalb des Rechtecks macht den Rand größer.")]);
-  const step3 = stp("Wie viele Kästchen hat deine neue Figur, und wie groß ist ihr Umfang?",
-    [text("Sie hat ", ng(b.w * b.h, { width: 3, mistakes: [
-      mi(add, "Das sind nur die neuen Kästchen.", "Die alten Kästchen gehören auch zur Figur.", "Zähle alle gefärbten Kästchen.", "Alle zählen.", "nur neue", 0),
-    ] }), " Kästchen und den Umfang ", ng(P, { width: 3, mistakes: [
-      mi(P + 2 * add, "Der Rand ist nicht gewachsen.", "Du durftest nur Kästchen ankleben, die den Umfang nicht größer machen.", "Gehe um das Rechteck herum und zähle.", "Rand neu zählen.", "gewachsen", 0),
-    ] }), " cm.")],
-    "Welche Form ist entstanden?",
-    "Rechne bei einem Rechteck die Kästchen und den Rand aus.",
-    `${b.w * b.h} Kästchen, Umfang ${P} cm.`,
-    [wl("Kästchen", "Reihen mal Kästchen je Reihe.", `${b.w} · ${b.h} = ${b.w * b.h}`), wl("Umfang", "Derselbe Umfang wie am Anfang.", `2 · ${b.w} + 2 · ${b.h} = ${P}`)]);
-  return { intro: [text("Alle Kästchen sind 1 cm lang und breit. Wie viel Fläche passt in denselben Rand?")], steps: [step0, step1, step2, step3] };
-}
-
 export const knobelK5Kap4Blocks: BlockDef[] = [
   block("knobel-flaeche-gleicher-umfang", ALL, gleicherUmfang),
   block("knobel-flaeche-fliesen", ALL, fliesen),
-  block("knobel-flaeche-kaestchen-umfang", ALL, kaestchenUmfang),
+  kaestchenUmfang,
 ];

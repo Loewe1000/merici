@@ -58,6 +58,11 @@ export interface RoundFrameProps {
   levelLocked?: boolean;
   /** Knopf „So geht’s“ (Beispiel vor dem Lösen) erlaubt – die Ansicht zeigt ihn, wenn sie Beispiele kann */
   examples?: boolean;
+  /**
+   * Rätsel: die Runde ist eine einzige Aufgabe. Nach dem Ergebnis ist sie gleich zu Ende (onFinish), das Brett bleibt stehen, und unten
+   * steht `ende`. Keine Punkte, keine Vorschläge, keine ähnliche Aufgabe; eine andere Stufe startet sofort ein neues Rätsel (onStufe).
+   */
+  raetsel?: { ende?: ReactNode; onStufe?: (level: Level) => void };
   /** Enter schließt die Zwischenkarte, Esc fragt „Aufhören?“ (Ansichten mit eigener Tastensteuerung) */
   cardKeys?: boolean;
 }
@@ -98,20 +103,22 @@ function collectMistakes(target: Map<string, RoundMistake>, outcome: Outcome, fo
 }
 
 /** Text im Pause-Dialog: „Gespeichert“ erst, wenn der Server den Stand bestätigt hat */
-function PauseSavedText({ pause, gone, next, step = 0 }: { pause: RoundPause; gone: boolean; next: number; /** Schritt (1-basiert), wenn mitten in einer Aufgabe; sonst 0 */ step?: number }) {
+function PauseSavedText({ pause, gone, next, step = 0, raetsel = false }: { pause: RoundPause; gone: boolean; next: number; raetsel?: boolean; /** Schritt (1-basiert), wenn mitten in einer Aufgabe; sonst 0 */ step?: number }) {
   const [, bump] = useState(0);
   useEffect(() => pause.watchSaved?.(() => bump((n) => n + 1)), [pause]);
   const saved = pause.isSaved ? pause.isSaved() : true;
   if (gone) return <p className="dialog-text">Diese Übung ist gerade nicht verfügbar. Die Runde lässt sich später nicht fortsetzen.</p>;
   return (
     <p className="dialog-text" role="status">
-      {saved ? <>Gespeichert. Nächstes Mal geht’s bei Aufgabe {next}{step > 0 ? `, Schritt ${step}` : ""} weiter.</> : "Wird gespeichert, sobald wieder Verbindung besteht."}
+      {saved && raetsel ? "Gespeichert. Nächstes Mal steht dein Versuch wieder da." : saved ? <>Gespeichert. Nächstes Mal geht’s bei Aufgabe {next}{step > 0 ? `, Schritt ${step}` : ""} weiter.</> : "Wird gespeichert, sobald wieder Verbindung besteht."}
     </p>
   );
 }
 
 /** Der Bereich unten: Tastenfeld der Ansicht, Statuszeile, Hauptknopf – liest den Speicher selbst, der Rahmen bleibt beim Tippen ruhig */
-function Dock({ store, task, result, suggestion, canTwin, nextLabel, primaryRef, keepRef, onAdvance, onNext, onTwin, onAccept, onProceed }: {
+function Dock({ ende, store, task, result, suggestion, canTwin, nextLabel, primaryRef, keepRef, onAdvance, onNext, onTwin, onAccept, onProceed }: {
+  /** Rätsel zu Ende: Angebote statt Statuszeile und Hauptknopf */
+  ende?: ReactNode;
   store: DockStore;
   task: Task;
   result: { outcome: Outcome; log?: unknown } | null;
@@ -128,6 +135,7 @@ function Dock({ store, task, result, suggestion, canTwin, nextLabel, primaryRef,
 }) {
   const spec = useDockSpec(store);
   const asking = result !== null && suggestion !== null;
+  if (ende) return <aside className="player-dock" aria-label="Weiter"><div className="dock-bar">{ende}</div></aside>;
   const waiting = spec ? !!spec.waiting : !result && task.kind === "kodier";
   let action: ReactNode;
   if (asking && suggestion) {
@@ -169,7 +177,7 @@ function Dock({ store, task, result, suggestion, canTwin, nextLabel, primaryRef,
   );
 }
 
-function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, cards, parts, autoHint = false, levelLocked = false, top, aboveTask, endLabel, quietQuit = false, pause, noReport = false, examples = false, cardKeys = false }: RoundFrameProps) {
+function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, cards, parts, autoHint = false, levelLocked = false, top, aboveTask, endLabel, quietQuit = false, pause, noReport = false, examples = false, cardKeys = false, raetsel }: RoundFrameProps) {
   const slots = frameSlots();
   slots.useWatchBlocks?.();
   /** fortgesetzte Runde: Stand beim Pausieren (nur beim ersten Rendern gelesen) */
@@ -222,7 +230,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
   // Runde ohne feste Länge: letzte Aufgabe ist die, nach der die Quelle fertig meldet (Ziel erreicht oder Obergrenze)
   const isLastTask = current.index >= source.count - 1 || (!!source.openEnd && !!source.finished);
   const touched = !!resumed || current.index > 0 || !!current.twin || result !== null || acted || checked || marks.outcomes.length > 0;
-  const canTwin = !current.twin && !!source.twin && recordRef.current.twins.length < 2 && result?.outcome === "failed";
+  const canTwin = !raetsel && !current.twin && !!source.twin && recordRef.current.twins.length < 2 && result?.outcome === "failed";
 
   // Speicher für den Bereich unten, Platz im Kopfband und in der Fußzeile (Elemente, in die die Ansicht zeichnen darf)
   const dock = useMemo(() => createDockStore(), []);
@@ -247,7 +255,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
       if (outcome === "failed") record.fixedSteps += extra?.fixedSteps ?? 0;
       setMarks((value) => ({ ...value, outcomes: [...value.outcomes, outcome] }));
       const proposal = source.record(outcome);
-      if (proposal && source.setLevel) {
+      if (proposal && source.setLevel && !raetsel) {
         // eigene Frage der Quelle (z. B. „Weiter auf mittel?“): die Quelle sorgt selbst dafür, dass sie nicht zu oft kommt
         if (proposal.text) setSuggestion(proposal);
         else if (!suggested.current[proposal.direction]) {
@@ -334,6 +342,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
   const quitUnchecked = () => { if (pause && nurGesichert.current) pause.onDiscard(); else onQuit(); };
   /** Aufhören: mit Rückfrage – bei quietQuit nur, wenn die laufende Aufgabe begonnen und nicht fertig ist */
   const requestQuit = () => {
+    if (raetsel && result) { onQuit(); return; }
     const did = acted || begun;
     const begunNow = result === null && did;
     if (pause && !touched) { if (did) setConfirmQuit(true); else quitUnchecked(); return; }
@@ -377,6 +386,16 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
     pause.save(snapshot, pos);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauseKey, touched]);
+  // Rätsel: mit dem Ergebnis ist die Runde zu Ende (nach dem Sichern oben, sonst käme der Stand nach dem Ende)
+  const beendet = useRef(false);
+  useEffect(() => {
+    if (!raetsel || !result || beendet.current) return;
+    beendet.current = true;
+    finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+  /** Rätsel: gewählte andere Stufe, solange nachgefragt wird (das jetzige Rätsel ist schon angefangen) */
+  const [stufenfrage, setStufenfrage] = useState<Level | null>(null);
   const touchedRef = useRef(touched);
   touchedRef.current = touched;
   const draftTimer = useRef<number>(0);
@@ -452,7 +471,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
 
   const praise = useRef(-1);
   const overlayRef = useRef(false);
-  overlayRef.current = showCards || confirmQuit || confirmDelete || locked || !!reporting;
+  overlayRef.current = showCards || stufenfrage !== null || confirmQuit || confirmDelete || locked || !!reporting;
   const latest = useRef({ advance, requestQuit, skip: nextTask });
   latest.current = { advance, requestQuit, skip: nextTask };
 
@@ -496,7 +515,12 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
           <X size={26} aria-hidden="true" />
         </button>
         {top ?? (<>
-        <div className="player-progress" title={openEnd ? `Aufgabe ${current.index + 1}, höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`} aria-label={openEnd ? `Aufgabe ${current.index + 1}, höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}${part ? `, Teil ${partLetter(partIndex)}` : ""}`}>
+        {raetsel ? (
+          <div className="player-progress">
+            <span className="progress-text">{context && <><span>{context}</span><span className="sep"> · </span></>}<span>Rätsel</span></span>
+            <span className="progress-title" title={title}><slots.Text text={title} />{slots.TitleSuffix && <slots.TitleSuffix task={task} />}</span>
+          </div>
+        ) : <div className="player-progress" title={openEnd ? `Aufgabe ${current.index + 1}, höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`} aria-label={openEnd ? `Aufgabe ${current.index + 1}, höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}${part ? `, Teil ${partLetter(partIndex)}` : ""}`}>
           <div className="progress-dots" aria-hidden="true">
             {!openEnd && Array.from({ length: dotCount }, (_, offset) => {
               const index = dotFrom + offset;
@@ -512,7 +536,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
           </div>
           <span className="progress-text">{[context, part ? `Teil ${partLetter(partIndex)}` : null, openEnd ? `Aufgabe ${current.index + 1} · höchstens ${source.count}` : `Aufgabe ${current.index - dotFrom + 1} von ${dotCount}`].filter(Boolean).map((text, index) => <span key={index}>{index > 0 && <span className="sep"> · </span>}{text}</span>)}</span>
           <span className="progress-title" title={current.twin ? "Ähnliche Aufgabe (zählt nicht)" : title}>{current.twin ? "Ähnliche Aufgabe (zählt nicht)" : <slots.Text text={title} />}{slots.TitleSuffix && <slots.TitleSuffix task={task} />}</span>
-        </div>
+        </div>}
         <div className="player-top-end">
         <span className="header-slot" style={{ display: "contents" }} ref={setHeaderEl} />
         {hasLevel ? (
@@ -520,12 +544,12 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
             shownLabel={slots.levelLabel(shownLevel)}
             changed={!!(levelNote && current.adjustment)}
             locked={levelLocked}
-            canChange={!(levelLocked || !source.setLevel)}
+            canChange={!(levelLocked || !source.setLevel || (raetsel && !raetsel.onStufe))}
             picker={(close) => (
               <slots.LevelSeg
                 levels={blockLevels ?? [1, 2, 3]}
                 value={shownLevel}
-                onChange={(level) => { setPendingLevel(level === task.level && !current.twin ? null : level); close(); }}
+                onChange={(level) => { if (raetsel) { close(); if (level !== task.level) { if (!result && (acted || begun)) setStufenfrage(level); else raetsel.onStufe?.(level); } return; } setPendingLevel(level === task.level && !current.twin ? null : level); close(); }}
               />
             )}
           />
@@ -564,6 +588,7 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
         </main>
 
         <Dock
+          ende={raetsel && result ? raetsel.ende : undefined}
           store={dock} task={task} result={result} suggestion={suggestion} canTwin={canTwin} nextLabel={primaryLabel}
           primaryRef={primaryRef} keepRef={keepRef}
           onAdvance={advance} onNext={nextTask} onTwin={startTwin} onAccept={acceptSuggestion} onProceed={proceed}
@@ -606,10 +631,16 @@ function RoundFrameInner({ source, title, context, onQuit, onFinish, onLog, card
           </div>
         </div>
       )}
+      {stufenfrage !== null && (
+        <ConfirmDialog
+          title="Neues Rätsel?" text="Dein Versuch geht dabei verloren." confirmLabel="Neues Rätsel" cancelLabel="Weiter knobeln" safeDefault
+          onCancel={() => setStufenfrage(null)} onConfirm={() => { const level = stufenfrage; setStufenfrage(null); raetsel?.onStufe?.(level); }}
+        />
+      )}
       {reporting && ReportDialog ? <ReportDialog draft={reporting} onClose={() => setReporting(null)} /> : null}
       {confirmQuit && pause && touched && !confirmDelete && (
         <Dialog title="Aufhören?" onClose={() => setConfirmQuit(false)} className="pause-dialog">
-          <PauseSavedText pause={pause} gone={blockGone} next={Math.min(source.count, marks.outcomes.length + 1)} step={(() => { const pos = snapshotRef.current().pos; return pos.phase === 0 && pos.index === marks.outcomes.length && pos.step > 0 ? pos.step + 1 : 0; })()} />
+          <PauseSavedText raetsel={!!raetsel} pause={pause} gone={blockGone} next={Math.min(source.count, marks.outcomes.length + 1)} step={(() => { const pos = snapshotRef.current().pos; return pos.phase === 0 && pos.index === marks.outcomes.length && pos.step > 0 ? pos.step + 1 : 0; })()} />
           <div className="pause-actions">
             <button type="button" className="button primary big" data-autofocus onClick={() => { setConfirmQuit(false); const { snapshot, pos } = snapshotRef.current(); pause.onPause(snapshot, pos); }}>{blockGone ? "Aufhören" : "Später weitermachen"}</button>
             <button type="button" className="button ghost" onClick={() => setConfirmQuit(false)}>Weiter üben</button>

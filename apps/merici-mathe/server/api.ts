@@ -1,5 +1,6 @@
 // JSON-API laut src/shared/api-types.ts. Alle Rechte werden hier serverseitig geprüft.
 
+import { istRaetsel } from "@schule/kern/src/shared/raetsel.ts";
 import { meldeAb } from "@schule/kern/server/konto/abmelden.ts";
 import { kontoRouten, konfigZusaetze, werfeKeineZuordnung } from "@schule/kern/server/konto/routen.ts";
 import { erstbefuellung, kontoPrefs, merkeKontoTour, schreibeKontoPrefs, vereinigt } from "@schule/kern/server/konto/person-einstellung.ts";
@@ -899,7 +900,7 @@ export function apiRoutes(deps: ApiDeps) {
       if (!isInt(input.count, 3, 20)) throw new HttpError(400, "Die Anzahl der Aufgaben muss zwischen 3 und 20 liegen.");
       blockId = block.id;
       level = clampLevel(input.level, block.levels);
-      count = input.count;
+      count = istRaetsel(block.id) ? 1 : input.count; // ein Rätsel ist eine Runde
     } else {
       // nur eigene Übungsblätter; Anzahl = Aufgaben des Blatts
       worksheet = typeof input.worksheetId === "string"

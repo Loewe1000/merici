@@ -1,0 +1,60 @@
+// Tests: Rätsel (Knobelbrett) auf dem Server – Anzahl bei Hausaufgabe und Plan, Textfassung, Eingaben in Meldungen, echte fünf Rätsel
+// npx tsx --test server/tests/raetsel.test.ts
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { taskText, inputText } from "../mcp/tasktext.ts";
+import { taskFromSeed } from "../../src/content/blocks/registry.ts";
+import { getBlockDef } from "../../src/content/blocks/index.ts";
+import { checkStep, collectGaps, emptyInput, solutionInput } from "../../src/content/check.ts";
+import { entryRules } from "../../src/shared/api-types.ts";
+import { istRaetsel, nurRaetsel } from "@schule/kern/src/shared/raetsel.ts";
+import { fastRichtig, knobelMaengel, leererStand, raetselVon } from "@schule/luecken/src/content/knobel/index.ts";
+import type { Level } from "../../src/content/types.ts";
+
+const RAETSEL = ["knobel-rech-zahlenmauer", "knobel-flaeche-kaestchen-umfang", "knobel-geo-vierter-punkt", "knobel-volumen-wuerfelgebaeude", "knobel-volumen-quader-aus-wuerfeln"];
+const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
+
+const richtig = (...a: Parameters<typeof checkStep>) => { const v = checkStep(...a); return v.length === 1 && v.every((x) => x.status === "ok"); };
+
+test("nur die angemeldeten Übungen sind Rätsel", () => {
+  assert.deepEqual(RAETSEL.map(istRaetsel), [true, true, true, true, true]);
+  assert.equal(istRaetsel("runden-stelle"), false); assert.equal(istRaetsel(null), false);
+  assert.equal(nurRaetsel([RAETSEL[0], "runden-stelle"]), false); assert.equal(nurRaetsel([]), false);
+});
+
+test("Plan: für ein Rätsel genügt eine Runde, in einer Mischung zählt es wie eine Aufgabe", () => {
+  const plan = { rules: { countBy: "min" as const, count: 6, levelBy: "child" as const, startLevel: 2 as Level } };
+  const allein = entryRules(plan, { blockIds: [RAETSEL[0]] });
+  assert.deepEqual([allein.countBy, allein.count, allein.raetsel, allein.levelBy, allein.startLevel], ["teacher", 1, true, "child", 2]);
+  assert.equal(entryRules(plan, { blockIds: [RAETSEL[0]], count: 10, countBy: "child" }).count, 1);
+  const mix = entryRules(plan, { blockIds: RAETSEL.slice(0, 2), mix: true });
+  assert.deepEqual([mix.countBy, mix.count, mix.raetsel], ["min", 6, undefined]);
+  const andere = entryRules(plan, { blockIds: ["runden-stelle"] });
+  assert.deepEqual([andere.countBy, andere.count, "raetsel" in andere], ["min", 6, false]);
+});
+
+test("jedes Rätsel: ohne Mängel, Musterlösung richtig, leeres Brett und knapper Fehlversuch nicht", () => {
+  for (const { id, level, seed, task } of jede()) {
+    const wo = `${id} ${level} ${seed}`, gespeichert = JSON.parse(JSON.stringify(task)) as typeof task;
+    assert.deepEqual(knobelMaengel(gespeichert), [], wo);
+    const step = gespeichert.steps[0], gaps = collectGaps(step), r = raetselVon(gespeichert)!;
+    assert.equal(gaps.length, 1, wo);
+    assert.ok(richtig(step, gaps.map(solutionInput)), wo);
+    assert.ok(!richtig(step, gaps.map(emptyInput)), wo);
+    const nah = fastRichtig(r, () => 0.5);
+    if (nah) assert.ok(!richtig(step, [{ kind: "knobel", stand: nah }]), wo);
+  }
+});
+
+test("Textfassung: Frage mit Brett, Lösung und Weg; Versuch lesbar", () => {
+  for (const { id, level, seed, task } of jede()) {
+    const text = taskText(task), wo = `${id} ${level} ${seed}`;
+    assert.ok(text.frage.includes("[1]") && text.frage.length < 900, wo + "\n" + text.frage);
+    assert.equal(text.loesungen.length, 1, wo); assert.ok(text.loesungsweg, wo);
+    assert.doesNotMatch(text.frage + text.loesungen + text.loesungsweg, /undefined|\[object|NaN|—| – /, wo);
+    const gap = collectGaps(task.steps[0])[0], r = raetselVon(task)!;
+    assert.ok(inputText(gap, { kind: "knobel", stand: r.loesung }), wo); assert.ok(inputText(gap, { kind: "knobel", stand: leererStand(r.brett) }), wo);
+    assert.equal(inputText(gap, { kind: "knobel", stand: { art: "karten", plaetze: [99] } }), null, "fremder Stand");
+  }
+});

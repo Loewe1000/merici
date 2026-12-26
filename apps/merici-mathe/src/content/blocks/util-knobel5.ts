@@ -13,6 +13,9 @@ export const ALL: Level[] = [1, 2, 3];
 
 export const block = (id: string, levels: Level[], generate: (level: Level, rng: Rng) => Draft): BlockDef => ({ id, levels, generate });
 
+/** Rätsel (Knobelbrett): eine Runde ist ein Rätsel, die Aufgabe baut knobelAufgabe (packages/luecken/src/content/knobel) */
+export const raetselBlock = (id: string, generate: (level: Level, rng: Rng) => Draft, levels: Level[] = ALL): BlockDef => ({ id, levels, generate, raetsel: true });
+
 /** bis zu 500 Versuche, bis fn etwas liefert */
 export function retry<T>(fn: () => T | null | undefined): T {
   for (let i = 0; i < 500; i++) {

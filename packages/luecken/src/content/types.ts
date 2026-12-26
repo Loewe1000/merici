@@ -2336,6 +2336,8 @@ export interface BlockDef {
   seeded?: boolean;
   /** Hilfsmittel je Stufe, nur bei Werkstatt-Übungen (eingebaute: tools-table.ts); fehlende Stufe = ohne */
   tools?: Partial<Record<Level, "none" | "wtr" | "cas">>;
+  /** Rätsel: eine Runde ist EINE Aufgabe mit beliebig vielen Versuchen (kern/shared/raetsel.ts, Aufgabe aus knobelAufgabe) */
+  raetsel?: true;
 }
 
 // ---------------------------------------------------------------------------
