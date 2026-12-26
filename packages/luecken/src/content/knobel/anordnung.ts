@@ -8,7 +8,7 @@ export const karten = (...werte: (number | string)[]): Karte[] => werte.map((w) 
 const zaehle = (teile: readonly Teil[]) => teile.filter((t) => t.k === "platz").length;
 
 /** Brett aus Teilen; Breite und Höhe ergeben sich aus den Teilen */
-export function kartenBrett(teile: Teil[], vorrat: Karte[], mehr: Partial<Pick<KartenBrett, "mehrfach" | "breite" | "hoehe">> = {}): KartenBrett {
+export function kartenBrett(teile: Teil[], vorrat: Karte[], mehr: Partial<Omit<KartenBrett, "art" | "teile" | "karten">> = {}): KartenBrett {
   let breite = 0, hoehe = 0;
   for (const t of teile) {
     if (t.k === "linie") { breite = Math.max(breite, t.von[0], t.bis[0]); hoehe = Math.max(hoehe, t.von[1], t.bis[1]); continue; }
@@ -22,17 +22,17 @@ export function kartenBrett(teile: Teil[], vorrat: Karte[], mehr: Partial<Pick<K
  * Zahlenmauer: unten je Stein ein Platz (null) oder eine feste Zahl, darüber rechnet die Mauer mit. spitze = fester Text im obersten Stein statt
  * der mitlaufenden Zahl. ab = Nummer des ersten Platzes (wenn schon Plätze davor stehen).
  */
-export function zahlenmauer(unten: readonly (number | null)[], { x = 0, y = 0, ab = 0 }: { x?: number; y?: number; ab?: number } = {}): { teile: Teil[]; unten: (number | string)[]; spitze: Messung } {
+export function zahlenmauer(unten: readonly (number | null)[], { x = 0, y = 0, ab = 0, fest, gruppe }: { x?: number; y?: number; ab?: number; /** Karte mit Schloss: Stein und Nummer der Karte */ fest?: { platz: number; karte: number }; /** gleiche Zahlen bekommen dasselbe Zeichen */ gruppe?: string } = {}): { teile: Teil[]; unten: (number | string)[]; spitze: Messung } {
   const n = unten.length, b = 1.6, h = 0.9;
   let platz = ab;
   const stellen = unten.map((zahl) => (zahl === null ? platz++ : String(zahl)));
   const teile: Teil[] = [];
   for (let r = n - 1; r >= 1; r--) for (let i = 0; i < n - r; i++) {
-    teile.push({ k: "wert", x: x + (i + r / 2) * b, y: y + (n - 1 - r) * h, b, h, form: "stein", wert: { m: "mauer", unten: stellen, reihe: r, stelle: i }, name: r === n - 1 ? "Spitze" : `Reihe ${r + 1}, Stein ${i + 1}` });
+    teile.push({ k: "wert", x: x + (i + r / 2) * b, y: y + (n - 1 - r) * h, b, h, form: "stein", wert: { m: "mauer", unten: stellen, reihe: r, stelle: i }, ...(gruppe ? { gruppe } : {}), name: r === n - 1 ? "Spitze" : `Reihe ${r + 1}, Stein ${i + 1}` });
   }
   unten.forEach((zahl, i) => {
     const ort = { x: x + i * b, y: y + (n - 1) * h, b, h, form: "stein" as const };
-    teile.push(zahl === null ? { k: "platz", ...ort, nimmt: "zahl", name: `unten, Stein ${i + 1}` } : { k: "text", ...ort, text: String(zahl) });
+    teile.push(zahl === null ? { k: "platz", ...ort, nimmt: "zahl", name: `unten, Stein ${i + 1}`, ...(fest?.platz === i ? { fest: fest.karte } : {}), ...(gruppe ? { gruppe } : {}) } : { k: "text", ...ort, text: String(zahl) });
   });
   return { teile, unten: stellen, spitze: { m: "mauer", unten: stellen } };
 }

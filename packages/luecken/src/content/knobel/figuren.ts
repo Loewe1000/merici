@@ -65,11 +65,6 @@ export function rundherum(punkte: readonly Zelle[]): Zelle[] {
   return [...punkte].sort((a, b) => Math.atan2(a[1] - my, a[0] - mx) - Math.atan2(b[1] - my, b[0] - mx) || Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
 }
 
-/** die Punkte D, mit denen A, B, C und D ein Parallelogramm bilden (immer drei, wenn A, B, C nicht auf einer Geraden liegen) */
-export function parallelogrammPunkte(a: Zelle, b: Zelle, c: Zelle): Zelle[] {
-  return [[a[0] + c[0] - b[0], a[1] + c[1] - b[1]], [a[0] + b[0] - c[0], a[1] + b[1] - c[1]], [b[0] + c[0] - a[0], b[1] + c[1] - a[1]]];
-}
-
 /** Oberfläche eines Würfelgebäudes in Kästchen: oben und unten je ein Kästchen pro Turm, seitlich die Stufen zwischen den Türmen */
 export function oberflaeche(hoehen: readonly number[], spalten: number): number {
   const zeilen = hoehen.length / spalten;
@@ -80,4 +75,19 @@ export function oberflaeche(hoehen: readonly number[], spalten: number): number 
     for (const [dx, dy] of NACHBARN) n += Math.max(0, h(x, y) - h(x + dx, y + dy));
   }
   return n;
+}
+
+/** alle Rechtecke in der Figur als [Spalte, Zeile, Breite, Höhe], kleine zuerst (gleiche Zählung wie rechtecke) */
+export function alleRechtecke(zellen: readonly Zelle[]): [number, number, number, number][] {
+  const hat = menge(zellen), out: [number, number, number, number][] = [];
+  for (const [x, y] of zellen) {
+    let breit = Infinity;
+    for (let h = 1; hat.has(`${x},${y + h - 1}`); h++) {
+      let b = 0;
+      while (b < breit && hat.has(`${x + b},${y + h - 1}`)) b++;
+      breit = Math.min(breit, b);
+      for (let w = 1; w <= breit; w++) out.push([x, y, w, h]);
+    }
+  }
+  return out.sort((a, b) => a[2] * a[3] - b[2] * b[3] || a[1] - b[1] || a[0] - b[0] || a[3] - b[3]);
 }

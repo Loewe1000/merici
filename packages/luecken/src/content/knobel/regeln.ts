@@ -4,7 +4,8 @@
 import { formatNumber } from "../check";
 import { figurenZellen, type Figur } from "./zellen";
 import { oberflaeche, rechtecke, teile, umfang } from "./figuren";
-import { kartenWert, plaetzeVon, standPasst, wasFehlt } from "./brett";
+import { feldZahl, istFest, istFrei, kartenWert, plaetzeVon, standPasst, wasFehlt } from "./brett";
+import { genau } from "./genau";
 import { rechne, zahlAus } from "./rechnen";
 import type { Anzeige, Brett, KnobelRaetsel, Messung, RegelAngabe, Stand, Zelle } from "./typen";
 
@@ -34,15 +35,16 @@ export interface Versuch {
 }
 
 export type KnobelMessung = (versuch: Versuch, daten: Messung) => Messwert;
-/** null = erfüllt, sonst ein sachlicher Satz, was noch nicht passt (nie die Lösung) */
-export type KnobelRegel = (versuch: Versuch, daten: RegelAngabe) => string | null;
+/**
+ * null = erfüllt, sonst ein sachlicher Satz, was noch nicht passt (nie die Lösung). Mit stellen leuchtet auf, wovon der Satz spricht:
+ * Kästchen bzw. Punkte [x, y], Würfel [Spalte, Zeile, Höhe].
+ */
+export type KnobelRegel = (versuch: Versuch, daten: RegelAngabe) => string | { text: string; stellen: number[][] } | null;
 
 const messungen = new Map<string, KnobelMessung>();
 const regeln = new Map<string, KnobelRegel>();
 export function knobelMessung(name: string, messung: KnobelMessung): void { messungen.set(name, messung); }
 export function knobelRegel(name: string, regel: KnobelRegel): void { regeln.set(name, regel); }
-export const kenntRegel = (name: string): boolean => regeln.has(name);
-export const kenntMessung = (name: string): boolean => messungen.has(name);
 
 export function versuch(brett: Brett, stand: Stand): Versuch {
   const v: Versuch = {
@@ -51,14 +53,14 @@ export function versuch(brett: Brett, stand: Stand): Versuch {
     text: (platz) => { const k = brett.art === "karten" && stand.art === "karten" ? stand.plaetze[platz] : null; return brett.art === "karten" && k !== null && k !== undefined ? brett.karten[k]?.text ?? null : null; },
     wert: (platz) => { const k = brett.art === "karten" && stand.art === "karten" ? stand.plaetze[platz] : null; return brett.art === "karten" && k !== null && k !== undefined ? kartenWert(brett.karten[k]) : null; },
     farbe: (x, y) => (brett.art === "faerben" && stand.art === "faerben" && x >= 0 && y >= 0 && x < brett.spalten && y < brett.zeilen ? stand.farben[y * brett.spalten + x] : 0),
-    gefaerbt: (farbe) => (brett.art === "faerben" && stand.art === "faerben" ? figurenZellen(stand.farben, brett.spalten, farbe) : []),
+    gefaerbt: (farbe) => (brett.art === "faerben" && stand.art === "faerben" ? figurenZellen(stand.farben, brett.spalten, farbe).filter(([x, y]) => farbe !== 0 || !istFrei(brett, x, y)) : []),
     punkte: stand.art === "punkte" ? stand.punkte : [],
     hoehe: (x, y) => (brett.art === "bauen" && stand.art === "bauen" && x >= 0 && y >= 0 && x < brett.spalten && y < brett.zeilen ? stand.hoehen[y * brett.spalten + x] : 0),
     hoehen: stand.art === "bauen" ? stand.hoehen : [],
     zahl: (feld) => {
       if (brett.art !== "zahlen" || stand.art !== "zahlen") return null;
       const i = typeof feld === "number" ? feld : brett.felder.findIndex((f) => f.name === feld);
-      return zahlAus(stand.texte[i] ?? "");
+      return feldZahl(stand.texte[i]);
     },
     messe: (messung) => {
       const fn = messungen.get(messung.m);
@@ -73,7 +75,7 @@ export function versuch(brett: Brett, stand: Stand): Versuch {
 // Eingebaute Messungen
 
 const liste = (wert: unknown): number[] => (Array.isArray(wert) ? wert.filter((x): x is number => typeof x === "number") : []);
-const summeVon = (werte: readonly (number | null)[]): number | null => (werte.length && werte.every((w): w is number => w !== null) ? werte.reduce((a, b) => a + b, 0) : null);
+const summeVon = (werte: readonly (number | null)[]): number | null => (werte.length && werte.every((w): w is number => w !== null) ? genau(werte.reduce((a, b) => a + b, 0)) : null);
 /** Zahl aus Ziffernplätzen (von links nach rechts) */
 const zahlVon = (v: Versuch, plaetze: readonly number[]): number | null => {
   const ziffern = plaetze.map((p) => v.wert(p));
@@ -105,17 +107,17 @@ knobelMessung("mauer", (v, d) => {
   return reihe[typeof d.stelle === "number" ? d.stelle : 0] ?? null;
 });
 
-/** Färben: Zahl der gefärbten Kästchen. Daten: farbe (fehlt = alle Farben), zeile oder spalte (nur dort) */
-knobelMessung("kaestchen", (v, d) => v.gefaerbt(d.farbe as Figur).filter(([x, y]) => (d.zeile === undefined || y === d.zeile) && (d.spalte === undefined || x === d.spalte)).length);
-/** Färben: Umfang der Figur in Kästchenlängen. Daten: farbe */
-knobelMessung("umfang", (v, d) => umfang(v.gefaerbt(d.farbe as Figur)));
+/** Färben: Zahl der gefärbten Kästchen. Daten: farbe (fehlt = alle Farben, 0 = ungefärbt), zeile oder spalte (nur dort), neu: true = ohne die festen */
+knobelMessung("kaestchen", (v, d) => v.gefaerbt(d.farbe as Figur).filter(([x, y]) => (d.zeile === undefined || y === d.zeile) && (d.spalte === undefined || x === d.spalte) && !(d.neu && v.brett.art === "faerben" && istFest(v.brett, x, y))).length);
+/** Färben: Umfang der Figur in Kästchenlängen. Daten: farbe, start: true = Umfang der festen Figur vom Anfang */
+knobelMessung("umfang", (v, d) => umfang(d.start && v.brett.art === "faerben" ? (v.brett.fest ?? []).map(([x, y]): Zelle => [x, y]) : v.gefaerbt(d.farbe as Figur)));
 /** Färben: Zahl der getrennten Teile. Daten: farbe */
 knobelMessung("teile", (v, d) => teile(v.gefaerbt(d.farbe as Figur)));
 /** Färben: Zahl aller Rechtecke in der Figur. Daten: farbe */
 knobelMessung("rechtecke", (v, d) => rechtecke(v.gefaerbt(d.farbe as Figur)));
 
-/** Punkte: Zahl der gesetzten Punkte */
-knobelMessung("punkte", (v) => v.punkte.length);
+/** Punkte: Zahl der gesetzten Punkte. Daten: alle: true = die gegebenen zählen mit */
+knobelMessung("punkte", (v, d) => v.punkte.length + (d.alle && v.brett.art === "punkte" ? v.brett.fest?.length ?? 0 : 0));
 
 /** Bauen: Zahl der Würfel, sichtbare Kästchen rundum (auch unten), Zahl der Türme, höchster Turm */
 knobelMessung("wuerfel", (v) => v.hoehen.reduce((a, b) => a + b, 0));
@@ -129,10 +131,16 @@ knobelMessung("teiler", (v, d) => { const n = v.zahl((d.feld as number | undefin
 // ---------------------------------------------------------------------------
 // Eingebaute Regeln
 
-const zeig = (wert: Messwert): string => (typeof wert === "number" ? formatNumber(wert) : wert ?? "?");
-/** {ist} und {soll} in einem eigenen Satz einsetzen */
-const satz = (vorlage: unknown, ist: Messwert, soll: Messwert, sonst: string): string => (typeof vorlage === "string" ? vorlage : sonst).replaceAll("{ist}", zeig(ist)).replaceAll("{soll}", zeig(soll));
-const messungAus = (d: RegelAngabe): Messung => d.wert as Messung;
+export const zeig = (wert: Messwert): string => (typeof wert === "number" ? formatNumber(wert) : wert ?? "?");
+/** {ist} und {soll} in einem eigenen Satz einsetzen; {Kind|Kinder} = Einzahl, wenn ist 1 ist, sonst Mehrzahl */
+export const satz = (vorlage: unknown, ist: Messwert, soll: Messwert, sonst: string): string => (typeof vorlage === "string" ? vorlage : sonst).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, eins: string, mehr: string) => (ist === 1 ? eins : mehr)).replaceAll("{ist}", zeig(ist)).replaceAll("{soll}", zeig(soll));
+export const messungAus = (d: RegelAngabe): Messung => d.wert as Messung;
+/** Meldung zu einem Wert neben dem Ziel: {ist}, {soll}, {d} = Abstand. Daten: zuviel, zuwenig, unterNull */
+export const danebenSatz = (d: RegelAngabe, ist: number, soll: number, name = "Der Wert"): string => {
+  const vorlage = ist < 0 && typeof d.unterNull === "string" ? d.unterNull : ist > soll ? d.zuviel ?? `${name} ist {ist}. Das sind {d} zu viel.` : d.zuwenig ?? `${name} ist {ist}. Das sind {d} zu wenig.`;
+  const d2 = genau(Math.abs(ist - soll));
+  return satz(d2 === 1 ? String(vorlage).replaceAll("Das sind {d}", "Das ist {d}").replaceAll("Es fehlen {d}", "Es fehlt {d}") : vorlage, ist, soll, "").replaceAll("{d}", zeig(d2));
+};
 const nameAus = (d: RegelAngabe): string => (typeof d.name === "string" ? d.name : "Der Wert");
 
 /** Messwert genau gleich ziel. Daten: wert (Messung), ziel, name („Die Spitze“), satz (eigener Satz mit {ist} und {soll}) */
@@ -185,7 +193,14 @@ knobelRegel("spiegelbildlich", (v, d) => {
 knobelRegel("jeReihe", (v, d) => {
   if (v.brett.art !== "faerben") return null;
   const zellen = v.gefaerbt(d.farbe as Figur), je = d.je ?? "beide";
-  const pruefe = (n: number, wo: 0 | 1, wort: string) => { for (let i = 0; i < n; i++) { const ist = zellen.filter((z) => z[wo] === i).length; if (ist !== d.anzahl) return `In ${wort} ${i + 1} ${ist === 1 ? "ist" : "sind"} ${ist} gefärbt, gesucht ${d.anzahl === 1 ? "ist" : "sind"} ${zeig(d.anzahl as number)}.`; } return null; };
+  const { spalten, zeilen } = v.brett;
+  const pruefe = (n: number, wo: 0 | 1, wort: string) => {
+    for (let i = 0; i < n; i++) {
+      const ist = zellen.filter((z) => z[wo] === i).length;
+      if (ist !== d.anzahl) return { text: `In ${wort} ${i + 1} ${ist === 1 ? "ist" : "sind"} ${ist} gefärbt, gesucht ${d.anzahl === 1 ? "ist" : "sind"} ${zeig(d.anzahl as number)}.`, stellen: Array.from({ length: wo ? spalten : zeilen }, (_, k) => (wo ? [k, i] : [i, k])) };
+    }
+    return null;
+  };
   return (je !== "spalte" ? pruefe(v.brett.zeilen, 1, "Zeile") : null) ?? (je !== "zeile" ? pruefe(v.brett.spalten, 0, "Spalte") : null);
 });
 /** Färben: genau diese Kästchen (Nummern zeilenweise ab 0). Daten: felder, farbe. Die Meldung zählt nur, sie zeigt keine Stelle. */
@@ -208,9 +223,11 @@ knobelRegel("genauPunkte", (v, d) => {
 // Prüfen
 
 export interface Befund {
-  /** offen = noch nicht vollständig (kein Versuch) */
-  status: "ok" | "falsch" | "offen";
+  /** offen = noch nicht vollständig (kein Versuch), mehr = stimmt schon, aber es geht noch besser (kein Fehlversuch) */
+  status: "ok" | "falsch" | "offen" | "mehr";
   meldung: string | null;
+  /** wovon die Meldung spricht (leuchtet im Brett auf) */
+  stellen?: number[][];
 }
 
 /** Prüft einen Versuch. Unbekannte Regeln werfen: der Aufrufer macht die Aufgabe dann unprüfbar statt sie falsch zu werten. */
@@ -219,22 +236,72 @@ export function pruefeVersuch(raetsel: Pick<KnobelRaetsel, "brett" | "regeln">, 
   const fehlt = wasFehlt(raetsel.brett, stand);
   if (fehlt) return { status: "offen", meldung: fehlt };
   const v = versuch(raetsel.brett, stand);
+  let mehr: Befund | null = null;
   for (const angabe of raetsel.regeln) {
     const regel = regeln.get(angabe.r);
     if (!regel) throw new Error(`Knobelbrett: Regel „${angabe.r}“ ist nicht angemeldet`);
     const meldung = regel(v, angabe);
-    if (meldung !== null) return { status: "falsch", meldung: angabe.sonst ?? meldung };
+    if (meldung === null) continue;
+    const weiter = angabe.weiter ?? angabe.r === "bestes";
+    const befund: Befund = { status: weiter ? "mehr" : "falsch", meldung: angabe.sonst ?? (typeof meldung === "string" ? meldung : meldung.text), ...(typeof meldung === "string" ? {} : { stellen: meldung.stellen }) };
+    if (!weiter) return befund;
+    mehr ??= befund;
   }
-  return { status: "ok", meldung: null };
+  return mehr ?? { status: "ok", meldung: null };
+}
+
+/** Gelten alle diese Bedingungen? (Sätze nach dem Lösen) */
+export const gilt = (brett: Brett, stand: Stand, bedingungen: readonly RegelAngabe[]): boolean => {
+  const v = versuch(brett, stand);
+  return bedingungen.every((angabe) => regeln.get(angabe.r)?.(v, angabe) === null);
+};
+
+/** {1}, {2} … durch Messwerte ersetzen */
+export const mitWerten = (text: string, v: Versuch, werte: readonly Messung[] = []): string => text.replace(/\{(\d+)\}/g, (_, n) => { const m = werte[Number(n) - 1]; return m ? zeig(v.messe(m)) : "?"; });
+
+/** Satz nach dem Lösen, passend zum gelösten Versuch */
+export function ueberraschungVon(raetsel: Pick<KnobelRaetsel, "brett" | "ueberraschung" | "ueberraschungen">, stand: Stand): string | null {
+  try {
+    const passend = raetsel.ueberraschungen?.find((satz) => gilt(raetsel.brett, stand, satz.wenn ?? []));
+    if (passend) return mitWerten(passend.text, versuch(raetsel.brett, stand), passend.werte);
+  } catch { /* unbekannte Messung: fester Satz */ }
+  return raetsel.ueberraschung ?? null;
+}
+
+/**
+ * Bestwert bisher je Zeile der Anzeige: zählt jeder vollständige Versuch, an dem nichts falsch ist (Status ok oder mehr). Liefert die neue Liste
+ * oder dieselbe, wenn sich nichts ändert.
+ */
+export function bestwerte(raetsel: Pick<KnobelRaetsel, "brett" | "regeln" | "anzeige">, stand: Stand, bisher: readonly (number | null)[]): (number | null)[] {
+  const zeilen = raetsel.anzeige ?? [];
+  const alt = zeilen.map((_, i) => bisher[i] ?? null);
+  if (!zeilen.some((z) => z.bisher)) return bisher as (number | null)[];
+  try {
+    const status = pruefeVersuch(raetsel, stand).status;
+    if (status !== "ok" && status !== "mehr") return bisher as (number | null)[];
+    const v = versuch(raetsel.brett, stand);
+    const neu = zeilen.map((zeile, i) => {
+      const wert = zeile.bisher ? v.messe(zeile.wert) : null;
+      if (typeof wert !== "number") return alt[i];
+      return alt[i] === null ? wert : zeile.bisher === "klein" ? Math.min(alt[i], wert) : Math.max(alt[i], wert);
+    });
+    return neu.some((w, i) => w !== alt[i]) ? neu : (bisher as (number | null)[]);
+  } catch { return bisher as (number | null)[]; }
+}
+
+/** Zeile für den Zettel mit den letzten Versuchen; null = noch nicht vollständig */
+export function zettelZeile(raetsel: Pick<KnobelRaetsel, "brett" | "verlauf">, stand: Stand): string | null {
+  if (!raetsel.verlauf || wasFehlt(raetsel.brett, stand)) return null;
+  try { const wert = versuch(raetsel.brett, stand).messe(raetsel.verlauf.zeile); return wert === null ? null : zeig(wert); } catch { return null; }
 }
 
 /** Werte der Zeile „Dein Versuch gerade“ */
-export function messwerte(raetsel: Pick<KnobelRaetsel, "brett" | "anzeige">, stand: Stand): { name: string; wert: string; ziel: string | null; offen: boolean }[] {
+export function messwerte(raetsel: Pick<KnobelRaetsel, "brett" | "anzeige">, stand: Stand): { name: string; wert: string; ziel: string | null; offen: boolean; bisher?: "klein" | "gross"; breit?: true; einheit?: string }[] {
   const v = versuch(raetsel.brett, stand);
   return (raetsel.anzeige ?? []).map((zeile: Anzeige) => {
     let wert: Messwert = null;
     try { wert = v.messe(zeile.wert); } catch { /* unbekannte Messung: offen */ }
     const mit = (text: string) => text + (zeile.einheit ? "\u202f" + zeile.einheit : "");
-    return { name: zeile.name, wert: wert === null ? "?" : mit(zeig(wert)), ziel: zeile.ziel === undefined ? null : mit(zeig(zeile.ziel)), offen: wert === null };
+    return { name: zeile.name, wert: wert === null ? "?" : mit(zeig(wert)), ziel: zeile.ziel === undefined ? null : mit(zeig(zeile.ziel)), offen: wert === null, ...(zeile.bisher ? { bisher: zeile.bisher } : {}), ...(zeile.breit ? { breit: true as const } : {}), ...(zeile.einheit ? { einheit: zeile.einheit } : {}) };
   });
 }

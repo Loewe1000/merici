@@ -1,0 +1,224 @@
+/* Erweiterte Felder: Päckchen, Lampen, Schilder, Zaun, Karte, Vierecke, Ansichten, durchsichtiges Gebäude. Grundlage: knobel.css */
+.knb { --knb-rot: #c8372d; --knb-gruen: #2f7d4f; --f1: var(--draw-1); --f2: var(--draw-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb { --knb-rot: #e0635a; --knb-gruen: #58b27c; } }
+:root[data-theme="dark"] .knb { --knb-rot: #e0635a; --knb-gruen: #58b27c; }
+
+/* ---------- Färben ---------- */
+.knb-zelle .knb-farbe, .f1 > .knb-farbe { fill: var(--f1); }
+.knb-zelle.f2 .knb-farbe, .f2 > .knb-farbe { fill: var(--f2); }
+.knb-zelle.fest.f1 .knb-farbe { fill: color-mix(in srgb, var(--f1) 72%, #000); }
+.knb-zelle.fest.f2 .knb-farbe { fill: color-mix(in srgb, var(--f2) 72%, #000); }
+.knb-farbe.still { animation: none; }
+.knb-mustern { pointer-events: none; }
+.knb-tupfer.f1 { background: var(--f1); }
+.knb-tupfer.f2 { background: var(--f2); }
+.gemustert .knb-tupfer.f1 { background: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / .4) 4px 6px), var(--f1); }
+.knb-tupfer.f0 { background: var(--surface); border: 2px solid var(--line-strong, var(--line)); }
+.knb-tupfer.f3 { background: linear-gradient(45deg, transparent 44%, var(--ink) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--ink) 44% 56%, transparent 56%), var(--surface); border: 2px solid var(--line-strong, var(--line)); }
+.knb-kreuz { fill: none; stroke: var(--muted); stroke-width: .05; stroke-linecap: round; opacity: .65; }
+.knb-stelle { fill: none; stroke: var(--accent-2); stroke-width: .07; pointer-events: none; animation: knb-blende .2s ease-out; }
+.knb-hell { fill: #ffd84d; fill-opacity: .5; stroke: #ffd84d; stroke-width: .12; pointer-events: none; animation: knb-blende .12s ease-out; }
+.knb-svg.leise .knb-farbe { opacity: .55; }
+.knb-legende { height: 46px; margin: 0; display: flex; align-items: flex-end; justify-content: center; gap: 6px; color: var(--muted); font-size: 1rem; font-weight: 600; white-space: nowrap; }
+.knb-legende.aus { visibility: hidden; }
+.knb-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.knb-lauf { min-width: 190px; justify-content: center; font-variant-numeric: tabular-nums; }
+.knb-lauf:disabled { opacity: .45; cursor: default; }
+
+.knb-paket .karton { fill: #e2bf8e; stroke: #a87b45; stroke-width: .03; }
+.knb-svg.paket .knb-grund { stroke: none; fill: transparent; }
+.knb-svg.paket .knb-zelle:focus-visible .karton { stroke: var(--focus); stroke-width: .1; }
+.knb-band { fill: #fff3d6; fill-opacity: .75; }
+.knb-svg.paket .knb-zelle:not(.f1):not(.f2) .knb-schrift { fill: #3b2a14; }
+/* ruhiger Rand um die Zahl, damit das Muster nicht hineinläuft */
+.knb-svg.paket .knb-zelle.f1 .knb-schrift { stroke: var(--f1); stroke-width: 12; stroke-linejoin: round; paint-order: stroke; }
+.knb-svg.paket .knb-zelle.f2 .knb-schrift { stroke: var(--f2); stroke-width: 12; stroke-linejoin: round; paint-order: stroke; }
+.knb-svg.paket .knb-kreuz { stroke: #6b4a22; }
+
+.knb-randwert { font-weight: 750; text-anchor: middle; dominant-baseline: central; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.knb-randwert.links { text-anchor: start; }
+.knb-randziel { text-anchor: middle; dominant-baseline: central; fill: var(--muted); font-weight: 600; }
+text.knb-still, .knb-still text { fill: var(--muted); }
+.knb-anteil { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-anteil line { stroke: var(--ink); stroke-width: .025; }
+.knb-still .knb-anteil line { stroke: var(--muted); }
+.knb-still .knb-anteil { fill: var(--muted); }
+.knb-haengeschild { animation: knb-blende .2s ease-out; }
+.knb-haengeschild rect { fill: var(--hint-soft); stroke: var(--hint); stroke-width: .035; }
+.knb-haengeschild line { stroke: var(--hint); stroke-width: .035; }
+.knb-schilder { height: 104px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; max-width: 100cqw; }
+.knb-haufen { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; }
+.knb-haufenname { width: 62px; color: var(--muted); font-size: .95rem; font-weight: 600; }
+.knb-schild { min-width: 40px; height: 46px; padding: 0 5px; display: grid; place-items: center; border-radius: 9px; border: 1.5px solid var(--hint); background: var(--hint-soft); font-size: 1rem; line-height: 1; }
+.knb-schild.haengt { border: 1.5px dashed var(--line-strong, var(--line)); background: none; }
+.knb-schild.haengt > * { visibility: hidden; }
+.knb-bruch { display: grid; justify-items: center; }
+.knb-bruch b:first-child { border-bottom: 2px solid currentColor; padding: 0 3px 2px; }
+.knb-bruch b:last-child { padding-top: 2px; }
+@media (min-width: 1500px) and (min-height: 900px) {
+  .knb-schilder { height: 134px; } .knb-haufen { gap: 8px; }
+  .knb-schild { min-width: 56px; height: 64px; font-size: 1.45rem; } .knb-haufenname { width: 92px; font-size: 1.2rem; }
+}
+
+.knb-stein-bild { pointer-events: none; }
+.knb-stein-bild .schatten { fill: var(--ink); opacity: .16; }
+.knb-stein-bild .fels { fill: #8d9296; stroke: #5f6468; stroke-width: .025; stroke-linejoin: round; }
+.knb-stein-bild .licht { fill: #fff; opacity: .35; }
+.knb-frei { cursor: default; }
+.knb-frei .knb-grund { fill: color-mix(in srgb, var(--surface-2) 80%, var(--surface)); }
+.knb-baum { pointer-events: none; }
+.knb-baum .stamm { fill: #8a5f3a; }
+.knb-baum .laub { fill: #3f8a55; }
+.knb-baum .hell { fill: #6cb37c; }
+
+.knb-taste-feld { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: .025; }
+.knb-zelle.f1 .knb-taste-feld { fill: color-mix(in srgb, var(--f1) 20%, var(--surface)); stroke: var(--f1); stroke-width: .05; }
+.knb-zelle:focus-visible .knb-taste-feld { stroke: var(--focus); stroke-width: .1; }
+.knb-svg.kind .knb-zelle:focus-visible { outline: none; }
+.knb-kind .pulli { fill: #a9b3bb; }
+.knb-kind.an .pulli { fill: var(--f1); }
+.knb-kind .arm { fill: none; stroke: var(--f1); stroke-width: .1; stroke-linecap: round; }
+.knb-kind .auge { fill: #2b2320; }
+.knb-kind .mund { fill: none; stroke: #2b2320; stroke-width: .02; stroke-linecap: round; }
+.knb-kind .nummer { font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #1d2327; }
+.knb-kind.an .nummer { fill: var(--surface); }
+
+.knb-lampen { cursor: default; }
+.knb-lampen .leitung { stroke: var(--line-strong, var(--line)); stroke-width: .04; }
+.knb-lampe .kabel { stroke: var(--line-strong, var(--line)); stroke-width: .03; }
+.knb-lampe .fassung { fill: #6d747a; }
+.knb-lampe .birne { fill: var(--surface-2); stroke: var(--muted); stroke-width: .025; }
+.knb-lampe.an .birne { fill: #ffd84d; stroke: #b98900; }
+.knb-lampe .ring { fill: none; stroke: var(--ink); stroke-width: .05; }
+.knb-lampe .strahlen line { stroke: #d9a300; stroke-width: .04; stroke-linecap: round; }
+.knb-lampe text { font-weight: 750; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-lampe.an text { fill: #3a2c00; }
+.knb-vorhang .stoff { fill: #9c3f4b; }
+.knb-vorhang .falte { fill: #853440; }
+.knb-vorhang .stange { stroke: #6d747a; stroke-width: .07; stroke-linecap: round; }
+.knb-vorhang .zettel { fill: #fff8ea; }
+.knb-vorhang > text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #3b2a14; }
+
+.knb-zaun { pointer-events: none; }
+.knb-zaun line { stroke: #6b4526; stroke-width: .07; }
+.knb-zaun circle { fill: #f4e3c8; stroke: #6b4526; stroke-width: .035; }
+
+/* ---------- Punkte ---------- */
+.knb-gitter.punkte line { display: none; }
+.knb-gitter circle { fill: var(--line-strong, var(--muted)); }
+.knb-fund { fill: var(--accent-2); fill-opacity: .22; stroke: var(--accent-2); stroke-width: .08; stroke-linejoin: round; pointer-events: none; animation: knb-blende .2s ease-out; }
+.knb-ort .platz, .knb-schatz .platz { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: .03; }
+.knb-ort .stein { fill: #a7adb2; stroke: #5f6468; stroke-width: .02; stroke-linejoin: round; }
+.knb-ort .dunkel { fill: #3d4246; }
+.knb-ort .holz { fill: #8a5f3a; }
+.knb-ort .laub { fill: #3f8a55; }
+.knb-ort .dach { fill: #b0523c; }
+.knb-ort .wasser { fill: #5aa7d6; }
+.knb-ort .fluegel path { fill: none; stroke: #6b4526; stroke-width: .05; stroke-linecap: round; }
+.knb-schatz .kiste, .knb-schatz .deckel { fill: #a8692f; stroke: #5d3714; stroke-width: .025; }
+.knb-schatz .band { fill: none; stroke: #5d3714; stroke-width: .035; }
+.knb-schatz .schloss { fill: #ffd84d; stroke: #5d3714; stroke-width: .02; }
+.knb-schatz .platz { stroke: var(--accent); stroke-width: .05; }
+.knb-wege path { fill: none; stroke: var(--draw-1); stroke-width: .07; stroke-linecap: round; stroke-linejoin: round; }
+.knb-wege .w1 { stroke: var(--draw-2); stroke-dasharray: .2 .14; }
+.knb-wege .w2 { stroke: var(--knb-gruen); stroke-dasharray: .001 .15; stroke-width: .09; }
+.knb-wege .w3 { stroke: var(--draw-3); stroke-dasharray: .28 .12 .001 .12; }
+.knb-wegzeilen { width: 100%; max-width: 620px; padding-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.knb-wegzeile { height: 46px; min-width: 0; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .98rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.knb-wegzeile { border: 1.5px solid var(--line-strong, var(--line)); cursor: pointer; }
+button.knb-wegzeile:disabled { cursor: default; }
+.knb-wegzeile.gestrichen { background: none; color: var(--muted); }
+.knb-wegzeile.gestrichen .knb-kaestchen, .knb-wegzeile.gestrichen .knb-meter { text-decoration: line-through 2px; }
+.knb-ortbild { flex: none; width: 36px; height: 36px; }
+.knb-strichart { flex: none; width: 26px; height: 16px; }
+.knb-meter { margin-left: auto; }
+.knb-formen { width: 100%; max-width: 620px; padding-top: 6px; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
+.knb-form { height: 48px; min-width: 0; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--line-strong, var(--line)); border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: .98rem; font-weight: 650; }
+.knb-form > svg:first-child { flex: none; width: 28px; height: 20px; overflow: visible; }
+.knb-form polygon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.knb-form.da { border: 1.5px solid var(--good); background: var(--good-soft); color: var(--ink); cursor: pointer; }
+.knb-fund.gut { fill: var(--good); stroke: var(--good); }
+.knb-form.da polygon { fill: var(--good); fill-opacity: .3; }
+.knb-form.an { box-shadow: inset 0 0 0 1.5px var(--good); }
+.knb-formstand { width: 18px; display: grid; color: var(--good); }
+.knb-hinweis { height: 34px; margin: 0; display: flex; align-items: flex-end; color: var(--muted); font-size: .98rem; font-weight: 600; }
+
+/* ---------- Bauen ---------- */
+.knb-bauen { --f: .86; --u: min(calc(100cqw / (var(--bp) + .7 + var(--bb) * var(--f))), calc((100cqh - var(--fuss, 0px)) / max(var(--hp), var(--hb) * var(--f))), var(--u-max)); }
+.knb-gebaeude { width: calc(var(--u) * var(--bb) * var(--f)); height: calc(var(--u) * var(--hb) * var(--f)); }
+.knb-planzeile { display: flex; }
+.knb-planfeld.wischt, .knb-planfeld.wischt .knb-turm { touch-action: none; }
+.knb-turm.baum { background: color-mix(in srgb, #3f8a55 12%, var(--surface)); }
+.knb-turm.baum svg { width: 82%; height: 82%; }
+.knb-turm.markiert { box-shadow: inset 0 0 0 4px var(--accent-2); }
+.knb-ansicht { flex: none; display: block; }
+.knb-balken rect { fill: none; stroke: none; }
+.knb-balken rect.soll { stroke: var(--muted); stroke-width: .03; fill: var(--surface); }
+.knb-balken rect.ist { fill: var(--draw-1); }
+.knb-balken rect.zuviel { fill: color-mix(in srgb, var(--draw-1) 35%, var(--surface)); stroke: var(--draw-1); stroke-width: .03; stroke-dasharray: .06 .05; }
+.knb-balken text { font-weight: 750; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-balken.stimmt text { fill: var(--good); }
+.knb-balken .haken { fill: none; stroke: var(--good); stroke-width: .06; stroke-linecap: round; stroke-linejoin: round; }
+.knb-planzeile .knb-vorn { min-height: 0; font-size: min(.95rem, calc(var(--u) * .4)); }
+.knb-vorn.rechts { flex: 1; text-align: center; line-height: 1.15; padding-top: 4px; }
+.knb-wuerfel.glas polygon { fill-opacity: .1; stroke-opacity: .45; }
+.knb-wuerfel.holz polygon { stroke: #7a5226; }
+.knb-wuerfel.holz .vorn { fill: #e2bf8e; }
+.knb-wuerfel.holz .seite { fill: #c0935a; }
+.knb-wuerfel.holz .oben { fill: #f0d9b5; }
+.knb-hervor { fill: var(--accent-2); fill-opacity: .25; stroke: var(--accent-2); stroke-width: .08; stroke-linejoin: round; pointer-events: none; animation: knb-blende .2s ease-out; }
+.knb-bauleiste { display: flex; justify-content: center; gap: 14px; }
+@container knobelbrett (max-width: 520px) { .knb-bauleiste { gap: 6px; } .knb-durch { width: 46px; padding: 0; justify-content: center; } .knb-durch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.knb-hoehen { gap: 0; }
+.knb-hoehen i { width: 6px; }
+.knb-hoehen .knb-wahl { width: clamp(44px, 9cqw, 60px); padding: 0; justify-content: center; border-radius: 0; margin-left: -2px; font-size: 1.15rem; }
+.knb-hoehen .knb-wahl.an { position: relative; z-index: 1; }
+.knb-hoehen .knb-wahl:first-child, .knb-hoehen i + .knb-wahl { border-radius: 12px 0 0 12px; }
+.knb-hoehen .knb-wahl:last-child, .knb-hoehen .knb-wahl:has(+ i) { border-radius: 0 12px 12px 0; }
+/* hoch: kleine Pläne über dem Gebäude, große daneben mit kleinerem Bild, damit die Felder groß genug zum Tippen bleiben */
+@container knobelbrett (max-aspect-ratio: 1/1) {
+  .knb-bauen:not(.gross) { --u: min(calc(100cqw / max(var(--bp), var(--bb) * var(--f))), calc((100cqh - var(--fuss, 0px)) / (var(--hp) + .2 + var(--hb) * var(--f))), var(--u-max)); }
+}
+@container knobelbrett (max-width: 520px) {
+  .knb-bauen.gross { --f: .4; --u: min(calc(100cqw / (var(--bp) + .15 + var(--bb) * var(--f))), calc((100cqh - var(--fuss, 0px)) / max(var(--hp), var(--hb) * var(--f))), var(--u-max)); }
+  .knb-bauen.gross .knb-bauplatz { flex-direction: row; gap: calc(var(--u) * .12); }
+}
+@container knobelbrett (min-width: 521px) { .knb-bauen.gross .knb-bauplatz { flex-direction: row; gap: calc(var(--u) * .6); } }
+.knb-lesen .knb-bauen { --u: min(calc(100cqw / (var(--bp) + .7 + var(--bb) * var(--f))), var(--u-max)); }
+
+/* ---------- schmale Bretter (Handy) ---------- */
+@container knobelbrett (max-width: 520px) {
+  .knb-wegzeile { gap: 4px; display: grid; grid-template-columns: 34px 24px 1fr; line-height: 1.15; text-align: left; }
+  .knb-wegzeile .knb-ortbild { grid-row: 1 / 3; }
+  .knb-wegzeile .knb-strichart { grid-row: 1 / 3; }
+  .knb-wegzeile .knb-kaestchen { grid-column: 3; align-self: end; }
+  .knb-wegzeile .knb-meter { grid-column: 3; align-self: start; margin: 0; }
+  .knb-wegzeile { row-gap: 1px; }
+  .knb-form { position: relative; flex-direction: column; gap: 1px; padding: 0 2px; font-size: .84rem; line-height: 1.1; }
+  .knb-form > svg:first-child { height: 18px; }
+  .knb-formstand { position: absolute; top: 3px; right: 4px; }
+}
+/* sehr niedrig (Handy mit den Leisten des Browsers): lose Schilder neben die Flagge statt darunter */
+@container knobelbrett (max-width: 520px) and (max-height: 330px) {
+  .knb-faerben:has(> .knb-schilder) { flex-direction: row; gap: 8px; --u: min(calc((100cqw - 84px) / var(--b)), calc(100cqh / var(--h)), var(--u-max)); }
+  .knb-schilder { width: 76px; height: auto; justify-content: center; }
+  .knb-haufen { gap: 4px; }
+  .knb-haufenname { width: 100%; text-align: center; font-size: .85rem; line-height: 1; }
+  .knb-schild { min-width: 36px; width: 36px; height: 36px; padding: 0; font-size: .85rem; }
+}
+@container knobelbrett (max-width: 520px) and (max-height: 330px) {
+  .knb-punkte:has(> .knb-formen) { --u: min(calc((100cqw - 108px) / var(--b)), calc((100cqh - 36px) / var(--h)), var(--u-max)); display: grid; grid-template: 1fr 36px / auto 102px; gap: 0 6px; align-content: center; justify-items: center; align-items: center; }
+  .knb-punkte > .knb-formen { grid-area: 1 / 2 / 3 / 3; padding: 0; grid-template-columns: 1fr; gap: 3px; }
+  .knb-form { height: 44px; font-size: .74rem; }
+  .knb-punkte > .knb-hinweis { height: 36px; align-items: center; font-size: .84rem; line-height: 1.15; }
+}
+/* Bretter mit viel Beiwerk bekommen am Handy mehr Höhe; die Seite rollt dann ein kleines Stück */
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 780px) {
+  .knobel-spiel:has(button.knb-wegzeile, .knb-ansicht, .knb-durch, .knb-schilder) { min-height: 670px; }
+  /* vier Zeilen mit Ansichten daneben: sonst wären die Felder nur 34 px groß */
+  .knobel-spiel:has(.knb-ansicht):has([data-zelle="3-3"]) { min-height: 725px; }
+}
+@media (max-width: 599px) and (orientation: portrait) and (min-height: 781px) and (max-height: 900px) {
+  .knobel-spiel:has(.knb-ansicht, .knb-schilder) { min-height: 740px; }
+  .knobel-spiel:has(.knb-durch) { min-height: 692px; }
+}

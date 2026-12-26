@@ -4,6 +4,9 @@ import type { FachLuecke, GapInput, GapVerdict, Step } from "../types";
 import type { AnyGap } from "../check";
 import { leererStand } from "./brett";
 import { pruefeVersuch } from "./regeln";
+import "./regeln-felder";
+import "./regeln-karten";
+import "./regeln-zahlen";
 import type { KnobelContent, KnobelEingabe, KnobelRaetsel } from "./typen";
 
 declare module "../types" {
@@ -30,6 +33,8 @@ export const knobelPruefung: FachPruefung = {
     if (input.kind !== "knobel") return { status: "error" };
     const befund = pruefeVersuch(gap, input.stand);
     if (befund.status === "ok") return { status: "ok" };
+    // „Es geht noch mehr“: weder richtig noch falsch
+    if (befund.status === "mehr") return { status: "remark", message: befund.meldung ?? "Es geht noch mehr." };
     return befund.status === "offen" ? { status: "empty", ...(befund.meldung ? { message: befund.meldung } : {}) } : { status: "error", ...(befund.meldung ? { message: befund.meldung } : {}) };
   },
 };

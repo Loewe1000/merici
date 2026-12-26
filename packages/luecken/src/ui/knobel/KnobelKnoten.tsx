@@ -1,6 +1,7 @@
 // Knobelbrett als Inhalt zum Ansehen: Vorschau (leer), „Lösung zeigen“ (Musterlösung), Verlauf (Versuch des Kindes).
 import { leererStand, standPasst, type KnobelContent } from "../../content/knobel";
 import { useGap } from "../content/gaps";
+import { RichText } from "../content/richText";
 import { KnobelBrett } from "./KnobelBrett";
 import { Messwerte } from "./Messwerte";
 import "./knobel.css";
@@ -13,7 +14,8 @@ export function KnobelKnoten({ node }: { node: KnobelContent }) {
   const leer = JSON.stringify(stand) === JSON.stringify(leererStand(raetsel.brett));
   return (
     <div className="knb-lesen">
-      <KnobelBrett brett={raetsel.brett} stand={stand} />
+      {raetsel.regelzeile && <p className="knobel-regelzeile"><RichText text={raetsel.regelzeile} formulas /></p>}
+      <KnobelBrett brett={raetsel.brett} stand={stand} geloest={!leer} />
       {!leer && <Messwerte raetsel={raetsel} stand={stand} />}
     </div>
   );

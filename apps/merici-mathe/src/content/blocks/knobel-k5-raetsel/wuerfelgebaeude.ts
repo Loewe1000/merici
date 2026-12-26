@@ -1,117 +1,57 @@
-// knobel-volumen-wuerfelgebaeude: ein Gebäude mit vorgegebener Würfelzahl und Oberfläche bauen (Stufe 1, 2),
-// möglichst viele Würfel mit begrenzter Oberfläche verbauen (Stufe 3).
-import { knobelAufgabe, oberflaeche, type BauenBrett } from "@schule/luecken/src/content/knobel";
-import type { Rng } from "../../types";
-import { type Draft, fmt, pick, raetselBlock, randInt, retry } from "../util-knobel5";
+// knobel-volumen-wuerfelgebaeude: ein Gebäude, das von vorn und von rechts aussieht wie verlangt, mit wenigen Würfeln.
+import { knobelAufgabe, vonRechts, vonVorn } from "@schule/luecken/src/content/knobel";
+import type { Level, Rng } from "../../types";
+import { type Draft, fmt, raetselBlock } from "../util-knobel5";
+import { bilder, stellen, ziehe } from "./felder";
+import { reihe } from "./suche";
+import { hoehenAus, tuermeSatz, turmOrte } from "./tuerme";
 
-type Turm = [number, number, number];
-const SPALTEN = 3, ZEILEN = 3, HOCH = 3;
-
-/** alle Gebäude auf 3 mal 3 Feldern mit diesen festen Türmen, nach „Würfel,Oberfläche“ sortiert (höchstens je 40 gemerkt) */
-export function gebaeude(fest: readonly Turm[]): Map<string, { n: number; o: number; zahl: number; beispiele: number[][] }> {
-  const out = new Map<string, { n: number; o: number; zahl: number; beispiele: number[][] }>();
-  const h = Array.from({ length: SPALTEN * ZEILEN }, () => 0);
-  const frei = h.map((_, i) => i).filter((i) => !fest.some(([x, y]) => y * SPALTEN + x === i));
-  for (const [x, y, z] of fest) h[y * SPALTEN + x] = z;
-  const setze = (k: number, n: number) => {
-    if (k === frei.length) {
-      const o = oberflaeche(h, SPALTEN), key = `${n},${o}`, eintrag = out.get(key);
-      if (!eintrag) out.set(key, { n, o, zahl: 1, beispiele: [[...h]] });
-      else { eintrag.zahl++; if (eintrag.beispiele.length < 40) eintrag.beispiele.push([...h]); }
-      return;
-    }
-    for (let z = 0; z <= HOCH; z++) { h[frei[k]] = z; setze(k + 1, n + z); }
-    h[frei[k]] = 0;
-  };
-  setze(0, fest.reduce((s, t) => s + t[2], 0));
-  return out;
-}
-
-const bleibt = (n: number) => `${n === 1 ? "Der umrandete Turm bleibt" : "Die umrandeten Türme bleiben"} stehen, auch die Quadrate unten zählen.`;
-const brettMit = (fest: Turm[]): BauenBrett => ({ art: "bauen", spalten: SPALTEN, zeilen: ZEILEN, hoch: HOCH, ...(fest.length ? { fest } : {}) });
-const felder = (rng: Rng, anzahl: number, hoehen: () => number): Turm[] => {
-  const orte: Turm[] = [];
-  while (orte.length < anzahl) { const x = randInt(rng, 0, SPALTEN - 1), y = randInt(rng, 0, ZEILEN - 1); if (!orte.some((t) => t[0] === x && t[1] === y)) orte.push([x, y, hoehen()]); }
-  return orte;
+/** Höhenplan einer Lösung mit der kleinsten Zahl von Würfeln, T Baum. Die Ansichten ergeben sich daraus. */
+export const PLAENE: Record<Level, string[]> = {
+  1: bilder(`.2./..3/3.. .2./.2./3.1 3.3/.2./..1 33./..1/..2 ..2/1../.3. ..1/1../.3. ..2/32./..1 .3./.2./3.1 .2./..1/33. .23/..1/1.. ..3/3../.1. .2./..1/3.. ..1/322/..1 .3./.32/1.. ..1/323/..1
+    ..2/..3/13. .3./.3./1.1 2.3/..1/.1. .2./2../.31 .33/..2/1.2 3../..1/32. ..3/..3/12. 33./..1/..1 ..1/33./..1 ..2/..2/31. ..1/.1./2.3 2../.3./.31 232/..1/..1 ..3/..2/112 3../2../211
+    ..3/..2/21. ..3/1../.2. ..1/2.3/.1. ..2/..2/33. ..3/.1./2.3`),
+  2: bilder(`.3./44./..1 .2./43./..1 ..1/1../.33 .34/..2/2.. ..2/.1./1.3 44./..2/..1 ..2/4../.3. ..3/3../.44 3.3/.1./..2 4.4/.1./..2 3.4/.2./..1 ..2/.2./4.3 4.4/.1./..3 ..2/1../.44 4../..1/42.
+    ..2/..1/33. ..2/4../32. .2./..1/3.. 4.4/..2/.2. ..1/2../.4. 24./..1/..1 ..3/4.4/.3. ..4/.1./1.2 ..1/..1/44. .1./3../4.2 .3./..4/3.4 ..3/..4/12. ..4/3../.2. ..2/.3./13. .44/..1/1..
+    .2./..1/44. ..4/2../.13 ..1/44./..3 2../.3./.31 3.4/..1/.2. 3../4.2/.1. 4../4../.31 ..4/3../.14`),
+  3: bilder(`.1../.T1T/..42/3TTT 2T.T/...4/T1TT/321. .2../..3./.TT4/3TTT ..2./.3../.TT1/3TTT 2TT./T2T./.T.1/..3. 3..2/T1TT/.4.T/.21T 2T../T..3/.1.T/.T1T .T1T/24../..T1/TT.3 2..T/..42/TT1T/.1T.
+    T.23/3.T./.2T4/T.1T .T3./.TT1/24../TT.1 T.T4/2T../..1./T4.T T.T2/TT3./2.../.3T4 .3TT/T.2T/..4./3T.1 .T2./1TTT/..T1/43.. .TT2/..2./14T3/TT.1 ..3T/4..2/3TTT/.1T. 4TT./..1./42.3/TTT2
+    .T2T/1.T./T4T./...3 ..1./1T../T2.4/TTT2 T..1/234T/T..2/.T1T 43T./.T23/.TT1/T..1 ..T3/TT.2/TT4./24.. T2TT/..T4/4.3./.T.1 T1TT/T..2/3.34/T..1 T3../.T2./TT.1/1T2. .4TT/.T3./TT2./1..1
+    4.../2.TT/.1TT/T.42 .1.T/TT4T/.T4./3..1 ...1/TT1./3T.T/43T3 1T.T/T..3/..4./T2T4 4.../T1TT/4..1/3T2T TT2./.3.T/3TT./...1 TTT2/T..3/1.T./.32. T2../TT1T/1.../.T24 .2T./3..4/TT1./2T.T
+    TT4T/1T../.2.T/...4 T.3./T.3T/.2.1/1.TT T31T/..T1/.4T./23T. ..4T/.3../.1TT/3TT1`),
 };
-/** Zeilen des Bauplans zum Vorlesen im Lösungsweg */
-const plan = (h: readonly number[]) => Array.from({ length: ZEILEN }, (_, y) => h.slice(y * SPALTEN, (y + 1) * SPALTEN).join(" "));
-const WUERFEL = { m: "wuerfel" }, FLAECHE = { m: "oberflaeche" };
 
-/** Gebäude mit den meisten Würfeln in einer Schicht unten als Musterlösung nehmen: leichter nachzubauen */
-const ruhigstes = (liste: readonly number[][]) => [...liste].sort((a, b) => Math.max(...a) - Math.max(...b) || a.filter((z) => z === 0).length - b.filter((z) => z === 0).length)[0];
+const WUERFEL = { m: "wuerfel" }, summe = (l: readonly number[]) => l.reduce((a, b) => a + b, 0);
 
-function vorgabe(level: 1 | 2, rng: Rng): Draft {
-  const { fest, ziel } = retry(() => {
-    const fest = felder(rng, level === 1 ? 1 : 2, () => randInt(rng, level === 1 ? 1 : 2, level === 1 ? 2 : 3));
-    const alle = [...gebaeude(fest).values()];
-    const passend = alle.filter((g) => {
-      if (g.n < (level === 1 ? 5 : 8) || g.n > (level === 1 ? 7 : 11)) return false;
-      const nachbarn = alle.filter((q) => q.n === g.n).map((q) => q.o);
-      return g.o !== Math.max(...nachbarn) && g.zahl >= 2 && g.zahl <= (level === 1 ? 60 : 24);
-    });
-    return passend.length ? { fest, ziel: pick(rng, passend) } : null;
-  });
-  const muster = ruhigstes(ziel.beispiele);
-  const ersparnis = (6 * ziel.n - ziel.o) / 2;
+function erzeuge(level: Level, rng: Rng): Draft {
+  const bild = ziehe(rng, PLAENE[level]), hoehen = hoehenAus(bild), n = bild.length, baeume = stellen(bild, "T"), min = summe(hoehen), erlaubt = level === 1 ? min + 2 : min;
+  const vorn = vonVorn(hoehen, n), rechts = vonRechts(hoehen, n);
+  const tuerme = hoehen.map((h, i) => ({ h, i, x: i % n, y: Math.floor(i / n) })).filter((t) => t.h > 0).sort((a, b) => b.h - a.h);
+  const beide = tuerme.filter((t) => vorn[t.x] === t.h && rechts[t.y] === t.h), eine = tuerme.filter((t) => !beide.includes(t));
+  const genannt = level === 3 ? tuerme.find((t) => t.h < tuerme[0].h) ?? tuerme[0] : tuerme[0];
+  const groesste = summe(hoehen.map((_, i) => (baeume.some(([x, y]) => y * n + x === i) ? 0 : Math.min(vorn[i % n], rechts[Math.floor(i / n)]))));
   return knobelAufgabe({
-    frage: `Baue ein Gebäude aus genau ${fmt(ziel.n)} Würfeln, dessen Oberfläche aus ${fmt(ziel.o)} Quadraten besteht. ${bleibt(fest.length)}`,
-    brett: brettMit(fest),
-    regeln: [
-      { r: "soll", wert: WUERFEL, ziel: ziel.n, satz: "Dein Gebäude hat {ist} Würfel, gesucht sind {soll}." },
-      { r: "soll", wert: FLAECHE, ziel: ziel.o, satz: "Die Oberfläche hat {ist} Quadrate, gesucht sind {soll}." },
-    ],
-    anzeige: [{ name: "Würfel", wert: WUERFEL, ziel: ziel.n }, { name: "Oberfläche", wert: FLAECHE, ziel: ziel.o }],
-    loesung: { art: "bauen", hoehen: muster },
+    frage: `Baue ein Gebäude, das von vorn und von rechts so aussieht wie am Rand gezeigt.${baeume.length ? " Auf den Bäumen darf nichts stehen." : ""} Du hast höchstens ${fmt(erlaubt)} Würfel.`,
+    regelzeile: "Stehen Türme hintereinander, siehst du nur, wie hoch der höchste ist.",
+    brett: { art: "bauen", spalten: n, zeilen: n, hoch: Math.max(...hoehen), ansichten: { vorn, rechts }, hoehenwahl: true, ...(baeume.length ? { baeume } : {}) },
+    regeln: [{ r: "ansichten" }, { r: "hoechstens", wert: WUERFEL, ziel: erlaubt, satz: "Beide Ansichten stimmen. Du hast {ist} Würfel verbaut, höchstens {soll} sind da." }],
+    anzeige: [{ name: "Würfel", wert: WUERFEL, ziel: `bis ${erlaubt}` }],
+    loesung: { art: "bauen", hoehen },
     tipps: [
-      "Setze einen Würfel dazu und schau auf die Oberfläche. An welchen Stellen wächst sie wenig?",
-      "Wo sich zwei Würfel berühren, verschwinden zwei Quadrate. Zu große Oberfläche: enger bauen. Zu kleine: weiter auseinander.",
-      `Bei einer Lösung stehen vorn, von links nach rechts, ${muster.slice(-SPALTEN).map(fmt).join(", ").replace(/, (\d+)$/, " und $1")} Würfel.`,
+      level === 1 ? "Welcher Turm ist auf beiden Ansichten der höchste? Wo muss er stehen?" : level === 2 ? "Welche Höhe kommt auf einer Ansicht öfter vor als auf der anderen?" : "Fang mit der Höhe an, für die am wenigsten Felder frei sind.",
+      level === 1 ? `Suche Kreuzungen, an denen Spalte und Zeile dieselbe Höhe haben.${eine.length ? " Was dann noch fehlt, darf hinter einem höheren Turm stehen." : ""}`
+        : level === 2 ? "Jeder Turm soll möglichst für beide Ansichten da sein. Türme für nur eine Ansicht versteckst du hinter höheren."
+          : "Suche für jede Höhe die Kreuzungen ohne Baum. Gibt es nur eine, steht der Turm fest.",
+      `In einer Lösung steht ${turmOrte([genannt.i], n)} ein Turm mit ${genannt.h === 1 ? "einem" : fmt(genannt.h)} ${genannt.h === 1 ? "Würfel" : "Würfeln"}.`,
     ],
     weg: [
-      { titel: "Ohne Berührung", text: `${fmt(ziel.n)} einzelne Würfel hätten je 6 Quadrate.`, rechnung: [`${ziel.n} · 6 = ${6 * ziel.n}`] },
-      { titel: "Berührungen zählen", text: `Jede Berührung spart zwei Quadrate. Du brauchst also ${fmt(ersparnis)} Berührungen.`, rechnung: [`${6 * ziel.n} − ${ersparnis} · 2 = ${ziel.o}`] },
-      { titel: "Bauen", text: `So geht es zum Beispiel, von hinten nach vorn: ${plan(muster).join(", dann ")}.` },
+      { titel: "Ein Turm für beide", text: `Steht ein Turm auf der Kreuzung von zwei gleichen Höhen, zählt er für beide Ansichten.${beide.length ? ` Hier geht das bei ${beide.length === 1 ? "einem Turm" : `${fmt(beide.length)} Türmen`}, ${beide.length === 1 ? "er hat" : "sie haben"} ${beide.length === 1 ? "die Höhe" : "die Höhen"} ${reihe(beide.map((t) => fmt(t.h)))}.` : ""}` },
+      ...(eine.length ? [{ titel: "Der Rest", text: eine.length === 1 ? `Der Turm der Höhe ${eine[0].h} ist nur für eine Ansicht da. In der anderen versteckt er sich bei einem höheren.` : `Die Türme der Höhen ${reihe(eine.map((t) => fmt(t.h)))} sind jeweils nur für eine Ansicht da. In der anderen verstecken sie sich bei einem höheren.` }] : []),
+      { titel: "Würfel zählen", text: tuermeSatz(hoehen), rechnung: [`${tuerme.map((t) => fmt(t.h)).join(" + ")} = ${min}`] },
     ],
-    ueberraschung: `In deinem Gebäude berühren sich Würfel an genau ${fmt(ersparnis)} Stellen. Das gilt für jede Lösung.`,
+    ueberraschung: level === 2 ? `Türme nur für vorn und Türme nur für rechts wären zusammen ${fmt(summe(vorn) + summe(rechts))} Würfel.`
+      : `Mit bis zu ${fmt(groesste)} Würfeln sähe es von beiden Seiten noch genauso aus.`,
   });
 }
 
-function moeglichstViele(rng: Rng): Draft {
-  const { fest, grenze, best, muster } = retry(() => {
-    const fest = felder(rng, 2, () => randInt(rng, 1, 3));
-    const alle = [...gebaeude(fest).values()];
-    const start = oberflaeche(alle.reduce((a, b) => (b.n < a.n ? b : a)).beispiele[0], SPALTEN);
-    const grenze = 2 * randInt(rng, 13, 20);
-    if (grenze < start + 6) return null;
-    const erlaubt = alle.filter((g) => g.o <= grenze);
-    const best = Math.max(...erlaubt.map((g) => g.n));
-    const beste = erlaubt.filter((g) => g.n === best);
-    const zahl = beste.reduce((s, g) => s + g.zahl, 0);
-    return zahl <= 12 && best >= 8 && best < 26 ? { fest, grenze, best, muster: ruhigstes(beste.flatMap((g) => g.beispiele)) } : null;
-  });
-  const o = oberflaeche(muster, SPALTEN), tuerme = muster.filter((z) => z > 0).length;
-  return knobelAufgabe({
-    frage: `Verbaue so viele Würfel wie möglich. Die Oberfläche darf höchstens ${fmt(grenze)} Quadrate haben. ${bleibt(fest.length)}`,
-    brett: brettMit(fest),
-    regeln: [
-      { r: "hoechstens", wert: FLAECHE, ziel: grenze, satz: "Die Oberfläche hat {ist} Quadrate, erlaubt sind höchstens {soll}." },
-      { r: "bestes", wert: WUERFEL, ziel: best, satz: "Dein Gebäude hat {ist} Würfel. Es passen noch mehr hinein." },
-    ],
-    anzeige: [{ name: "Würfel", wert: WUERFEL }, { name: "Oberfläche", wert: FLAECHE, ziel: `bis ${fmt(grenze)}` }],
-    loesung: { art: "bauen", hoehen: muster },
-    tipps: [
-      "Suche eine Stelle, an der ein neuer Würfel die Oberfläche nicht größer macht.",
-      "Berührt ein neuer Würfel drei andere, bleibt die Oberfläche gleich. Fülle also Lücken und Ecken.",
-      `Bei einer besten Lösung stehen am Ende ${fmt(tuerme)} Türme.`,
-    ],
-    weg: [
-      { titel: "Neue Würfel", text: "Ein Würfel, der einen anderen berührt, bringt 4 Quadrate mehr. Bei zwei Berührungen sind es 2, bei drei Berührungen keine." },
-      { titel: "Lücken füllen", text: "Setze Würfel zuerst dorthin, wo sie drei andere berühren. So bleibt das Gebäude dicht." },
-      { titel: "Bauen", text: `Mit ${fmt(best)} Würfeln geht es zum Beispiel so, von hinten nach vorn: ${plan(muster).join(", dann ")}. Die Oberfläche hat ${fmt(o)} Quadrate.` },
-    ],
-    ueberraschung: "Je dichter ein Gebäude ist, desto weniger Oberfläche hat es. Darum rücken Tiere bei Kälte zusammen.",
-  });
-}
-
-export const wuerfelgebaeude = raetselBlock("knobel-volumen-wuerfelgebaeude", (level, rng) => (level === 3 ? moeglichstViele(rng) : vorgabe(level, rng)));
+export const vonZweiSeiten = raetselBlock("knobel-volumen-wuerfelgebaeude", erzeuge);

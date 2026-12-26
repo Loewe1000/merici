@@ -1,4 +1,4 @@
-// Tests: Rätsel (Knobelbrett) auf dem Server – Anzahl bei Hausaufgabe und Plan, Textfassung, Eingaben in Meldungen, echte fünf Rätsel
+// Tests: Rätsel (Knobelbrett) auf dem Server – Anzahl bei Hausaufgabe und Plan, Textfassung, Eingaben in Meldungen, echte Rätsel
 // npx tsx --test server/tests/raetsel.test.ts
 
 import { test } from "node:test";
@@ -12,13 +12,21 @@ import { istRaetsel, nurRaetsel } from "@schule/kern/src/shared/raetsel.ts";
 import { fastRichtig, knobelMaengel, leererStand, raetselVon } from "@schule/luecken/src/content/knobel/index.ts";
 import type { Level } from "../../src/content/types.ts";
 
-const RAETSEL = ["knobel-rech-zahlenmauer", "knobel-flaeche-kaestchen-umfang", "knobel-geo-vierter-punkt", "knobel-volumen-wuerfelgebaeude", "knobel-volumen-quader-aus-wuerfeln"];
+const RAETSEL = [
+  "knobel-zahl-ziffernkarten", "knobel-zahl-runden-raetsel", "knobel-zahl-massstab-detektiv", "knobel-zahl-kaprekar",
+  "knobel-rech-paeckchen", "knobel-rech-operatoren", "knobel-rech-seerose",
+  "knobel-rech-zahlenmauer", "knobel-flaeche-kaestchen-umfang", "knobel-geo-vierter-punkt", "knobel-volumen-wuerfelgebaeude",
+  "knobel-volumen-quader-aus-wuerfeln", "knobel-geo-rechtecke", "knobel-geo-wuerfelnetze", "knobel-geo-viereck-steckbrief",
+  "knobel-flaeche-gleicher-umfang", "knobel-flaeche-fliesen", "knobel-volumen-bemalter-wuerfel",
+  "knobel-teil-fehlende-ziffer", "knobel-teil-wer-bin-ich", "knobel-teil-lampen", "knobel-teil-zwei-regeln",
+  "knobel-dezimal-dazwischen", "knobel-dezimal-quadrat", "knobel-anteil-bonbons", "knobel-anteil-faerben", "knobel-dezimal-periode",
+];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 
 const richtig = (...a: Parameters<typeof checkStep>) => { const v = checkStep(...a); return v.length === 1 && v.every((x) => x.status === "ok"); };
 
 test("nur die angemeldeten Übungen sind Rätsel", () => {
-  assert.deepEqual(RAETSEL.map(istRaetsel), [true, true, true, true, true]);
+  assert.ok(RAETSEL.every(istRaetsel));
   assert.equal(istRaetsel("runden-stelle"), false); assert.equal(istRaetsel(null), false);
   assert.equal(nurRaetsel([RAETSEL[0], "runden-stelle"]), false); assert.equal(nurRaetsel([]), false);
 });

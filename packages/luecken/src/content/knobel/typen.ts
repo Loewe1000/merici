@@ -14,7 +14,37 @@ export interface Karte {
   text: string;
   /** Zahlenwert; fehlt = aus dem Text gelesen („7“, „0,5“), Rechenzeichen haben keinen */
   wert?: number;
+  /** Aussehen: Preisschild mit Loch, Dieb mit Maske, Aussage (Text bricht um) */
+  form?: "preis" | "dieb" | "aussage";
+  /** Karte mit einer Aussage über Zahlen (baut aussage("durch 9 teilbar")) */
+  aussage?: Aussage;
+  /** Karte, die etwas wegnimmt: der wievielte Teil bzw. wie viele Stück (baut dieb(…)) */
+  nimmt?: { teil: number } | { stueck: number };
 }
+
+export type Aussage = { a: "teilbar" | "nichtTeilbar" | "groesser" | "kleiner" | "quersumme" | "einer"; n: number } | { a: "primzahl" | "quadratzahl" | "gleicheZiffern" };
+
+/** Zahl oder Rechnung aus Plätzen (Nummer) und festen Zeichen, von links nach rechts: [0, ",", 1] = „3,1“ */
+export type Folge = (number | string)[];
+
+/** Bild in einer Kartenanordnung: zeigt, was die gelegten Karten ergeben. Fertige Bretter damit baut bretter-karten.ts. */
+export type KartenBild =
+  /** Papiertüte als Behälter für die Karten auf den Plätzen */
+  | { art: "tuete"; name: string }
+  /** Papierstreifen: jedes Anfangsstück ab zwei Ziffern, geteilt durch seine Länge; mit Rest bekommt er einen Riss */
+  | { art: "streifen"; plaetze: number[]; /** Abstand der Ziffern (Standard 1,06: genau unter den Plätzen) */ schritt?: number }
+  /** Bänder hinter festen Ziffern: Ziffern, zwischen denen kein Zeichen liegt, wachsen zu einer Zahl zusammen (ziffern = Orte, dazwischen je ein Platz) */
+  | { art: "zahlband"; ziffern: Zelle[]; ab: number }
+  /** Zahlen 1 bis 100: kräftig bleibt, worauf alle gelegten Aussagen zutreffen; ziel = umrandete Zahl */
+  | { art: "hunderterfeld"; plaetze: number[]; ziel?: number }
+  /** Teich mit Zahlenstrahl: drei Zahlen sind Steine, die Sprünge dazwischen Bögen */
+  | { art: "froschteich"; zahlen: Folge[]; bis: number }
+  /** Kiste mit den Pflaumen, die nach so vielen Karten (nach = 0: am Anfang) noch da sind */
+  | { art: "korb"; start: number; plaetze: number[]; nach: number }
+  /** gefalteter Würfel in zwei Ansichten; seiten = Zahl je Kästchen des Netzes */
+  | { art: "faltwuerfel"; netz: Zelle[]; seiten: Folge }
+  /** die acht Eckensummen der Größe nach; antippen zeigt die drei Flächen im Netz */
+  | { art: "ecken"; netz: Zelle[]; seiten: Folge };
 
 /**
  * Teil einer Anordnung. Lage und Größe in Einheiten: 1 Einheit = eine Karte. Plätze werden in der Reihenfolge der Liste gezählt (ab 0).
@@ -22,13 +52,14 @@ export interface Karte {
  */
 export type Teil =
   /** Platz für eine Karte; stein = Aussehen eines Mauersteins; nimmt = nur Zahlen bzw. nur Rechenzeichen; name = zum Vorlesen */
-  | { k: "platz"; x: number; y: number; b?: number; h?: number; form?: "stein"; nimmt?: "zahl" | "zeichen"; name?: string }
-  /** fester Text; stein/karte = mit Kasten; klein = kleine Schrift; links = linksbündig */
-  | { k: "text"; x: number; y: number; b?: number; h?: number; text: string; form?: "stein" | "karte"; klein?: true; links?: true }
+  | { k: "platz"; x: number; y: number; b?: number; h?: number; form?: "stein"; nimmt?: "zahl" | "zeichen"; name?: string; /** diese Karte (Nummer) liegt hier fest, mit Schloss */ fest?: number; /** gleiche Zahlen derselben Gruppe bekommen dasselbe Zeichen */ gruppe?: string }
+  /** fester Text; stein/karte = mit Kasten; klein = kleine Schrift; links = linksbündig; leise = grau */
+  | { k: "text"; x: number; y: number; b?: number; h?: number; text: string; form?: "stein" | "karte"; klein?: true; links?: true; leise?: true; gruppe?: string }
   /** Zahl, die sich aus den Karten ergibt und beim Legen erscheint */
-  | { k: "wert"; x: number; y: number; b?: number; h?: number; wert: Messung; form?: "stein" | "karte"; name?: string }
-  /** Hintergrund: Kasten, Zettel, Riss (dunkler, gezackter Streifen) */
-  | { k: "flaeche"; x: number; y: number; b: number; h: number; stil: "kasten" | "zettel" | "riss" }
+  | { k: "wert"; x: number; y: number; b?: number; h?: number; wert: Messung; form?: "stein" | "karte" | "summe" | "anzeige"; name?: string; /** Text davor bzw. Einheit dahinter */ vor?: string; einheit?: string; klein?: true; links?: true; gruppe?: string; /** erscheint erst, wenn das Rätsel gelöst ist */ erst?: "geloest" }
+  /** Hintergrund: Kasten, Zettel, Riss (dunkler, gezackter Streifen), Mauerwerk (gesperrtes Feld), Steinplatte */
+  | { k: "flaeche"; x: number; y: number; b: number; h: number; stil: "kasten" | "zettel" | "riss" | "mauerwerk" | "platte" }
+  | { k: "bild"; x: number; y: number; b: number; h: number; bild: KartenBild }
   | { k: "linie"; von: Zelle; bis: Zelle };
 
 export interface KartenBrett {
@@ -41,6 +72,19 @@ export interface KartenBrett {
   karten: Karte[];
   /** jede Karte darf beliebig oft gelegt werden */
   mehrfach?: true;
+  /** Wann lohnt sich Prüfen? plaetze (Standard) = alle Plätze belegt, karten = alle Karten liegen (Plätze dürfen leer bleiben), frei = immer */
+  fertig?: "plaetze" | "karten" | "frei";
+  /** eigener Satz, wenn noch etwas fehlt (zählt nicht als Versuch) */
+  fehlt?: string;
+  /** Anfangsstand je Platz (Nummer der Karte oder null); fehlt = leer bis auf feste Karten. „Leeren“ führt hierher zurück. */
+  start?: (number | null)[];
+  /** Karten wegnehmen: Karte i gehört zu Platz i, Antippen nimmt sie weg und legt sie wieder hin. Kein Vorrat. */
+  schalter?: true;
+  /** Breite und Höhe einer Karte im Vorrat (Standard 1) */
+  karteB?: number;
+  karteH?: number;
+  /** andere Anordnung für schmale Bildschirme: dieselben Plätze in derselben Reihenfolge */
+  schmal?: { breite: number; hoehe: number; teile: Teil[]; karteB?: number; karteH?: number };
 }
 
 // ---------------------------------------------------------------------------
@@ -56,12 +100,55 @@ export interface FaerbenBrett {
   fest?: [number, number, 1 | 2][];
   /** Kästchen, die es nicht gibt (Loch, Rand einer Figur) */
   frei?: Zelle[];
-  /** Text je Kästchen, zeilenweise (Nummern von Lampen); "" = keiner */
+  /** Text je Kästchen, zeilenweise (Nummern, Gewichte); "" = keiner */
   texte?: string[];
-  /** kräftige Linie um die gefärbten Kästchen (für Aufgaben zum Umfang) */
-  rand?: true;
+  /** kräftige Linie um die gefärbten Kästchen (für Aufgaben zum Umfang); „zaun“ = als Zaun, mit grund um beide Grundstücke */
+  rand?: true | "zaun";
   /** kräftige Linien zwischen Teilen des Bretts, von Gitterpunkt zu Gitterpunkt */
   linien?: [Zelle, Zelle][];
+  /** Farbtöne zu den Nummern 1 und 2 (Standard Blau und Orange) */
+  palette?: FarbTon[];
+  /** ungefärbte Kästchen tragen schon den zweiten Ton der Palette (Rot gegen Blau); Messungen fragen sie mit farbe: 0 */
+  grund?: true;
+  /** Tippen wechselt der Reihe nach durch alle Zustände, statt dass man vorher eine Farbe wählt */
+  wechsel?: true;
+  /** ein kleines Kreuz als Merkzeichen (weiterer Zustand beim Tippen, zählt nie als gefärbt) */
+  kreuz?: true;
+  /** Bild der Kästchen, die es nicht gibt (frei) */
+  freiBild?: "stein" | "baum";
+  /** Aussehen der Kästchen: Päckchen mit Gewicht (texte) bzw. Kinder, die drücken (zu lampen) */
+  form?: "paket" | "kind";
+  /** mitlaufende Werte rechts neben jeder Zeile und unter jeder Spalte */
+  reihen?: Reihenwerte;
+  /** lose Schilder mit Anteilen („1/4“, „ganz“): hängen sich an Reihen mit diesem Anteil; dazu reihen: { zeigt: "anteil" } */
+  schilder?: Schilder;
+  /** Lampen über den Kästchen: Kästchen Nummer k schaltet die Lampen k, 2k, 3k … um */
+  lampen?: Lampen;
+  /** Knopf unter dem Brett, der alle Rechtecke der Figur nacheinander aufleuchten lässt */
+  zeigt?: "rechtecke";
+}
+
+export type FarbTon = "blau" | "orange" | "rot" | "gruen";
+
+export interface Reihenwerte {
+  /** summe = Zahlen aus texte (nur gefärbte), anzahl = gefärbte Kästchen, anteil = gekürzter Bruch, farben = Summe je Farbe */
+  zeigt: "summe" | "anzahl" | "anteil" | "farben";
+  /** Ziele, wenn sie am Rand stehen sollen */
+  zeilen?: number[];
+  spalten?: number[];
+  einheit?: string;
+}
+
+/** Anteile als Text: „1/3“, volle Reihe „ganz“. Zeilen und Spalten getrennt oder alles auf einem Haufen */
+export type Schilder = { zeilen: string[]; spalten: string[] } | { alle: string[] };
+
+export interface Lampen {
+  /** Lampen 1 bis anzahl */
+  anzahl: number;
+  /** diese sollen am Ende leuchten (dicker Ring) */
+  ringe?: number[];
+  /** Lampen 1 bis verdeckt hängen hinter einem Vorhang, bis das Rätsel zu Ende ist */
+  verdeckt?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -71,20 +158,37 @@ export interface PunkteBrett {
   art: "punkte";
   xMax: number;
   yMax: number;
-  /** Achsen mit Zahlen (sonst nur Gitter) */
-  achsen?: true;
-  /** gegebene Punkte */
-  fest?: { bei: Zelle; name?: string }[];
+  /** Achsen mit Zahlen (sonst nur Gitter); „zahlen“ = nur Zahlen am Rand, ohne Pfeile */
+  achsen?: true | "zahlen";
+  /** Punktegitter statt Linien */
+  gitter?: "punkte";
+  /** gegebene Punkte; bild = Ort auf einer Karte, von = „vom Turm“ (für turm, eiche, brunnen, muehle schon bekannt) */
+  fest?: { bei: Zelle; name?: string; bild?: OrtBild; von?: string }[];
   /** gegebene Linien (Streckenzüge) */
   linien?: Zelle[][];
-  /** höchstens so viele Punkte (Standard 12) */
+  /** höchstens so viele Punkte (Standard 40); bei 1 wandert der Punkt mit, statt dass man ihn erst wegtippt */
   hoechstens?: number;
   /**
    * mitgezeichnete Figur: „einzeln“ = je gesetztem Punkt das Vieleck aus den gegebenen Punkten und diesem Punkt,
    * „zusammen“ = ein Vieleck aus allen Punkten (außen herum), „folge“ = in der Reihenfolge des Setzens verbunden.
    */
   figur?: "einzeln" | "zusammen" | "folge";
+  /** gesetzte Punkte als Schatz zeichnen */
+  marke?: "schatz";
+  /** kürzester Weg auf den Linien von jedem gegebenen Ort zum ersten gesetzten Punkt, dazu je Ort eine Zeile mit Kästchen und Metern */
+  wege?: { meter: number[]; /** Zeilen lassen sich durchstreichen (Merkhilfe, wird nicht geprüft) */ streichen?: true };
+  /** Vierecke, deren Ecken alle Punkte (auch gegebene) sein können */
+  vierecke?: {
+    /** diese zeichnet das Brett sofort ein */
+    zeigt?: Viereck[];
+    /** diese werden gesucht: Bild und Name unter dem Brett, gefundene lassen sich antippen und werden dann eingezeichnet */
+    sucht?: Viereck[];
+  };
 }
+
+export type OrtBild = "turm" | "eiche" | "brunnen" | "muehle";
+/** immer der genaueste Name: ein Quadrat ist hier nicht auch ein Rechteck */
+export type Viereck = "quadrat" | "rechteck" | "raute" | "parallelogramm" | "trapez" | "drachen";
 
 // ---------------------------------------------------------------------------
 // d) Bauen
@@ -98,6 +202,14 @@ export interface BauenBrett {
   hoch: number;
   /** feste Türme: [Spalte, Zeile, Höhe] */
   fest?: [number, number, number][];
+  /** auf diesen Feldern steht ein Baum, dort darf nichts gebaut werden */
+  baeume?: Zelle[];
+  /** verlangte Höhen von vorn (je Spalte) und von rechts (je Zeile, hinten zuerst); das Brett zeigt die eigenen daneben */
+  ansichten?: { vorn: number[]; rechts: number[] };
+  /** das Gebäude ist angemalt; ein Knopf macht es durchsichtig, dann sieht man die Würfel ohne Farbe */
+  bemalt?: true;
+  /** Türme mit einem Griff auf eine Höhe stellen (auch mit Wischen), zusätzlich zu Würfel dazu und Würfel weg */
+  hoehenwahl?: true;
 }
 
 // ---------------------------------------------------------------------------
@@ -111,6 +223,16 @@ export interface ZahlFeld {
   einheit?: string;
   /** höchstens so viele Ziffern (Standard 3) */
   stellen?: number;
+  /** immer genau so viele Ziffern; eine 0 vorn ist erlaubt */
+  genau?: true;
+  /** kleinste und größte erlaubte Zahl */
+  von?: number;
+  bis?: number;
+  /**
+   * Bedienung: „tasten“ (Standard) = Ziffernblock; „beides“ = Ziffernblock, dazu − und + am Feld; „stufen“ = nur − und +, Beginn bei 0;
+   * „schalter“ = alle Werte von von bis bis als Knöpfe übereinander, Beginn bei 0
+   */
+  stell?: "tasten" | "beides" | "stufen" | "schalter";
 }
 
 export interface ZahlenBrett {
@@ -120,9 +242,29 @@ export interface ZahlenBrett {
   zwischen?: string[];
   /** Text hinter dem letzten Feld, z. B. „= 24“ */
   danach?: string;
-  /** mitgezeichnetes Bild: Rechteck (2 Felder) oder Quader aus Würfeln (3 Felder); die Zahlen sind Feldnummern */
-  bild?: { art: "rechteck"; breite: number; hoehe: number; mauer?: true } | { art: "quader"; kanten: [number, number, number] };
+  /** Bild, das die eingestellten Zahlen mitzeichnet */
+  bild?: ZahlenBild;
+  /** zwei Felder als Bruch untereinander */
+  form?: "bruch";
+  /** Anfangswerte; fehlt = leer bzw. 0. „Leeren“ führt hierher zurück. */
+  start?: string[];
+  /** gemeinsamer Vorrat: Alle Felder zusammen verbrauchen genau summe Stück; name = „Blätter“ */
+  vorrat?: { summe: number; name: string };
 }
+
+/** Was eine Zahlenmaschine rechnet: Ziffernsumme mal k bzw. größte minus kleinste Zahl aus den Ziffern plus c */
+export type Maschine = { rechne: "ziffernsumme"; mal: number } | { rechne: "spanne"; dazu: number };
+
+export type ZahlenBild =
+  | { art: "maschine"; maschine: Maschine }
+  /** Teich: je Feld ein Tag, jede Nacht werden aus einem Blatt faktor Blätter; Platz für ziel Blätter, der Rest liegt am Ufer */
+  | { art: "teich"; faktor: number; ziel: number }
+  /** Würfel aus kleinen Würfeln: je Feld eine Kantenlänge; der Rest von kleine liegt daneben */
+  | { art: "wuerfel"; kanten: number[]; kleine: number }
+  /** Folge aus zwei Startzahlen als Säulen, Linien bei den gesuchten Zahlen; stellen = so viele Säulen, sonst bis zur ersten über der größten Linie */
+  | { art: "folge"; linien: number[]; stellen?: number }
+  /** Bruch-Automat mit Kommazahl; von und bis = gesuchter Bereich am Zahlenstrahl */
+  | { art: "automat"; von?: string; bis?: string };
 
 export type Brett = KartenBrett | FaerbenBrett | PunkteBrett | BauenBrett | ZahlenBrett;
 
@@ -132,9 +274,10 @@ export type Brett = KartenBrett | FaerbenBrett | PunkteBrett | BauenBrett | Zahl
 export type Stand =
   /** je Platz die Nummer der Karte (Stelle in karten) oder null */
   | { art: "karten"; plaetze: (number | null)[] }
-  /** Farbe je Kästchen, zeilenweise; 0 = leer */
+  /** Farbe je Kästchen, zeilenweise; 0 = leer, 3 = Kreuz (Merkzeichen) */
   | { art: "faerben"; farben: number[] }
-  | { art: "punkte"; punkte: Zelle[] }
+  /** gestrichen = durchgestrichene Zeilen (Nummern der gegebenen Orte), nur Merkhilfe */
+  | { art: "punkte"; punkte: Zelle[]; gestrichen?: number[] }
   /** Höhe je Feld, zeilenweise */
   | { art: "bauen"; hoehen: number[] }
   /** getippte Texte je Feld */
@@ -148,10 +291,17 @@ export type StandVon<B extends Brett> = Extract<Stand, { art: B["art"] }>;
 /** Was am Versuch gemessen wird: Name im Register und Daten dazu */
 export interface Messung { m: string; [daten: string]: unknown }
 /** Bedingung: Name im Register und Daten dazu; sonst = eigener Satz, wenn sie nicht erfüllt ist */
-export interface RegelAngabe { r: string; sonst?: string; [daten: string]: unknown }
+/** weiter = die Aufgabe stimmt schon, es geht aber noch besser: eigene Antwort zwischen richtig und falsch, kein Fehlversuch (bei „bestes“ immer) */
+export interface RegelAngabe { r: string; sonst?: string; weiter?: boolean; [daten: string]: unknown }
 
-/** Zeile „Dein Versuch gerade“: Name, gemessener Wert und (wenn vorgegeben) das Ziel daneben */
-export interface Anzeige { name: string; wert: Messung; ziel?: number | string; einheit?: string }
+/**
+ * Zeile „Dein Versuch gerade“: Name, gemessener Wert und (wenn vorgegeben) das Ziel daneben. bisher = der kleinste bzw. größte Wert aller
+ * vollständigen Versuche, die sonst alles erfüllen („kleinster bisher 5“). breit = eigene Zeile (für Rechnungen).
+ */
+export interface Anzeige { name: string; wert: Messung; ziel?: number | string; einheit?: string; bisher?: "klein" | "gross"; breit?: true }
+
+/** Satz nach dem Lösen, der zum Versuch des Kindes passt: der erste, dessen Bedingung gilt; {1}, {2} … = Messwerte */
+export interface Ueberraschung { text: string; wenn?: RegelAngabe[]; werte?: Messung[] }
 
 export interface KnobelRaetsel {
   gap: "knobel";
@@ -164,6 +314,16 @@ export interface KnobelRaetsel {
   loesung: Stand;
   /** ein Satz nach dem Lösen: was daran besonders ist */
   ueberraschung?: string;
+  /** statt eines festen Satzes: Sätze, die zum gelösten Versuch passen */
+  ueberraschungen?: Ueberraschung[];
+  /** kleine Zeile unter dem Rätsel, immer sichtbar: eine Regel, die immer gilt */
+  regelzeile?: string;
+  /** Zettel mit den letzten Versuchen: zeile = Messung, die eine Textzeile liefert („123 → 198“) */
+  verlauf?: { titel: string; hoechstens: number; zeile: Messung };
+  /** Nach dem Lösen darf man auf dem Brett weiter probieren (zählt nicht mehr) */
+  weiterspielen?: true;
+  /** Tipp 3 passend zum Stand: gezeigt wird der Tipp der Lösung, die dem Brett am nächsten ist */
+  tippJeLoesung?: { loesung: Stand; tipp: string }[];
 }
 
 /** Inhaltsknoten: das Brett steht als einziger Schritt der Aufgabe */

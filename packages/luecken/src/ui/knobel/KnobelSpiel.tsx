@@ -2,12 +2,12 @@
 // Der Rahmen (Kopfzeile, Weiter, Pause, Aufhören) gehört dem Kern; diese Ansicht setzt nur den Bereich unten (Zurück, Neu, Prüfen).
 // Ergebnis: gelöst = „first“ (gleich, wie viele Versuche es waren), Lösung angesehen = „failed“.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Eye, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import { Check, ChevronsUp, Eye, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
 import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
 import { ConfirmDialog } from "@schule/kern/src/ui/common";
 import { fromCore } from "../../adapter";
-import { gleicherStand, istLeer, leererStand, messText, pruefeVersuch, raetselVon, standPasst, tippsVon, type Stand } from "../../content/knobel";
+import { bestwerte, gleicherStand, istLeer, leererStand, messText, naechsteLoesung, pruefeVersuch, raetselVon, standPasst, tippsVon, ueberraschungVon, zettelZeile, type Stand } from "../../content/knobel";
 import type { GapInput, Task } from "../../content/types";
 import type { CheckLog, StepLog } from "../../shared/logs";
 import { ContentView } from "../content/ContentView";
@@ -15,15 +15,25 @@ import { RichText } from "../content/richText";
 import type { LueckenResultLog } from "../snapshotCompat";
 import { WorkedWay } from "../worked";
 import { KnobelBrett } from "./KnobelBrett";
+import { mindestMasse } from "./masse";
 import { Messwerte } from "./Messwerte";
 import "./knobel.css";
 
 /** gesicherter Zustand einer Aufgabe (Pause) */
-interface SpielZustand { knobel: 1; stand: Stand; versuche: number; tipps: number; checks: CheckLog[]; fertig: "geloest" | "angesehen" | null }
-type Meldung = { ton: "falsch" | "offen" | "gut" | "info"; text: string; n: number } | null;
+interface SpielZustand {
+  knobel: 1; stand: Stand; versuche: number; tipps: number; checks: CheckLog[]; fertig: "geloest" | "angesehen" | null;
+  /** bester Wert je Zeile der Anzeige, Zettel mit den letzten Versuchen, Lösung, zu der Tipp 3 gehört */
+  best?: (number | null)[]; zettel?: string[]; tippZu?: number;
+}
+type Meldung = { ton: "falsch" | "mehr" | "offen" | "gut" | "info"; text: string; n: number; stellen?: number[][] } | null;
 
 /** so viele Prüfungen behält das Protokoll (die letzten), so viele Züge gehen zurück */
 const PROTOKOLL = 30, ZUEGE = 200;
+/** so lange liegt ein Versuch, bevor er auf den Zettel kommt (beim Tippen soll nicht jede Zwischenzahl darauf stehen) */
+const ZETTELRUHE = 700;
+
+/** Am kleinen Handy liegen Tipp und Meldung sonst unter der Leiste */
+const zeigTipp = (e: HTMLElement | null) => e?.parentElement?.scrollIntoView({ block: "nearest" });
 
 const eingabe = (stand: Stand): GapInput => ({ kind: "knobel", stand });
 
@@ -48,10 +58,16 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const [meldung, setMeldung] = useState<Meldung>(null);
   const [frage, setFrage] = useState(false);
   const [zeigtEigenen, setZeigtEigenen] = useState(false);
+  const [best, setBest] = useState<(number | null)[]>(alt?.best ?? []);
+  const [zettel, setZettel] = useState<string[]>(alt?.zettel ?? []);
+  const [tippZu, setTippZu] = useState(alt?.tippZu ?? -1);
+  const [pruefung, setPruefung] = useState<{ n: number; status: string } | null>(null);
+  /** nach dem Lösen weiter probieren: zählt nicht mehr und wird nicht gesichert */
+  const [nachher, setNachher] = useState<Stand | null>(null);
   const checks = useRef<CheckLog[]>(alt?.checks ?? []);
   const geprueft = useRef<Stand | null>(null);
   const zaehler = useRef(0);
-  const melde = (ton: NonNullable<Meldung>["ton"], text: string) => setMeldung({ ton, text, n: ++zaehler.current });
+  const melde = (ton: NonNullable<Meldung>["ton"], text: string, stellen?: number[][]) => setMeldung({ ton, text, n: ++zaehler.current, ...(stellen ? { stellen } : {}) });
   const spielt = fertig === null;
 
   const schritt = (geloest: boolean): StepLog => ({ checks: checks.current, hintOpened: offen > 0, solutionShown: !geloest, ...(offen ? { hintLevel: Math.min(3, offen) as 1 | 2 | 3 } : {}) });
@@ -66,9 +82,23 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
     setStand(neu);
     // die Meldung gilt dem geprüften Versuch: beim Weiterbauen verschwindet sie
     setMeldung(null);
+    setBest(bestwerte(raetsel, neu, best));
+    bewegt.current = true;
     onTouched?.();
     onDraft?.([eingabe(neu)]);
   };
+  // Zettel: ein Versuch, der kurz liegen bleibt oder geprüft wird, bekommt eine Zeile; derselbe zweimal hintereinander nur eine
+  const bewegt = useRef(false);
+  const notiere = (was: Stand) => {
+    const zeile = zettelZeile(raetsel, was), hoechstens = raetsel.verlauf?.hoechstens ?? 0;
+    if (zeile !== null) setZettel((liste) => (liste.at(-1) === zeile ? liste : [...liste, zeile].slice(-hoechstens)));
+  };
+  useEffect(() => {
+    if (!raetsel.verlauf || !spielt || !bewegt.current) return;
+    const uhr = window.setTimeout(() => notiere(stand), ZETTELRUHE);
+    return () => window.clearTimeout(uhr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stand, spielt]);
   const nimmZurueck = () => {
     const letzter = zurueck.at(-1);
     if (!letzter) return;
@@ -86,16 +116,22 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
     const neu = !geprueft.current || !gleicherStand(geprueft.current, stand);
     geprueft.current = stand;
     if (neu) {
-      checks.current = [...checks.current, { inputs: [eingabe(stand)], status: [befund.status === "ok" ? "ok" : "error"], at: new Date().toISOString() } satisfies CheckLog].slice(-PROTOKOLL);
+      checks.current = [...checks.current, { inputs: [eingabe(stand)], status: [befund.status === "ok" ? "ok" : befund.status === "mehr" ? "remark" : "error"], at: new Date().toISOString() } satisfies CheckLog].slice(-PROTOKOLL);
       setVersuche((n) => n + 1);
     }
-    if (befund.status === "falsch") { melde("falsch", befund.meldung ?? "Das passt noch nicht."); return; }
+    setPruefung({ n: ++zaehler.current, status: befund.status });
+    setBest(bestwerte(raetsel, stand, best));
+    notiere(stand);
+    if (befund.status === "mehr") { melde("mehr", befund.meldung ?? "Das stimmt schon. Es geht noch mehr.", befund.stellen); return; }
+    if (befund.status === "falsch") { melde("falsch", befund.meldung ?? "Das passt noch nicht.", befund.stellen); return; }
     melde("gut", "Das passt.");
     beende(true);
   };
 
   const holeTipp = () => {
     if (offen >= tipps.length) { setFrage(true); return; }
+    // der dritte Tipp passt zur Lösung, die dem Brett gerade am nächsten ist, und bleibt dann dabei
+    if (offen === 2) setTippZu(naechsteLoesung(raetsel, stand));
     setOffen(offen + 1);
     setTipp(offen + 1);
     onTouched?.();
@@ -131,13 +167,14 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   }, []);
 
   // Pause, „Aufhören?“, „Aufgabe melden“
+  const tippText = (nr: number) => (nr === 3 ? raetsel.tippJeLoesung?.[tippZu]?.tipp : undefined) ?? tipps[nr - 1];
   const jetzt = useRef({ stand, versuche, offen, fertig, meldung });
   jetzt.current = { stand, versuche, offen, fertig, meldung };
   useEffect(() => {
-    const zustand: SpielZustand = { knobel: 1, stand, versuche, tipps: offen, checks: fertig ? [] : checks.current, fertig };
+    const zustand: SpielZustand = { knobel: 1, stand, versuche, tipps: offen, checks: fertig ? [] : checks.current, fertig, ...(best.length ? { best } : {}), ...(zettel.length ? { zettel } : {}), ...(tippZu >= 0 ? { tippZu } : {}) };
     onViewState?.(zustand, { step: 0, tries: Math.min(versuche, 200) }, versuche > 0 || offen > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versuche, offen, fertig]);
+  }, [versuche, offen, fertig, best, zettel]);
   const begonnen = spielt && !istLeer(brett, stand);
   useEffect(() => { host.setBegun(begonnen); }, [host, begonnen]);
   useEffect(() => { if (fertig) onDraft?.(null); }, [fertig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -157,30 +194,34 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   useEffect(() => beiSichern(() => sichern.current()), []);
 
   const loesungDa = fertig === "angesehen";
-  const gezeigt = loesungDa && !zeigtEigenen ? raetsel.loesung : stand;
+  const gezeigt = loesungDa && !zeigtEigenen ? raetsel.loesung : nachher ?? stand;
+  const spieltNach = fertig === "geloest" && !!raetsel.weiterspielen;
+  // der Satz nach dem Lösen folgt beim Weiterspielen jedem Versuch, der wieder eine Lösung ist
+  const ueberraschung = fertig === "geloest" ? ueberraschungVon(raetsel, nachher && pruefeVersuch(raetsel, nachher).status === "ok" ? nachher : stand) : null;
   const davor = step.content.filter((node) => node.t !== "knobel");
   const alleTipps = offen >= tipps.length;
 
   return (
-    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "")} data-art={brett.art}>
+    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "")} data-art={brett.art} style={mindestMasse(brett)}>
       <section className="knobel-frage" aria-label="Rätsel">
         <p className="knobel-text"><RichText text={step.instruction} formulas /></p>
+        {raetsel.regelzeile && <p className="knobel-regelzeile"><RichText text={raetsel.regelzeile} formulas /></p>}
         {davor.length > 0 && <div className="knobel-davor"><ContentView content={davor} /></div>}
       </section>
 
       <div className="knobel-brettfeld">
-        <KnobelBrett brett={brett} stand={gezeigt} onStand={spielt ? ziehe : undefined} imSpiel />
+        <KnobelBrett brett={brett} stand={gezeigt} onStand={spielt ? ziehe : spieltNach ? setNachher : undefined} imSpiel fertig={!spielt} stellen={meldung?.stellen} pruefung={pruefung} geloest={!spielt} zettel={raetsel.verlauf ? { titel: raetsel.verlauf.titel, zeilen: zettel } : undefined} />
         <span className="visually-hidden" aria-live="polite">{spielt ? messText(raetsel, stand) : ""}</span>
       </div>
 
       <section className="knobel-seite" aria-label="Dein Versuch">
-        <Messwerte raetsel={raetsel} stand={gezeigt} />
+        <Messwerte raetsel={raetsel} stand={gezeigt} best={best} />
         <div className="knobel-meldung" role="status" aria-live="polite">
           {fertig === "geloest"
-            ? <p key="gut" className="knobel-satz gut"><Check size={22} strokeWidth={3} aria-hidden="true" /><span>Das passt.{versuche > 1 ? ` Gelöst nach ${versuche} Versuchen.` : ""}</span></p>
+            ? <p key="gut" ref={zeigTipp} className="knobel-satz gut"><Check size={22} strokeWidth={3} aria-hidden="true" /><span>Das passt.{versuche > 1 ? ` Gelöst nach ${versuche} Versuchen.` : ""}</span></p>
             : loesungDa
               ? <p key="loesung" className="knobel-satz info"><Eye size={22} aria-hidden="true" /><span>{zeigtEigenen ? "Das ist dein letzter Versuch." : "Das ist eine Lösung."}</span></p>
-              : meldung && <p key={meldung.n} className={`knobel-satz ${meldung.ton}`}><span>{meldung.text}</span></p>}
+              : meldung && <p key={meldung.n} ref={zeigTipp} className={`knobel-satz ${meldung.ton}`}>{meldung.ton === "mehr" && <ChevronsUp size={24} strokeWidth={2.6} aria-hidden="true" />}<span>{meldung.text}</span></p>}
         </div>
         <div className="knobel-tipps">
           {spielt ? (
@@ -195,10 +236,13 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
                   {alleTipps ? <><Eye size={20} aria-hidden="true" /><span>Lösung ansehen</span></> : <><Lightbulb size={20} aria-hidden="true" /><span>{offen === 0 ? "Tipp" : "Noch ein Tipp"}</span></>}
                 </button>
               </div>
-              <div className="knobel-tipptext" aria-live="polite">{tipp > 0 && <p key={tipp}><RichText text={tipps[tipp - 1]} formulas /></p>}</div>
+              <div className="knobel-tipptext" aria-live="polite">{tipp > 0 && <p key={tipp} ref={zeigTipp}><RichText text={tippText(tipp)} formulas /></p>}</div>
             </>
           ) : fertig === "geloest" ? (
-            raetsel.ueberraschung && <p className="knobel-ueberraschung"><RichText text={raetsel.ueberraschung} formulas /></p>
+            <>
+              {ueberraschung && <p key={ueberraschung} ref={nachher ? undefined : zeigTipp} className="knobel-ueberraschung"><RichText text={ueberraschung} formulas /></p>}
+              {spieltNach && <p className="knobel-weiter">Du kannst auf dem Brett weiter ausprobieren.</p>}
+            </>
           ) : (
             <div className="knobel-weg" tabIndex={0} role="group" aria-label="So kommst du darauf">
               <button type="button" className="button ghost knobel-knopf" onClick={() => setZeigtEigenen(!zeigtEigenen)} data-keep-enter>{zeigtEigenen ? "Lösung zeigen" : "Meinen Versuch zeigen"}</button>

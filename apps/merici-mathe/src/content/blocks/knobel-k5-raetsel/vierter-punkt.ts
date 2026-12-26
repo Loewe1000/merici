@@ -1,97 +1,64 @@
-// knobel-geo-vierter-punkt: alle Punkte setzen, die ein Parallelogramm (Stufe 1, 2) bzw. ein Quadrat (Stufe 3) möglich machen.
-// Wie viele es sind, sagt die Aufgabe nicht.
-import { knobelAufgabe, parallelogrammPunkte, type PunkteBrett, type Zelle } from "@schule/luecken/src/content/knobel";
+// knobel-geo-vierter-punkt: möglichst viele Punkte setzen, ohne dass vier davon ein Quadrat bilden (auch kein schiefes).
+import { knobelAufgabe, type Zelle } from "@schule/luecken/src/content/knobel";
 import type { Level, Rng } from "../../types";
-import { type Draft, fmt, raetselBlock, randInt, retry } from "../util-knobel5";
+import { type Draft, fmt, raetselBlock, sample } from "../util-knobel5";
+import { bilder, punkteIn, punktText, ziehe } from "./felder";
+import { reihe } from "./suche";
 
-const XMAX = 9, YMAX = 7;
-const drin = ([x, y]: Zelle) => x >= 0 && y >= 0 && x <= XMAX && y <= YMAX;
-const zeig = ([x, y]: Zelle) => `(${x} | ${y})`;
-const flaeche2 = (a: Zelle, b: Zelle, c: Zelle) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]));
-const zufall = (rng: Rng): Zelle => [randInt(rng, 0, XMAX), randInt(rng, 0, YMAX)];
-const wort = (n: number) => ["keine", "eine", "zwei", "drei", "vier", "fünf", "sechs"][n];
-const schritte = (von: Zelle, nach: Zelle) => {
-  const dx = nach[0] - von[0], dy = nach[1] - von[1], teile: string[] = [];
-  if (dx) teile.push(`${fmt(Math.abs(dx))} nach ${dx > 0 ? "rechts" : "links"}`);
-  if (dy) teile.push(`${fmt(Math.abs(dy))} nach ${dy > 0 ? "oben" : "unten"}`);
-  return teile.join(" und ");
+/** Bild: X fester Punkt, o Punkt einer Lösung, . leer. Oberste Zeile = größtes y. */
+export const GITTER: Record<Level, string[]> = {
+  1: bilder(`.oo./o..X/.o../oXoX ooX./..X./..oo/oo.X o.o./..oX/Xo.X/o..o oX../.o.o/ooX./X..o ..X./o.Xo/Xo../.ooo ..oo/.X../XoXo/o.o. ooXX/X.o./o..o/...o o.o./XX.o/.X.o/o..o Xo.X/o.oX/...o/.o.o
+    oX../.X.o/.ooX/o.o. Xoo./...X/.ooX/o..o .Xoo/oX../..o./oX.o o.oo/o.o./oX.X/...X Xo.o/..oX/oXo./o... ooX./.o../.oX./o.oX ooX./o.../oo../o.XX o..X/oooo/.o.X/.X.. XXX./o..o/.o../.ooo
+    .oXo/X.../o.oX/o.o. XooX/...o/..o./Xoo. o..X/o.oo/.X../.ooX ...o/Xo.o/o..o/X.Xo .Xo./o.../ooXo/o..X X..o/oo../o.Xo/X.o. .o.o/o.Xo/X.X./o..o X..o/oXoo/..X./..oo ooXo/o.../oX../.oX.
+    o..o/.Xo./XX../.ooo o.oo/ooX./o.../.XX. .o.o/..oo/XoX./X..o .Xoo/X.X./o..o/..oo o.oX/o.../oo.o/X.X. ..oo/..X./X..o/oooX o.oX/ooo./o..X/..X. o.X./oo.o/.X.X/o..o XooX/.o../.oo./oX..
+    ..Xo/Xo.o/o..o/X..o .ooX/X.../ooo./..Xo .o.o/oXoo/X.../X..o oXo./...X/.X.o/ooo.`),
+  2: bilder(`.ooX/oX../o.../oooo oo../.oXX/oo.o/o..o oo.o/.oX./..oo/oXo. oooX/..o./..oo/Xoo. .X.o/Xo.o/o.oo/o..o ooX./o..X/.o.o/o.oo oXo./o..o/.oo./oX.o oX.X/o.o./o..o/.ooo ..oo/oXo./X.oo/o..o
+    .o.o/o.oX/o.o./oX.o oXoo/o.X./o.../.ooo o.X./.oo./X..o/oooo .X.o/.Xo./o..o/oooo ooo./o.oo/..X./Xo.o .ooo/o..X/.o../Xooo .o.o/o..o/o.oo/XX.o oo../o.o./o.oo/Xo.X o.o./.oo./o..o/oXoX
+    .o.X/oooo/o..o/oX.. ..oo/X..o/o.o./Xooo o..o/o..o/ooXo/o.X. oo.o/X.o./o.oo/.o.X .o.o/Xoo./o..X/.ooo .ooo/X.../ooX./o.oo o.oo/oo.o/.o.o/X.X. oooo/..o./oX../.Xoo o.oo/Xoo./o.../.oXo
+    o..o/oX.o/o.oX/o.o. Xo.X/.oo./o.oo/o.o. oo../o..o/oXoX/.o.o`),
+  3: bilder(`ooXo./o.X../..o.X/.ooo./oo..o .oX.o/..o.o/.o.oo/o...o/ooX.X o.Xoo/X...o/oo.o./o.o.X/o.o.. .oo.o/oo.oo/....o/X.oXo/..X.o o.X.o/ooXoo/.o..o/oX.../o.o.. o.ooo/ooo../.o.../.oX.o/..XoX
+    XX.o./.X..o/.oo.o/.o.oo/oo.o. ooooo/.o.X./o..oX/oo.../.o.X. .o.oX/..o.o/oXo.o/..X../oo.oo XoX../o..Xo/o..o./o..oo/oo..o o...o/Xoo.X/o.ooo/..o../oo.X. o.ooo/...o./o..Xo/.oXo./oX.o.
+    .o..o/X..oX/o...o/o..oX/ooo.o .ooXo/o...X/Xo.../.o.../ooooo .oX../oX.oo/.o..o/ooo.X/o...o oXo.o/.o..o/o..oo/Xooo./X.... ooo.o/..oXo/..o../oXXo./.o..o o.oXo/.o..X/o..o./.o.oX/oo.o.
+    ...oo/.oo.o/oo..X/o..o./X.Xoo ooo../X..../oo.X./o.oXo/o.o.o oo.../o..oo/ooo.X/.X..o/oo..X oo.oo/.ooo./..o../X...X/ooXo. oX..o/o...X/oooo./o...o/.Xo.o o..oo/o...o/o...X/ooo.o/o.XX.
+    o...X/o.o.o/oooX./o..oo/..Xo. o.o../oX..X/..X.o/o.o.o/oooo. oo.../o...o/X...X/o.ooo/ooo.X .o..o/o.o.o/o.ooo/..X../oX.Xo .oXo./o...o/o.o.o/XoooX/....o o.ooo/.oo.o/..o../oX..o/..XXo
+    oo..o/.ooX./oX.Xo/o...o/oo... oooo./.o.o./oX..o/....X/oo.oX o.ooo/ooo.X/.o.../.oo../..XoX o.o.X/o..Xo/..o../X.ooo/ooo.. oXo../....o/oo..o/.oo.o/oo.XX o..o./o.oXX/oo..X/..o../.oooo
+    ...oo/o..o./ooooo/o.X.X/o...X ..o.o/Xooo./...oo/..oX./oXo.o ..Xo./oo..X/..o../Xoo.o/o.ooo oo.oo/X...o/X..oX/o.o../.oo.o`),
 };
 
-function parallelogramme(level: 1 | 2, rng: Rng): Draft {
-  // Stufe 1: alle drei Punkte passen ins Gitter; Stufe 2: manchmal liegt einer außerhalb
-  const wieviele = level === 1 || rng() < 0.5 ? 3 : 2;
-  const { a, b, c, punkte } = retry(() => {
-    const a = zufall(rng), b = zufall(rng), c = zufall(rng);
-    const f = flaeche2(a, b, c), waagerecht = [[a, b], [b, c], [a, c]].filter(([p, q]) => p[1] === q[1] || p[0] === q[0]).length;
-    if (f < 6 || f > 26 || Math.max(Math.abs(a[0] - b[0]), Math.abs(b[0] - c[0]), Math.abs(a[0] - c[0])) > 7) return null;
-    if (level === 1 ? waagerecht !== 1 : waagerecht > 0) return null;
-    const alle = parallelogrammPunkte(a, b, c), punkte = alle.filter(drin);
-    return punkte.length === wieviele ? { a, b, c, punkte } : null;
-  });
-  const [ac, ab, bc] = parallelogrammPunkte(a, b, c);
-  // Punkt gegenüber von B, C bzw. A
-  const erster = drin(ac) ? { d: ac, von: a, nach: b, ab: c } : drin(ab) ? { d: ab, von: a, nach: c, ab: b } : { d: bc, von: b, nach: a, ab: c };
-  // d = ab − (nach − von): „von B nach A“ an C antragen
-  const brett: PunkteBrett = { art: "punkte", xMax: XMAX, yMax: YMAX, ...(level === 2 ? { achsen: true } : {}), fest: [{ bei: a, name: "A" }, { bei: b, name: "B" }, { bei: c, name: "C" }], figur: "einzeln" };
-  const nameVon = (z: Zelle) => (z === a ? "A" : z === b ? "B" : "C");
+// Quadrate zeigt das Brett erst beim Prüfen: liefen sie beim Setzen mit, wäre das Rätsel fast blind lösbar.
+const PUNKTE = { m: "punkte", alle: true };
+
+function erzeuge(level: Level, rng: Rng): Draft {
+  const bild = ziehe(rng, GITTER[level]), m = bild.length - 1, fest = punkteIn(bild, "X"), dazu = punkteIn(bild, "o"), leer = punkteIn(bild, ".");
+  const n = fest.length + dazu.length, innen = ([x, y]: Zelle) => x > 0 && y > 0 && x < m && y < m;
+  const innenBelegt = [...fest, ...dazu].filter(innen).length, innenLeer = leer.filter(innen);
+  // Tipp 3 nennt leere Stellen, zuerst im Inneren: dort gehen die meisten Quadrate durch
+  const zeigLeer = [...sample(rng, innenLeer, innenLeer.length), ...sample(rng, leer.filter((p) => !innen(p)), leer.length - innenLeer.length)].slice(0, Math.max(2, level)).map(punktText);
+  const quadrate = level === 3 ? 50 : 20, da = "Kein Quadrat. Es sind {ist} Punkte, gesucht sind {soll}.";
   return knobelAufgabe({
-    frage: "A, B und C sind drei Ecken eines Parallelogramms. Setze alle Punkte, die die vierte Ecke sein können.",
-    brett,
-    regeln: [{ r: "genauPunkte", menge: punkte }],
-    loesung: { art: "punkte", punkte },
+    frage: `Setze weitere Punkte, bis es ${fmt(n)} sind. Nirgends dürfen vier Punkte ein Quadrat bilden.`,
+    regelzeile: "Auch schiefe Quadrate zählen.",
+    brett: { art: "punkte", xMax: m, yMax: m, gitter: "punkte", achsen: "zahlen", fest: fest.map((bei) => ({ bei })) },
+    regeln: [{ r: "keinViereck", name: "quadrat" }, { r: level === 3 ? "mindestens" : "soll", wert: PUNKTE, ziel: n, satz: da }],
+    anzeige: [{ name: "Punkte", wert: PUNKTE, ziel: n }],
+    loesung: { art: "punkte", punkte: dazu },
     tipps: [
-      "In einem Parallelogramm sind gegenüberliegende Seiten parallel und gleich lang. Zähle Kästchen.",
-      "Gehe einen Weg wie von A nach B, aber starte bei C. Welche anderen Ecken kannst du so verbinden?",
-      level === 1 ? `Ein passender Punkt liegt von ${nameVon(erster.ab)} aus ${schritte(erster.nach, erster.von)}. Es gibt noch andere.` : `Ein passender Punkt ist ${zeig(erster.d)}. Es gibt noch andere.`,
+      level === 1 ? "Drehe den Kopf. Ein Quadrat kann auch auf der Spitze stehen." : level === 2 ? "Schau auf die vier Ecken des Gitters. Können alle vier belegt sein?" : `Am Ende bleiben nur ${fmt(leer.length)} Stellen leer. Wähle sie bewusst.`,
+      level === 1 ? "Suche drei Ecken eines Quadrats. Die vierte Stelle muss leer bleiben." : level === 2 ? "Steckst du fest, nimm zwei Punkte weg und nicht nur einen. Lass zuerst in der Mitte Stellen frei." : "Belege zuerst den Rand fast ganz. Im Inneren bleibt dann viel leer.",
+      `Eine Lösung lässt ${reihe(zeigLeer)} leer.`,
     ],
     weg: [
-      { titel: "Seite verschieben", text: `Von ${nameVon(erster.nach)} nach ${nameVon(erster.von)} geht es ${schritte(erster.nach, erster.von)}. Derselbe Weg ab ${nameVon(erster.ab)} führt zu ${zeig(erster.d)}.` },
-      { titel: "Andere Seiten", text: "Jede der drei Strecken AB, BC und AC kann eine Diagonale sein. Gegenüber von jeder Ecke liegt also ein möglicher Punkt." },
-      { titel: "Alle Punkte", text: `Im Gitter liegen ${punkte.map(zeig).join(", ")}.${punkte.length < 3 ? " Der dritte Punkt läge außerhalb." : ""}` },
+      { titel: "Quadrate sehen", text: `In diesem Gitter stecken ${quadrate} Quadrate, gerade und schiefe. Von jedem muss mindestens eine Ecke leer bleiben.` },
+      { titel: "Leere Stellen wählen", text: `Gut ist eine leere Stelle, die in vielen Quadraten steckt. In dieser Lösung bleiben ${reihe(leer.map(punktText))} leer.` },
+      { titel: "Rand und Mitte", text: `Am Rand liegen hier ${n - innenBelegt} Punkte, im Inneren nur ${innenBelegt}. Schließt sich doch ein Quadrat, nimm eine Ecke weg, die in mehreren Quadraten steckt.` },
     ],
-    ueberraschung: punkte.length === 3 ? "Verbinde deine drei Punkte zu einem Dreieck. A, B und C liegen genau in der Mitte seiner Seiten." : "Eigentlich gibt es immer drei solche Punkte. Hier liegt einer außerhalb des Gitters.",
+    ...(level === 3 ? {
+      ueberraschungen: [
+        { text: "Das sind sogar 15 Punkte. Mehr geht nicht.", wenn: [{ r: "mindestens", wert: PUNKTE, ziel: 15 }] },
+        { text: "Höchstens gehen 6 Punkte bei 3 mal 3, 10 bei 4 mal 4 und 15 bei 5 mal 5. Fällt dir etwas auf?" },
+      ],
+    } : { ueberraschung: level === 1 ? "In diesem Gitter stecken 20 Quadrate, 6 davon sind schief." : "Mit 11 Punkten geht es nicht mehr. Dann entsteht immer ein Quadrat." }),
   });
 }
 
-/** alle Gitterpunkte, die mit A und B zu einem Quadrat gehören können: AB als Seite (zwei Quadrate) oder als Diagonale (eines) */
-export function quadratPunkte(a: Zelle, b: Zelle): { seite: Zelle[][]; diagonale: Zelle[] } {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  const seite: Zelle[][] = [[[a[0] - dy, a[1] + dx], [b[0] - dy, b[1] + dx]], [[a[0] + dy, a[1] - dx], [b[0] + dy, b[1] - dx]]];
-  const diagonale: Zelle[] = (dx + dy) % 2 === 0 ? [[(a[0] + b[0] - dy) / 2, (a[1] + b[1] + dx) / 2], [(a[0] + b[0] + dy) / 2, (a[1] + b[1] - dx) / 2]] : [];
-  return { seite, diagonale };
-}
-
-function quadrate(rng: Rng): Draft {
-  const mitDiagonale = rng() < 0.6;
-  const { a, b, seite, diagonale } = retry(() => {
-    const a = zufall(rng), b = zufall(rng), l = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (l < 2 || l > 4.6 || a[0] === b[0] || a[1] === b[1] || Math.abs(a[0] - b[0]) === Math.abs(a[1] - b[1])) return null;
-    const q = quadratPunkte(a, b);
-    // ganze Quadrate müssen im Gitter liegen, damit keine einzelne Ecke übrig bleibt
-    if (q.seite.some((paar) => paar.some(drin) && !paar.every(drin)) || !q.diagonale.every(drin)) return null;
-    const seite = q.seite.filter((paar) => paar.every(drin));
-    return !!q.diagonale.length === mitDiagonale && seite.length + (mitDiagonale ? 1 : 0) >= 2 ? { a, b, seite, diagonale: q.diagonale } : null;
-  });
-  const punkte = [...seite.flat(), ...diagonale], anzahl = seite.length + (diagonale.length ? 1 : 0);
-  return knobelAufgabe({
-    frage: "A und B sind zwei Ecken eines Quadrats. Setze alle Punkte, die eine der anderen Ecken sein können.",
-    brett: { art: "punkte", xMax: XMAX, yMax: YMAX, achsen: true, fest: [{ bei: a, name: "A" }, { bei: b, name: "B" }], linien: [[a, b]] },
-    regeln: [{ r: "genauPunkte", menge: punkte }],
-    loesung: { art: "punkte", punkte },
-    tipps: [
-      "Das Quadrat darf schräg liegen. Zähle, wie du von A nach B kommst.",
-      `Dreh diesen Weg um eine Vierteldrehung: Aus rechts wird oben, aus oben wird links. ${diagonale.length ? "Und muss AB wirklich eine Seite sein?" : "Das geht in zwei Richtungen."}`,
-      `Der Punkt ${zeig(seite[0][0])} gehört zu einem Quadrat. Es gibt noch andere.`,
-    ],
-    weg: [
-      { titel: "AB als Seite", text: `Von A nach B geht es ${schritte(a, b)}. Um eine Vierteldrehung gedreht wird daraus der Weg zur nächsten Ecke. So entsteht zum Beispiel das Quadrat mit ${seite[0].map(zeig).join(" und ")}.` },
-      ...(seite[1] ? [{ titel: "Andere Seite", text: `Auf der anderen Seite von AB liegt das Quadrat mit ${seite[1].map(zeig).join(" und ")}.` }] : []),
-      diagonale.length
-        ? { titel: "AB als Diagonale", text: `AB kann auch die Diagonale sein. Dann sind die anderen Ecken ${diagonale.map(zeig).join(" und ")}.` }
-        : { titel: "AB als Diagonale", text: "Als Diagonale passt AB hier nicht. Die anderen Ecken lägen zwischen den Gitterpunkten." },
-    ],
-    ueberraschung: `Zu diesen zwei Punkten gehören ${wort(anzahl)} Quadrate. Kein einziges steht gerade.`,
-  });
-}
-
-export const vierterPunkt = raetselBlock("knobel-geo-vierter-punkt", (level: Level, rng: Rng) => (level === 3 ? quadrate(rng) : parallelogramme(level, rng)));
+export const keinQuadrat = raetselBlock("knobel-geo-vierter-punkt", erzeuge);

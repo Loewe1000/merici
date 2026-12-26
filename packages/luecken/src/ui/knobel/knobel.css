@@ -79,7 +79,7 @@
 @keyframes knb-da { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 
 /* ohne Spiel (Vorschau, Verlauf, Lösung): Größe aus der Breite */
-.knb-lesen { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; }
+.knb-lesen { container: knobelbrett / inline-size; display: flex; flex-direction: column; gap: 12px; }
 .knb-lesen .knb { --u: min(calc(100cqw / var(--b)), var(--u-max)); --u-max: 46px; align-items: flex-start; }
 .knb-lesen .knb-vorrat { justify-content: flex-start; }
 .knb-lesen .knobel-werte { max-width: 460px; }
@@ -140,7 +140,7 @@ div.knb-platz, div.knb-platz .knb-karte, .knb-lesen .knb-karte { cursor: default
 .knb-zelle:focus-visible { outline: none; }
 .knb-zelle:focus-visible .knb-grund { stroke: var(--focus); stroke-width: .1; }
 .knb-niete { fill: var(--surface); }
-.knb-schrift { font-size: .42px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-schrift { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
 .knb-zelle.f1 .knb-schrift, .knb-zelle.f2 .knb-schrift { fill: var(--surface); }
 .knb-rand { stroke: var(--ink); stroke-width: .08; stroke-linecap: round; }
 .knb-teiler { stroke: var(--ink); stroke-width: .05; stroke-linecap: round; }
@@ -190,7 +190,6 @@ div.knb-turm { cursor: default; }
 .knb-svg.tippbar .knb-wuerfel { animation: knb-da .16s ease-out; transform-box: fill-box; transform-origin: center bottom; }
 /* hoch: Plan über dem Gebäude */
 @container knobelbrett (max-aspect-ratio: 1/1) {
-  .knb-bauen { --u: min(calc(100cqw / var(--b2)), calc((100cqh - var(--fuss, 0px)) / var(--h2)), var(--u-max)); }
   .knb-bauplatz { flex-direction: column; gap: calc(var(--u) * .1); }
 }
 
@@ -198,12 +197,8 @@ div.knb-turm { cursor: default; }
 .knb-zahlen { width: 100%; height: 100%; flex-direction: row; gap: clamp(12px, 5cqw, 56px); }
 .knb-zahlenteil { flex: 1 1 0; min-width: 0; height: 100%; max-height: 520px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
 .knb-bild { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
-.knb-bild.leer { color: var(--muted); border: 2px dashed var(--line); border-radius: 14px; padding: 12px; text-align: center; }
 .knb-bild { position: relative; }
 .knb-bild .knb-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.knb-rechteck { fill: color-mix(in srgb, var(--draw-1) 22%, var(--surface)); stroke: var(--draw-1); stroke-width: .07; }
-.knb-fein { stroke: var(--draw-1); stroke-width: .02; opacity: .55; }
-.knb-mauer { fill: var(--muted); }
 .knb-felder { flex: none; display: flex; justify-content: center; align-items: flex-start; font-size: clamp(1.5rem, 6cqw, 2.9rem); }
 .knb-feldgruppe { display: flex; }
 .knb-feld { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -248,11 +243,24 @@ div.knb-eingabe { cursor: default; }
   .player:has(.knobel-spiel) .task-foot { margin-top: -2px; }
   .knobel-knopf { padding: 0 10px; font-size: .95rem; }
 }
+/* Handy hoch mit den Leisten des Browsers (etwa 390 × 660): der Titel rückt neben die Knöpfe, das Brett bekommt den Platz.
+   Lieber ein kleines Stück scrollen als ein winziges Brett. */
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 780px) {
+  .player:has(.knobel-spiel) .player-top:has(> .player-progress) { grid-template: "quit prog end" auto / auto minmax(0, 1fr) auto; padding-bottom: 4px; }
+  .player:has(.knobel-spiel) .player-top .progress-title { line-height: 1.2; }
+  .knobel-spiel { min-height: 598px; }
+  .knobel-seite { grid-template-rows: auto 42px 122px; }
+  .knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 42px 122px; }
+  .knobel-tipps { height: 122px; }
+  .knobel-tippleiste { min-height: 46px; }
+}
 @media (min-width: 1500px) and (min-height: 900px) {
   .player:has(.knobel-spiel) .player-main { max-width: 1680px; }
   .player.player:has(.knobel-spiel) .player-dock .dock-bar { max-width: 1648px; }
   .knobel-text { font-size: 1.7rem; }
   .knobel-tipptext, .knobel-satz { font-size: 1.35rem; }
+  /* große Schrift in der schmalen Spalte: Platz für vier Zeilen */
+  .knobel-meldung { height: 116px; }
   .knobel-wert dd { font-size: 2.2rem; }
   .knobel-wert dt, .knobel-wert dd.knobel-ziel { font-size: 1.2rem; }
 }

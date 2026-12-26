@@ -2,7 +2,7 @@
 import type { Content, Step, Task, WorkedLine } from "../types";
 import "./fach";
 import { loesungText } from "./text";
-import type { Anzeige, Brett, RegelAngabe, Stand } from "./typen";
+import type { Anzeige, Brett, KnobelRaetsel, RegelAngabe, Stand } from "./typen";
 
 export interface KnobelVorlage {
   /** Das Rätsel in ein bis zwei Sätzen */
@@ -18,6 +18,16 @@ export interface KnobelVorlage {
   weg: { titel: string; text: string; rechnung?: string[] }[];
   /** ein Satz nach dem Lösen */
   ueberraschung?: string;
+  /** statt des festen Satzes: der erste, dessen Bedingung zum gelösten Versuch passt; {1}, {2} … = Messwerte */
+  ueberraschungen?: KnobelRaetsel["ueberraschungen"];
+  /** kleine Zeile unter dem Rätsel, immer sichtbar */
+  regelzeile?: string;
+  /** Zettel mit den letzten Versuchen */
+  verlauf?: KnobelRaetsel["verlauf"];
+  /** Brett bleibt nach dem Lösen beweglich */
+  weiterspielen?: boolean;
+  /** Tipp 3 je Lösung: gezeigt wird der zur Lösung, die dem Brett gerade am nächsten ist (sonst tipps[2]) */
+  tippJeLoesung?: KnobelRaetsel["tippJeLoesung"];
   /** Bild oder Text über dem Brett (ohne Lücken), nur wenn nötig */
   davor?: Content[];
 }
@@ -25,7 +35,9 @@ export interface KnobelVorlage {
 export function knobelAufgabe(v: KnobelVorlage): Pick<Task, "steps"> {
   const raetsel = {
     gap: "knobel" as const, brett: v.brett, regeln: v.regeln, ...(v.anzeige?.length ? { anzeige: v.anzeige } : {}), loesung: v.loesung,
-    ...(v.ueberraschung ? { ueberraschung: v.ueberraschung } : {}),
+    ...(v.ueberraschung ? { ueberraschung: v.ueberraschung } : {}), ...(v.ueberraschungen?.length ? { ueberraschungen: v.ueberraschungen } : {}),
+    ...(v.regelzeile ? { regelzeile: v.regelzeile } : {}), ...(v.verlauf ? { verlauf: v.verlauf } : {}), ...(v.weiterspielen ? { weiterspielen: true as const } : {}),
+    ...(v.tippJeLoesung?.length ? { tippJeLoesung: v.tippJeLoesung } : {}),
   };
   const step: Step = {
     instruction: v.frage,
@@ -36,6 +48,19 @@ export function knobelAufgabe(v: KnobelVorlage): Pick<Task, "steps"> {
     worked: v.weg.map((zeile): WorkedLine => ({ title: zeile.titel, text: zeile.text, ...(zeile.rechnung?.length ? { calc: zeile.rechnung } : {}) })),
   };
   return { steps: [step] };
+}
+
+/** Wie viel haben zwei Stände gemeinsam? (für den Tipp zur nächsten Lösung) */
+function gemeinsam(a: Stand, b: Stand): number {
+  const teile = (s: Stand): unknown[] => (s.art === "karten" ? s.plaetze : s.art === "faerben" ? s.farben : s.art === "bauen" ? s.hoehen : s.art === "zahlen" ? s.texte : s.punkte.map(String));
+  const x = teile(a), y = teile(b);
+  return a.art === "punkte" ? x.filter((p) => y.includes(p)).length : x.filter((t, i) => t !== null && t === y[i]).length;
+}
+/** Nummer der Lösung in tippJeLoesung, die dem Brett am nächsten ist (bei Gleichstand die erste); -1 = keine */
+export function naechsteLoesung(raetsel: Pick<KnobelRaetsel, "tippJeLoesung">, stand: Stand): number {
+  let beste = -1, viel = -1;
+  raetsel.tippJeLoesung?.forEach((eintrag, i) => { const n = gemeinsam(stand, eintrag.loesung); if (n > viel) { viel = n; beste = i; } });
+  return beste;
 }
 
 /** Alle Tipps eines Schritts */
@@ -49,6 +74,7 @@ const zahlenIn = (text: string): string[] => (text.match(/\d+(?:,\d+)?/g) ?? [])
  */
 export function tippVerraet(brett: Brett, loesung: Stand, tipp: string): boolean {
   if (brett.art === "karten" && loesung.art === "karten") {
+    if (brett.schalter) return false;
     const soll = loesung.plaetze.map((k) => (k === null ? "" : brett.karten[k].text));
     if (soll.length < 2) return false;
     const eng = (s: string) => s.replace(/[\s,;.]|und/g, "");

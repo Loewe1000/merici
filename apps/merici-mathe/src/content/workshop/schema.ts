@@ -596,7 +596,12 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
     "gap",
     "loesung",
     "regeln",
-    "ueberraschung"
+    "regelzeile",
+    "tippJeLoesung",
+    "ueberraschung",
+    "ueberraschungen",
+    "verlauf",
+    "weiterspielen"
   ],
   "number": [
     "accept",
@@ -1191,7 +1196,12 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "gap": "string",
     "loesung": "object",
     "regeln": "array",
-    "ueberraschung": "string"
+    "regelzeile": "string",
+    "tippJeLoesung": "array",
+    "ueberraschung": "string",
+    "ueberraschungen": "array",
+    "verlauf": "object",
+    "weiterspielen": "boolean"
   },
   "gap:number": {
     "accept": "string",
