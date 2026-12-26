@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KAPITEL } from "./level.js";
 import * as R from "./regeln.js";
+import { aussicht, moegliche, tipp } from "./tipps.js";
 import { wuerfel } from "../../spielwerk/zufall.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
@@ -227,6 +228,110 @@ test("Zufallslagen sind schaffbar", () => {
   assert.equal(ein.size, 2);
   assert.ok(a / 60 < 0.04, `nach Neigung ${a / 60}`);
   if (process.env.ZAHLEN) console.log("Zufall: nach Neigung", ((a / 60) * 100).toFixed(2) + " %");
+});
+
+const LAGEN = [...FEST.map((l) => R.baueLage(l)), ...Array.from({ length: 30 }, (_, i) => R.zufallslage(i * 977 + 3))];
+const pruefeTipp = (t) => {
+  const text = t.text.replace(/<[^>]+>/g, "");
+  assert.doesNotMatch(text, /[*—–!]|undefined|NaN|null/, text);
+  assert.ok(text.length < 175 && text.split(/[.?] /).length <= 3, text);
+};
+test("Wer Stufe 3 folgt, kommt immer ans Ziel, auch von jedem Stand aus, der noch zu gewinnen ist", () => {
+  const w = wuerfel(6);
+  for (const lage of LAGEN)
+    for (let i = 0; i < 12; i++) {
+      const verlauf = [R.beginn(lage)];
+      let zufaellig = i ? w.ganz(1, 5) : 0; // so viele beliebige Züge vorher
+      while (R.anBord(verlauf.at(-1)) < lage.ziel) {
+        const st = verlauf.at(-1),
+          [a, b] = [tipp(lage, st, 2, verlauf), tipp(lage, st, 3, verlauf)],
+          zu = R.besteFahrt(lage, st).n < lage.ziel;
+        [a, b].forEach(pruefeTipp);
+        assert.equal(b.art === "vorbei", zu, "sagt genau dann, dass es nicht mehr geht");
+        assert.equal(a.art === "vorbei", zu);
+        if (zu) {
+          const n = b.text.match(/Mit (\d+) Tier/)?.[1];
+          if (n) assert.equal(Number(n), R.letzteGelegenheit(lage, verlauf));
+          break;
+        }
+        assert.equal(R.verboten(lage, st, b.z), null);
+        const halt = R.zuege(lage, st).map((z) => R.einsteigen(lage, st, z)).filter((e) => !e.gekippt),
+          e = zufaellig-- > 0 ? w.wahl(halt) : R.einsteigen(lage, st, b.z);
+        assert.ok(!e.gekippt);
+        if (zufaellig < 0) assert.ok(R.besteFahrt(lage, e.stand).n >= lage.ziel, "Stufe 3 führt weiter");
+        verlauf.push(e.stand);
+      }
+    }
+});
+test("Stufe 2 sagt Wahres über die Züge", () => {
+  for (const lage of LAGEN) {
+    let st = R.beginn(lage);
+    while (R.anBord(st) < lage.ziel) {
+      const alle = moegliche(lage, st),
+        einzeln = alle.filter((x) => Object.keys(x.z).length === 1),
+        t = tipp(lage, st, 2).text;
+      if (/Allein ist jede/.test(t)) assert.equal(einzeln.length, 0);
+      if (/nicht jeder führt weiter/.test(t)) assert.ok(alle.some((x) => !x.p) && alle.some((x) => x.p));
+      if (/jeder Zug weiter/.test(t)) assert.ok(alle.every((x) => x.p));
+      if (/Beide zugleich passen gerade nicht/.test(t)) assert.equal(alle.length, einzeln.length);
+      const m = t.replace(/<[^>]+>/g, "").match(/höchstens (\d+)/);
+      if (m) {
+        const s = /Links darf/.test(t) ? "links" : "rechts",
+          l = R.lagebild(lage, st),
+          d = (s === "links" ? l.l - l.r : l.r - l.l) + Number(m[1]);
+        assert.equal(d, R.grenze(lage, R.anBord(st) + 1));
+      }
+      st = R.einsteigen(lage, st, alle[0].z).stand;
+    }
+  }
+});
+test("Beide zugleich: Kippt eine der beiden Anordnungen, nennt Stufe 2 die Seite, auf jedem Stand", () => {
+  const w = wuerfel(11),
+    zahl = { seite: 0, egal: 0, gleich: 0 };
+  for (const lage of LAGEN)
+    for (let i = 0; i < 15; i++) {
+      let st = R.beginn(lage);
+      while (R.anBord(st) < lage.ziel) {
+        const t = tipp(lage, st, 2);
+        if (/^Allein ist jede/.test(t.text)) {
+          const [x, y] = st.steg.map((k) => lage.kisten[k].m),
+            l = R.lagebild(lage, st),
+            haelt = [[0, 1], [1, 0]].filter(([links, rechts]) => !R.einsteigen(lage, st, { links, rechts }).gekippt);
+          if (/schwerere auf die leichtere Seite/.test(t.text)) {
+            zahl.seite++;
+            assert.equal(haelt.length, 1);
+            assert.equal((haelt[0][0] ? y - x : x - y) > 0, l.l < l.r, "die schwerere steht auf der leichteren Seite");
+          } else assert.equal(haelt.length, 2, t.text);
+          if (/egal welche/.test(t.text)) zahl.egal++;
+          if (/wie viel die eine mehr wiegt/.test(t.text)) (zahl.gleich++, assert.equal(l.l, l.r));
+        }
+        const halt = moegliche(lage, st);
+        if (!halt.length) break;
+        st = R.einsteigen(lage, st, w.wahl(halt).z).stand;
+      }
+    }
+  assert.ok(zahl.seite > 20 && zahl.gleich > 20, JSON.stringify(zahl));
+});
+test("Passt gar nichts mehr, nennt der Tipp den Knopf, der wirklich weiterhilft", () => {
+  const w = wuerfel(3);
+  let n = 0;
+  for (const lage of LAGEN)
+    for (let i = 0; i < 10; i++) {
+      let st = R.beginn(lage);
+      for (let h; (h = moegliche(lage, st)).length && R.anBord(st) < lage.ziel; ) st = R.einsteigen(lage, st, w.wahl(h).z).stand;
+      if (!R.festgefahren(lage, st)) continue;
+      n++;
+      const t = tipp(lage, st, 3, [st], true);
+      pruefeTipp(t);
+      assert.equal(t.knopf, "ablegen");
+      assert.match(t.text, /„Weiter“/);
+    }
+  assert.ok(n > 20);
+});
+test("Lernkurve: Von Level zu Level sinken die Aussichten ohne Plan um höchstens 15 Punkte", () => {
+  const p = FEST.map((l) => aussicht(R.baueLage(l), R.beginn(R.baueLage(l))));
+  p.forEach((x, i) => i && assert.ok(p[i - 1] - x <= 0.15, `${FEST[i].id}: ${p[i - 1]} → ${x}`));
+  assert.ok(p.at(-1) >= 0.45);
 });
 
 test("Texte", () => {

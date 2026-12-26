@@ -60,15 +60,15 @@ export const KAPITEL = [
       {
         id: "aufzug-4",
         name: "Klammer zuerst",
-        text: "Jetzt gibt es Klammern. Hole alle Gäste in höchstens 2 Fahrten.",
+        text: "Jetzt gibt es Klammern. Hole alle Gäste in höchstens 3 Fahrten.",
         tipp: "18 ist 6 · 3. Die 6 kannst du in einer Klammer aus zwei Karten bilden, dann hält der Aufzug auch dort.",
         etagen: 20,
         karten: [2, 3, 4, 5],
         zeichen: ["+", "·"],
         klammern: true,
-        gaeste: [6, 9, 14, 18],
+        gaeste: [6, 8, 14, 18],
         geister: [],
-        fahrten: 2,
+        fahrten: 3,
       },
       {
         id: "aufzug-5",
@@ -125,7 +125,7 @@ export const KAPITEL = [
         zeichen: ALLE,
         klammern: true,
         gaeste: [9, 11, 14, 22, 23],
-        geister: [15, 17],
+        geister: [12, 18],
         fahrten: 3,
       },
       {

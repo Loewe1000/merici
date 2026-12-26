@@ -18,7 +18,7 @@ export const KAPITEL = [
         id: "schaefer-2", name: "An der Felswand", neu: "An der Felswand brauchst du keinen Zaun.",
         text: "An der Felswand brauchst du keinen Zaun. So reicht dein Geld für mehr Gras.",
         tipp: "Lege die lange Seite der Weide an den Fels. Dann bezahlst du nur drei Seiten.",
-        lage: { b: 12, h: 8, wand: { oben: [2, 10] }, geld: 28, sommer: 3, zaunpreis: 2, extra, arten: [schaf(2, 4, 4)], ziel: [11],
+        lage: { b: 12, h: 8, wand: { oben: [2, 10] }, geld: 28, sommer: 3, zaunpreis: 2, extra, arten: [schaf(2, 4, 4)], ziel: [10],
           weiden: [{ x: 5, y: 4, b: 3, h: 2 }] },
       },
       {
@@ -45,7 +45,7 @@ export const KAPITEL = [
         id: "schaefer-5", name: "Am Teich", neu: "Am Wasser brauchst du keinen Zaun, aber dort wächst auch kein Gras.",
         text: "Am Wasser brauchst du keinen Zaun. Auf dem Teich wächst aber kein Gras.",
         tipp: "Liegt ein Stück Teich in der Weide, ziehe seine Fläche ab. Am Ufer brauchst du keinen Zaun.",
-        lage: { b: 13, h: 9, hindernis: [{ art: "teich", x: 3, y: 0, b: 7, h: 3 }], geld: 34, sommer: 4, zaunpreis: 2, extra, messen: true,
+        lage: { b: 13, h: 9, hindernis: [{ art: "teich", x: 3, y: 0, b: 7, h: 3 }], geld: 35, sommer: 4, zaunpreis: 2, extra, messen: true,
           arten: [schaf(3, 4, 3)], ziel: [11], weiden: [{ x: 5, y: 5, b: 3, h: 2 }] },
       },
       {
@@ -66,14 +66,14 @@ export const KAPITEL = [
         text: "Schafe und Ziegen vertragen sich nicht. Jede Herde bekommt ihre eigene Weide.",
         tipp: "Lege die Weiden nebeneinander. Den Zaun dazwischen brauchst du nur einmal.",
         lage: { b: 12, h: 8, wand: { oben: [2, 10] }, geld: 48, sommer: 3, zaunpreis: 2, extra, messen: true,
-          arten: [schaf(3, 4, 3), { art: "ziege", preis: 5, gras: 6, ertrag: 5 }], ziel: [6, 4],
+          arten: [schaf(3, 4, 3), { art: "ziege", preis: 5, gras: 6, ertrag: 5 }], ziel: [5, 3],
           weiden: [{ x: 2, y: 4, b: 3, h: 2 }, { x: 8, y: 4, b: 3, h: 2 }] },
       },
       {
         id: "schaefer-8", name: "Der Dürresommer", text: "Im 4. Sommer regnet es nicht. Dann braucht jedes Schaf 8 m² statt 4 m².",
         tipp: "Rechne für den 4. Sommer mit 8 m² je Schaf. Die Weide muss dann für die ganze Herde reichen.",
         lage: { b: 13, h: 9, wand: { oben: [2, 13] }, hindernis: [{ art: "teich", x: 0, y: 4, b: 3, h: 5 }], geld: 34, sommer: 5, zaunpreis: 2,
-          extra, messen: true, arten: [schaf(5, 4, 3)], duerre: { sommer: 4, gras: 8 }, ziel: [11], weiden: [{ x: 5, y: 5, b: 3, h: 2 }] },
+          extra, messen: true, arten: [schaf(5, 4, 3)], duerre: { sommer: 4, gras: 8 }, ziel: [10], weiden: [{ x: 5, y: 5, b: 3, h: 2 }] },
       },
       {
         id: "schaefer-zufall", name: "Neues Land", text: "Fels, Teich, Preise und Geld sind jedes Mal anders.", zufall: true,

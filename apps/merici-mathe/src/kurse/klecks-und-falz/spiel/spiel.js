@@ -14,7 +14,9 @@ import {
   grund,
   kannFalten,
   kannZurueck,
+  kaestchen,
   lagen,
+  leuchtet,
   linien,
   loche,
   neuePartie,
@@ -22,17 +24,18 @@ import {
   pack,
   seite,
   spiegle,
-  text,
   weg,
   zurueck,
 } from "./regeln.js";
 import { NAME, achsen, belegt, formelbild, masse } from "./symmetrie.js";
+import { mathe, tipp } from "./tipps.js";
 import {
   FARBE,
   RUECKEN,
   maleAchsen,
   maleFalz,
   maleFehler,
+  maleHinweis,
   maleKreuz,
   maleLinie,
   maleMass,
@@ -40,6 +43,7 @@ import {
   malePunkt,
   maleRing,
   maleSpitze,
+  maleStapel,
 } from "./zeichnung.js";
 
 const WORT = { s: "Senkrecht falten", w: "Waagerecht falten", d: "Schräg falten, steigend", a: "Schräg falten, fallend" },
@@ -48,8 +52,8 @@ const WORT = { s: "Senkrecht falten", w: "Waagerecht falten", d: "Schräg falten
   LOCHER = bild('<circle cx="14" cy="14" r="9"/><circle class="voll" cx="14" cy="14" r="3"/>'),
   STIFT = bild('<path d="M5 23l1.6-6L18.8 4.8a2.2 2.2 0 0 1 3.1 0l1.3 1.3a2.2 2.2 0 0 1 0 3.1L11 21.4z M16.4 7.2l4.4 4.4"/>'),
   ZURUECK = bild('<path d="M10 6L4.5 11.5L10 17M5 11.5h11a6 6 0 0 1 0 12h-4"/>');
-const mathe = (p) => `<span class="mathe eng">${text(p)}</span>`,
-  buch = (b) => `<i class="v">${b}</i>`,
+const SPERRE = 900; // ms
+const buch = (b) => `<i class="v">${b}</i>`,
   mehr = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`,
   einmal = (tu) => {
     let da = false;
@@ -68,7 +72,11 @@ export function baueSpiel(r, s) {
     werkzeug = "locher", // „s“, „w“, „d“, „a“, „stift“ oder „locher“
     linie = null, // gewählter Falz
     ring = null, // gewähltes Kästchen
-    kreuze = [], // Bleistift: Plätze auf der Matte
+    kreuze = [], // Bleistift: Plätze auf der Matte, drittes Feld: Dort lag ein Stern
+    merkhilfe = false, // in diesem Level schon ein Zeichen gesetzt oder daran erinnert
+    gezeigt = null, // offener Tipp: { ringe, falz }
+    wartet = 0, // Stufe eines Tipps, der während einer Bewegung geöffnet wurde
+    neuAb = 0, // ab dann nimmt „Von vorn“ Tipps an, wenn es gerade erst an die Stelle von „Zurück“ getreten ist
     laeuft = false,
     vorbei = false,
     geschafft = false,
@@ -86,7 +94,8 @@ export function baueSpiel(r, s) {
   const falzArt = () => "swda".includes(werkzeug),
     rest = () => lage.drucke - pa.drucke.length,
     offen = () => pa.packs.length === 1,
-    mitStift = () => level.id !== "falz-1", // im ersten Level zeigt die Einführung alles Nötige
+    hell = () => leuchtet(lage), // Leuchttisch: Man sieht alle Lagen
+    mitStift = () => !hell() && level.id !== "falz-1", // im ersten Level zeigt die Einführung alles Nötige
     selbe = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 
   // ------------------------------------------------------------ Anzeige
@@ -99,15 +108,15 @@ export function baueSpiel(r, s) {
   function zeigeWerkzeug() {
     const frei = lage.falze - pa.packs.length + 1;
     $("falze").innerHTML = "";
-    const knopf = (was, wort, innen, wohin, aus) => {
+    const knopf = (was, wort, innen, wohin, aus, schrift = "") => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "geraet" + (werkzeug === was ? " an" : "");
+      b.className = "geraet" + (schrift ? " mit" : "") + (werkzeug === was ? " an" : "");
       b.dataset.was = was;
       b.title = wort;
       b.setAttribute("aria-label", wort);
       b.setAttribute("aria-pressed", String(werkzeug === was));
-      b.innerHTML = innen;
+      b.innerHTML = innen + (schrift && `<span>${schrift}</span>`);
       b.disabled = aus;
       b.addEventListener("click", () => waehle(was));
       wohin.append(b);
@@ -122,18 +131,18 @@ export function baueSpiel(r, s) {
       );
     const t = document.createElement("span");
     t.className = "wort";
-    t.textContent = `noch ${mehr(frei, "Falz", "Falze")}`;
+    t.innerHTML = `<span>noch ${mehr(frei, "Falz", "Falze")}</span>${hell() ? `<span>${pa.zurueck} Mal zurück</span>` : ""}`;
     $("falze").append(t);
     $("spitzes").innerHTML = "";
-    if (mitStift()) knopf("stift", "Bleistift: Kästchen ankreuzen", STIFT, $("spitzes"), vorbei);
-    knopf("locher", "Locher: Kästchen zum Lochen wählen", LOCHER, $("spitzes"), vorbei || !rest());
+    if (mitStift()) knopf("stift", "Bleistift: Kreuze zum Merken", STIFT, $("spitzes"), vorbei, "Kreuze");
+    knopf("locher", "Locher: Kästchen zum Lochen wählen", LOCHER, $("spitzes"), vorbei || !rest(), "Locher");
   }
   function zeigeTasten() {
     const zu = vorbei,
-      neu = !kannZurueck(pa) && pa.drucke.length > 0;
+      neu = !kannZurueck(pa) && (pa.drucke.length > 0 || pa.packs.length > 1);
     $("rueck").innerHTML = neu ? "Von vorn" : `${ZURUECK}<span>Zurück</span>`;
     $("rueck").setAttribute("aria-label", neu ? "Von vorn" : "Letzten Falz wieder öffnen");
-    $("rueck").disabled = zu || !!nurHier || (!neu && !kannZurueck(pa));
+    $("rueck").disabled = zu || !!nurHier || (neu && performance.now() < neuAb) || (!neu && !kannZurueck(pa));
     const fertig = offen() ? "Fertig" : "Aufklappen",
       letzt = !rest() && !falzArt();
     $("auf").textContent = fertig;
@@ -146,10 +155,26 @@ export function baueSpiel(r, s) {
   function zeigeBlatt() {
     const p = pack(pa);
     s.zeichne((g) => {
+      if (hell() && !laeuft && p.falze.length) stapel(p).forEach((x) => maleStapel(g, x));
+      if (gezeigt?.falz && !linie) maleFalz(g, gezeigt.falz, falte(p, gezeigt.falz).falze.at(-1).klappt, s.papier.stuecke(p), NAME[p.falze.length]);
       if (linie) maleFalz(g, linie, falte(p, linie).falze.at(-1).klappt, s.papier.stuecke(p), NAME[p.falze.length]);
       kreuze.forEach((k) => maleKreuz(g, k));
+      gezeigt?.ringe.forEach((q) => maleHinweis(g, q));
       if (ring) maleRing(g, ring);
     });
+  }
+  /** Wo mindestens zwei Dinge genau aufeinanderliegen: { q, n (Kleckse), stern } */
+  function stapel(p) {
+    const da = new Map(),
+      bei = (k) => p.wo[nr(k)],
+      ganz = (k) => !pa.loecher.has(nr(k));
+    for (const k of lage.kleckse.filter(ganz)) {
+      const x = da.get(nr(bei(k))) ?? { q: bei(k), n: 0, stern: false };
+      x.n++;
+      da.set(nr(x.q), x);
+    }
+    for (const k of lage.sterne.filter(ganz)) if (da.has(nr(bei(k)))) da.get(nr(bei(k))).stern = true;
+    return [...da.values()].filter((x) => x.n > 1 || x.stern);
   }
   function alles() {
     zeigeStand();
@@ -166,7 +191,7 @@ export function baueSpiel(r, s) {
           ? `${falzText(linie)} Der getönte Teil wird umgeklappt.`
           : `Tippe auf die Linie, an der du ${werkzeug === "s" ? "senkrecht" : werkzeug === "w" ? "waagerecht" : "schräg"} falten willst.`,
       );
-    if (werkzeug === "stift") return satz("Tippe Kästchen an. Ein Kreuz bleibt an seinem Platz auf der Matte, auch wenn du faltest.");
+    if (werkzeug === "stift") return satz("Tippe Kleckse und Sterne an. Die Zeichen bleiben auf ihrem Platz, auch wenn du faltest.");
     if (!rest()) return satz(offen() ? "Alle Drucke sind verbraucht." : "Alle Drucke sind verbraucht. Klappe das Blatt auf.");
     if (ring) return satz(`Lochen bei ${mathe(ring)}, durch alle Lagen.`);
     if (pa.packs.length === 1 && !pa.drucke.length)
@@ -175,6 +200,10 @@ export function baueSpiel(r, s) {
           ? `Loche alle ${lage.kleckse.length} Kleckse weg, mit höchstens ${mehr(lage.drucke, "Druck", "Drucken")}. Die Sterne bleiben heil.`
           : level.text,
       );
+    if (hell() && kannZurueck(pa))
+      return satz(kannFalten(pa) ? "Du siehst alle Lagen. Loche, falte weiter oder geh zurück." : "Du siehst alle Lagen. Loche oder geh zurück.");
+    if (hell() && pa.packs.length > 1 && !pa.seitFalz)
+      return satz(`Dieser Falz lässt sich nicht mehr öffnen. Loche${kannFalten(pa) ? ", falte weiter" : ""} oder beginne von vorn.`);
     satz(kannFalten(pa) ? "Tippe ein Kästchen zum Lochen an oder falte weiter." : "Tippe das Kästchen an, das du lochen willst.");
   }
 
@@ -210,9 +239,11 @@ export function baueSpiel(r, s) {
       else grundsatz();
     } else if (werkzeug === "stift") {
       if (!neu) return true;
-      const da = kreuze.findIndex((k) => selbe(k, q));
+      const da = kreuze.findIndex((k) => selbe(k, q)),
+        l = lagen(pack(pa), q);
       if (da >= 0) kreuze.splice(da, 1);
-      else kreuze.push(q);
+      else kreuze.push([...q, l.length === 1 && selbe(kaestchen(l[0]), q) && lage.sterne.some((x) => selbe(x, q))]); // nur, was offen daliegt
+      merkhilfe = true;
       klang.rausch({ dauer: 0.09, staerke: 0.12, von: 3200 });
     } else {
       if (!rest() || selbe(ring, q)) return true;
@@ -260,12 +291,18 @@ export function baueSpiel(r, s) {
   knopf("rueck", () => {
     if (laeuft || vorbei || nurHier) return;
     klang.tipp();
-    return kannZurueck(pa) ? oeffne() : beginne(lage);
+    return kannZurueck(pa) ? oeffne() : vonVorn();
   });
+  /** Auf dem Leuchttisch hat man schon gesehen, was die Falze bewirken: Das zählt als Versuch */
+  function vonVorn() {
+    if (hell() && (pa.packs.length > 1 || pa.drucke.length || pa.zurueck < lage.zurueck)) melde.versuch?.();
+    beginne(lage);
+  }
 
   /** Beginn eines Zuges: Bedienung zu. Gibt eine Prüfung zurück, ob der Ablauf veraltet ist */
   function beginn() {
     const meine = ++lauf;
+    if (!r.fuehrt() && !$("karte").hidden) r.karteZu(); // ein offener Tipp gilt nur für den Stand davor
     laeuft = true; // die Knöpfe sehen weiter aus wie eben, nehmen aber nichts an
     zieht = null;
     return () => meine !== lauf;
@@ -283,13 +320,17 @@ export function baueSpiel(r, s) {
     const veraltet = beginn();
     zeigeBlatt();
     rascheln(0.75);
-    await s.falte(vor, pack(pa), 0.8);
+    await s.falte(vor, pack(pa), hell() ? 1 : 0.8);
     if (veraltet()) return;
     klang.klack();
-    laeuft = false;
+    ruht();
     werkzeug = "locher";
     alles();
     grundsatz();
+    if (mitStift() && !merkhilfe && lage.kleckse.some((k) => !pa.loecher.has(nr(k)) && lagen(pack(pa), pack(pa).wo[nr(k)]).length > 1)) {
+      merkhilfe = true;
+      satz("Tipp zum Merken: Markiere Kleckse mit „Kreuze“, bevor du sie zudeckst.");
+    }
   }
   async function oeffne() {
     const nach = pack(pa);
@@ -300,7 +341,11 @@ export function baueSpiel(r, s) {
     rascheln(0.5);
     await s.klappeAuf(pack(pa), nach, 0.55);
     if (veraltet()) return;
-    laeuft = false;
+    ruht();
+    // Wer schnell zwei Falze öffnen will, soll nicht das ganze Blatt zurücksetzen
+    neuAb = performance.now() + SPERRE;
+    const meine = lauf; // jeder neue Zug zeigt die Tasten am Ende selbst
+    setTimeout(() => meine === lauf && zeigeTasten(), SPERRE + 20);
     alles();
     grundsatz();
   }
@@ -326,13 +371,13 @@ export function baueSpiel(r, s) {
       pa.drucke.length > 1 ? 1.25 : 1,
     );
     if (veraltet()) return;
-    laeuft = false;
+    ruht();
     if (!rest()) werkzeug = "locher";
     alles();
     if (rest()) satz(`Gelocht bei ${mathe(q)}, durch ${mehr(n, "Lage", "Lagen")}. Noch ${mehr(rest(), "Druck", "Drucke")}.`);
     else grundsatz();
   }
-  const maleSeiten = (knicke = []) => s.papier.male({ ...lage, loecher: pa.loecher, knicke, ruecken: RUECKEN[farbe] });
+  const maleSeiten = (knicke = []) => s.papier.male({ ...lage, loecher: pa.loecher, knicke, ruecken: RUECKEN[farbe], licht: hell() });
 
   // ------------------------------------------------------------ Aufklappen und Ergebnis
   async function klappeAuf() {
@@ -355,7 +400,9 @@ export function baueSpiel(r, s) {
     const e = bewerte(pa),
       knicke = s.papier.knicke(pack(pa));
     maleSeiten(knicke.flat());
+    if (hell()) void s.w.lauf(0.3, (k) => s.papier.durchlicht(1 - k));
     vorbei = true;
+    r.karteZu(); // ein Tipp, der erst beim Aufklappen geöffnet wurde
     r.hilfe({});
     await (e.geschafft ? gewonnen(knicke, veraltet) : daneben(e, knicke, veraltet));
   }
@@ -520,14 +567,47 @@ export function baueSpiel(r, s) {
     laeuft = vorbei = false;
     fuehrungWeg();
     r.ende(null);
-    r.hilfe({ tipp: level.tipp, erklaerung: () => void einfuehrung(), mehr: [{ text: "Von vorn", tu: () => !vorbei && beginne(lage) }] });
-    s.neu({ ...lage, loecher: pa.loecher, knicke: [], ruecken: RUECKEN[farbe] }, flach());
+    r.hilfe({
+      tipp: [stufe(1), stufe(2), stufe(3)],
+      erklaerung: () => void einfuehrung(),
+      mehr: [{ text: "Von vorn", tu: () => !vorbei && vonVorn() }],
+    });
+    s.neu({ ...lage, loecher: pa.loecher, knicke: [], ruecken: RUECKEN[farbe], licht: hell() }, flach());
     alles();
     grundsatz();
   }
 
+  /** Stufe 2 und 3 des Tipps: aus dem Stand beim Öffnen, dazu Marken auf dem Blatt */
+  const stufe = (n) => ({
+    text() {
+      if (laeuft || vorbei) {
+        wartet = n;
+        return "Warte, bis sich nichts mehr bewegt.";
+      }
+      const t = tipp(pa, n);
+      if (n === 1) return t.schritt.art === "verloren" ? t.text : level.tipp; // ein allgemeiner Rat hilft dann nicht mehr
+      gezeigt = t;
+      zeigeBlatt();
+      return t.text;
+    },
+    zu() {
+      wartet = 0;
+      gezeigt = null;
+      if (!vorbei && !laeuft) zeigeBlatt();
+    },
+  });
+
+  /** Ende eines Zuges: Bedienung wieder frei, ein wartender Tipp bekommt seinen Text */
+  function ruht() {
+    laeuft = false;
+    const n = wartet;
+    wartet = 0;
+    if (n) $("karte").querySelector("p").innerHTML = stufe(n).text();
+  }
+
   /** Einführung im ersten Level: Das Kind faltet und locht das erste Paar selbst */
   async function einfuehrung() {
+    if (level.id === "falz-2") return kreuzeZeigen();
     if (level.id !== "falz-1") return erklaerung();
     beginne(lage);
     const meine = partie,
@@ -579,41 +659,76 @@ export function baueSpiel(r, s) {
     zeigeTasten();
     if (!laeuft) grundsatz();
   }
+  /** Level 2: Das Kind setzt selbst ein Kreuz, faltet und sieht, dass es liegen bleibt */
+  async function kreuzeZeigen() {
+    kreuze = [];
+    beginne(lage);
+    const meine = partie;
+    await r.fuehre([
+      {
+        text: "Beim Falten werden Kleckse zugedeckt. Mit Kreuzen merkst du dir, wo sie sind. Wähle „Kreuze“.",
+        ziel: () => $("spitzes").querySelector("button"),
+        start: () => (nurHier = { werkzeug: "stift" }),
+        fertig: () => werkzeug === "stift",
+      },
+      {
+        text: "Tippe auf einen Klecks und setze dort ein Kreuz. Tippst du noch einmal, ist es wieder weg.",
+        start: () => (nurHier = { kreuz: true }),
+        fertig: () => zieht === null && kreuze.some((k) => lage.kleckse.some((p) => selbe(p, k))),
+      },
+      {
+        text: "Setze weitere Kreuze, wenn du magst. Wähle dann einen Falz und falte.",
+        ziel: () => $("falze"),
+        start: () => ((nurHier = null), zeigeTasten()),
+        fertig: () => pa.packs.length > 1 && !laeuft,
+      },
+      {
+        text: "Das Papier hat sich bewegt, deine Kreuze sind auf ihrem Platz geblieben. So weißt du, was zugedeckt ist.",
+        weiter: "Weiterspielen",
+      },
+    ]);
+    if (partie !== meine || vorbei) return;
+    nurHier = null;
+    zeigeTasten();
+    if (!laeuft) grundsatz();
+  }
   /** Erklärung der späteren Level, ohne die Partie anzufassen */
   const erklaerung = () =>
     r.fuehre([
       { text: "Wähle eine Falzrichtung und tippe auf eine Linie. Der kleinere Teil klappt um.", ziel: () => $("falze"), weiter: "Weiter" },
+      ...(hell() ? [{ text: "Der Leuchttisch zeigt alle Lagen. Eine Zahl sagt, wie viele Kleckse dort aufeinanderliegen.", weiter: "Weiter" }] : []),
       { text: "Ein Druck geht durch alle Lagen. Lochen kannst du vor, zwischen und nach den Falzen.", ziel: () => $("spitzes"), weiter: "Weiter" },
       ...(mitStift()
         ? [
             {
-              text: "Mit dem Bleistift merkst du dir Kästchen. Kreuze bleiben auf ihrem Platz, wenn du faltest.",
+              text: "Mit Kreuzen merkst du dir Kleckse, mit kleinen Sternen, wo du nicht lochen darfst. Sie bleiben auf ihrem Platz.",
               ziel: () => $("spitzes"),
               weiter: "Weiter",
             },
           ]
         : []),
       {
-        text: "Zurück öffnet den letzten Falz, solange danach nicht gelocht wurde. So kannst du nachsehen.",
-        ziel: () => $("rueck"),
+        text: hell()
+          ? `Zurück öffnet den letzten Falz, solange danach nicht gelocht wurde. Auf diesem Blatt geht das ${lage.zurueck} Mal.`
+          : "Zurück öffnet den letzten Falz, solange danach nicht gelocht wurde. So kannst du nachsehen.",
+        ziel: () => (hell() ? $("falze").querySelector(".wort") : $("rueck")),
         weiter: "Weiterspielen",
       },
     ]);
+  // Was neu ist, einmal je Kind. Der zweite Eintrag steht im Spielstand
   const NEU = {
-    "falz-2": "Neu: ein Bleistift. Beim Falten werden Kleckse verdeckt. Kreuze vorher an, was du dir merken willst.",
-    "falz-4": "Neu: zwei Falze. Beim zweiten klappen alle Lagen zusammen um. Danach geht ein Druck durch bis zu 4 Lagen.",
-    "falz-7": "Neu: schräge Falze. Sie laufen durch die Ecken der Kästchen. Ein Kästchen auf dem Falz bleibt an seinem Platz.",
+    "falz-4": ["Neu: ein Leuchttisch. Du siehst jetzt durch alle Lagen. Einen Falz öffnest du höchstens 2 Mal wieder.", "licht"],
+    "falz-7": ["Neu: schräge Falze. Sie laufen durch die Ecken der Kästchen. Ein Kästchen auf dem Falz bleibt an seinem Platz.", "falz-7"],
   };
 
   // ------------------------------------------------------------ Platz für Karten
   const quer = () => matchMedia("(orientation: landscape) and (max-height: 500px)").matches,
     hoch = () => matchMedia("(orientation: portrait)").matches;
-  // Hochkant und am Handy steht die Karte im Bedienfeld anstelle der Zeile, sonst links neben der Matte: Die Zahlen am Rand bleiben frei
-  let platz = 0;
-  r.karteOrt((b, h) => {
+  // Hochkant und am Handy steht die Karte im Bedienfeld anstelle der Zeile, deren Platz dafür reicht (spiel.css). Sonst links neben der Matte: Die Zahlen am Rand bleiben frei
+  const BREIT = 20; // Karte im Querformat, in rem
+  r.karteOrt(() => {
     const f = r.frei();
-    if (!quer() && !hoch()) return { x: f.x + 12, y: f.y + 10, b: 17 * rem() };
-    if (!quer() && h + 6 > platz) $("satz").style.minHeight = `${(platz = h + 6)}px`;
+    if (!quer() && !hoch()) return { x: f.x + 12, y: f.y + 10, b: BREIT * rem() };
     const p = $("pult").getBoundingClientRect(),
       o = $("blatt").getBoundingClientRect();
     return { x: p.left - o.left + 5, y: p.top - o.top + 5, b: p.width - 10 };
@@ -622,8 +737,7 @@ export function baueSpiel(r, s) {
   const wache = new MutationObserver(() => {
     const zu = $("karte").hidden;
     $("blatt").classList.toggle("im-pult", !zu && (hoch() || quer()));
-    if (zu && platz) (($("satz").style.minHeight = ""), (platz = 0));
-    s.karte(!zu && !hoch() && !quer() ? 17 * rem() + 26 : 0);
+    s.karte(!zu && !hoch() && !quer() ? BREIT * rem() - 22 : 0);
   });
   wache.observe($("karte"), { attributes: true, attributeFilter: ["hidden"] });
 
@@ -634,13 +748,19 @@ export function baueSpiel(r, s) {
     farbe = level.zufall ? Math.floor(Math.random() * RUECKEN.length) : (kapitel[level.id] ?? 2);
     r.titel(level.name, ort.nummer);
     kreuze = [];
+    merkhilfe = false;
     versuche = 0;
     beginne(level.zufall ? wuerfle() : level.lage);
     if (ort.erklaeren) return void einfuehrung();
     const gesehen = r.lies().gesehen ?? [];
-    if (NEU[level.id] && !gesehen.includes(level.id)) {
-      r.merke({ gesehen: [...gesehen, level.id] });
-      void r.karte(NEU[level.id]);
+    if (level.id === "falz-2" && !gesehen.includes("kreuze")) {
+      r.merke({ gesehen: [...gesehen, "kreuze"] });
+      return void kreuzeZeigen();
+    }
+    const [neues, merke] = NEU[level.id] ?? [];
+    if (neues && !gesehen.includes(merke)) {
+      r.merke({ gesehen: [...gesehen, merke] });
+      void r.karte(neues);
     }
   }
 
@@ -655,6 +775,7 @@ export function baueSpiel(r, s) {
       rest: lage && rest(),
       falze: pa?.packs.length - 1,
       kreuze: kreuze.length,
+      zurueck: pa && hell() ? pa.zurueck : null,
       satz: $("satz").textContent,
       fuehrt: r.fuehrt(),
       fenster: s.amFenster(),
@@ -688,6 +809,12 @@ export function baueSpiel(r, s) {
       await locht();
     },
     auf: klappeAuf,
+    zurueck: oeffne,
+    tipp: (n) => {
+      const t0 = performance.now(),
+        t = tipp(pa, n);
+      return { ...t, ms: performance.now() - t0 };
+    },
     async loese() {
       const b = bestwert(lage);
       for (let i = 0; i <= b.falze.length; i++) {

@@ -255,12 +255,13 @@ export function laderaum({ l, b: t, h }) {
   });
   const b = new Bau(),
     d = 0.07,
+    n = d / 2 - 0.008, // Leisten stehen etwas vor der Wand, in derselben Ebene flimmert die Kante
     F = 0xfff1d0;
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.kasten(d, h + 0.03, d, F, { p: [x * (l / 2 + d / 2), h / 2, z * (t / 2 + d / 2)] });
   for (const s of [-1, 1]) {
-    b.kasten(l + 2 * d, d, d, F, { p: [0, h, s * (t / 2 + d / 2)] }).kasten(d, d, t + 2 * d, F, { p: [s * (l / 2 + d / 2), h, 0] });
-    b.kasten(l + 2 * d, d, d, 0x8a6a45, { p: [0, 0.03, s * (t / 2 + d / 2)] }).kasten(d, d, t + 2 * d, 0x8a6a45, {
-      p: [s * (l / 2 + d / 2), 0.03, 0],
+    b.kasten(l + 2 * d, d, d, F, { p: [0, h, s * (t / 2 + n)] }).kasten(d, d, t + 2 * d, F, { p: [s * (l / 2 + n), h, 0] });
+    b.kasten(l + 2 * d - 0.016, d, d, 0x8a6a45, { p: [0, 0.03, s * (t / 2 + n)] }).kasten(d, d, t + 2 * d - 0.016, 0x8a6a45, {
+      p: [s * (l / 2 + n), 0.03, 0],
     });
   }
   gruppe.add(b.netz({ empfang: false }));

@@ -3,6 +3,7 @@ import { neueSaat, wuerfel } from "../../spielwerk/zufall.js";
 import { baueAlbum } from "./album.js";
 import { ARTEN } from "./arten.js";
 import * as R from "./regeln.js";
+import { rat, tippBlick, tippZug } from "./tipps.js";
 import { belege, geraten, grundSatz, portionen, regelKurz, satz, setze, verloren as verlorenText } from "./worte.js";
 
 const TELLER =
@@ -44,6 +45,8 @@ export function baueSpiel(r, szene) {
     vorgabe = null, // in der Einführung ist die erste Zahl vorgegeben, Regeln nennen geht erst danach
     vonVorn = false, // in der Einführung verloren: sie beginnt noch einmal
     verdeckt = null, // geworfene Zahl, deren Ausgang noch nicht zu sehen ist
+    tipp = null, // offene Tippstufe 2 oder 3 (tipps.js), wartet: kommt nach der Bewegung
+    geholt = false, // bei diesem Stand war Stufe 2 schon offen
     frisch = null;
   const gast = () => p.gaeste[dran],
     voll = () => gelegt.length === p.stellen,
@@ -77,13 +80,71 @@ export function baueSpiel(r, szene) {
     tipps = [];
     vonVorn = false;
     verdeckt = frisch = vorgabe = null;
-    r.hilfe({ tipp: setze(level.tipp), erklaerung: () => void fuehrung() });
+    tippsAb(1);
     r.ende(null);
     szene.decke(p.gaeste.map((g) => g.monster));
     r.satz(level.text);
     male();
     if (einfuehrung) void fuehrung();
   }
+  // ---------- Tipps ----------
+  /** Stufe 2 und 3 sehen beim Öffnen auf die Notizen, der Ring zeigt, was gemeint ist */
+  const stufe = (n) => ({
+    text() {
+      if (laeuft) {
+        tipp = { wartet: true }; // der Ausgang ist noch nicht zu sehen
+        return "Warte kurz, bis der Gast fertig ist. Der Tipp kommt dann von selbst.";
+      }
+      tipp = rat(p, dran);
+      tipp.stufe = n;
+      geholt = true;
+      markiere(klein.matches && tipp.gast !== gast() ? tipp.gast : null);
+      return (n === 3 ? tippZug : tippBlick)(tipp, gast()).replace(/durch (?=\d)/g, "durch\u00a0");
+    },
+    ziel: () => tipp && tippZiel(tipp),
+    zu() {
+      tipp = null;
+      markiere(null);
+    },
+  });
+  const schildVon = (g) => $("schilder").querySelectorAll(".schild")[p.gaeste.indexOf(g)];
+  /** Auf kleinen Bildschirmen rückt die Bühne unter die Karte, ein Ring bliebe stehen: Dort bekommt das Schild selbst einen Rand */
+  const markiere = (g) => {
+    p.gaeste.forEach((x) => schildVon(x)?.classList.toggle("gemeint", x === g));
+    $("schilder").classList.toggle("fremd", !!g);
+  };
+  function tippZiel(t) {
+    const regel = t.regel && r.wurzel.querySelector(`#wahl [data-regel="${t.regel}"]`);
+    if (!t.gast) return null;
+    if (t.gast !== gast()) return klein.matches ? null : schildVon(t.gast);
+    if (t.stufe === 3) {
+      if (t.art === "nennen" || (t.art === "raten" && t.regeln.length === 1)) return $("nennen");
+      if (t.art !== "werfen") return regel ?? $("wahl");
+      return gelegt.some((k) => k.z === t.ende) ? null : $("hand").children[p.hand.findIndex((k) => k.z === t.ende)];
+    }
+    if (t.art === "nennen") return regel;
+    if (t.art === "streichen") return [...r.wurzel.querySelectorAll("#ja span, #nein span")].find((x) => x.textContent === String(t.zahl));
+    return $("wahl");
+  }
+  /** Tipps wieder von vorn. ab = 2: neuer Stand in derselben Partie, der allgemeine Rat ist schon bekannt */
+  function tippsAb(ab) {
+    geholt = false;
+    r.hilfe({}); // der Rahmen vergisst damit, wie weit die Stufen schon offen waren
+    r.hilfe({ tipp: [setze(level.tipp), stufe(2), stufe(3)].slice(ab - 1), erklaerung: () => void fuehrung() });
+  }
+  /** Der Stand ändert sich: Ein offener Tipp gilt nicht mehr */
+  function tippAlt() {
+    if (tipp) r.karteZu();
+    if (geholt) tippsAb(2);
+  }
+  /** Der Ausgang ist zu sehen: Wer schon auf den Tipp wartet, bekommt ihn jetzt, wieder ab Stufe 2 */
+  function tippNach() {
+    if (!tipp?.wartet) return;
+    r.karteZu();
+    tippsAb(2);
+    $("tipp").click();
+  }
+
   /** Zufallsabend: zuerst Monster, die im Album noch fehlen */
   function gaesteZiehen() {
     const da = r.lies().album ?? {},
@@ -97,6 +158,7 @@ export function baueSpiel(r, szene) {
     $("hand").innerHTML = p.hand.map((k) => (gelegt.includes(k) ? '<i class="platz"></i>' : keks(k, neue.includes(k.id) ? "neu" : ""))).join("");
     $("ablage").innerHTML = Array.from({ length: p.stellen }, (_, i) => (gelegt[i] ? keks(gelegt[i], "") : '<i class="platz"></i>')).join("");
     $("ablage").classList.toggle("voll", gelegt.length > 0);
+    if (tipp) r.ende(null); // es gibt kein Ergebnis, aber der Rahmen setzt dabei den Ring neu
   }
   function maleNotizen() {
     const g = gast(),
@@ -125,7 +187,7 @@ export function baueSpiel(r, szene) {
       $("nennen").className = "haupt";
     } else {
       // nach einem falschen Tipp sind die Regeln wieder offen, das steht da, bis das Kind neu streicht
-      $("frage").innerHTML = g.neuOffen ? "Regeln wieder offen.<br>Prüfe mit den Notizen." : `${name()} frisst Zahlen,<br>teilbar durch`;
+      $("frage").innerHTML = g.neuOffen ? "Regeln wieder offen.<br>Prüfe die Notizen." : `${name()} frisst Zahlen,<br>teilbar durch`;
       $("frage").classList.toggle("neu", !!g.neuOffen);
       if ($("wahl").childElementCount !== p.regeln.length || $("wahl").dataset.nr !== String(nr)) {
         $("wahl").dataset.nr = nr;
@@ -163,12 +225,16 @@ export function baueSpiel(r, szene) {
   // ---------- Züge ----------
   function waehle(i) {
     if (i === dran || phase !== "spielt") return;
+    const folgt = tipp?.stufe === 3 && tipp.gast === p.gaeste[i]; // das Kind folgt dem Tipp: Er geht beim neuen Gast weiter
+    if (folgt) r.karteZu();
+    else tippAlt();
     dran = i;
     klang.tipp();
     szene.waehle(i);
     maleNotizen();
     maleRegeln();
     szene.lockt(voll() && !laeuft);
+    if (folgt) $("tipp").click();
   }
   function lege(id, stelle = gelegt.length) {
     const k = p.hand.find((x) => x.id === id);
@@ -204,6 +270,7 @@ export function baueSpiel(r, szene) {
     }
     if (vorgabe && !wuerfe && (R.zahlAus(gelegt) !== vorgabe.zahl ||
       dran !== vorgabe.dran)) return r.satz(`Wirf zum Kennenlernen zuerst die ${vorgabe.zahl}.`, true);
+    tippAlt();
     const meine = nr,
       i = dran,
       alt = new Set(p.hand.map((k) => k.id)),
@@ -228,6 +295,7 @@ export function baueSpiel(r, szene) {
     laeuft = false;
     maleRegeln();
     szene.lockt(voll());
+    tippNach();
     if (gast().satt) return;
     const eine = R.letzteRegel(p, gast());
     if (eine && g === gast() && g.gestrichen.length !== striche) r.satz(satz.eine(eine), true); // schon während der Bewegung gestrichen
@@ -237,6 +305,7 @@ export function baueSpiel(r, szene) {
     const g = gast();
     if (phase !== "spielt" || g.satt) return;
     if (vorgabe && !wuerfe) return r.satz(`Wirf zuerst die ${vorgabe.zahl}. Dann weißt du, welche Regeln du streichen kannst.`, true);
+    tippAlt();
     R.streiche(g, regel);
     g.neuOffen = false;
     klang.ton(g.gestrichen.includes(regel) ? 300 : 420, { dauer: 0.08, staerke: 0.07, art: "triangle" });
@@ -257,14 +326,15 @@ export function baueSpiel(r, szene) {
       waehle(n);
       return r.satz(p.portionen ? `Jetzt ist ${name()} dran.` : satz.alle());
     }
-    const tipp = R.letzteRegel(p, g);
-    if (!tipp) return;
+    const genannt = R.letzteRegel(p, g);
+    if (!genannt) return;
     if (vorgabe) return r.satz(satz.zuerst(vorgabe.weg), true);
-    const auch = R.offen(p, g).filter((x) => x !== tipp);
+    tippAlt();
+    const auch = R.offen(p, g).filter((x) => x !== genannt);
     laeuft = true;
     szene.lockt(false);
-    const e = R.tippe(p, g, tipp);
-    tipps.push({ name: name(g), tipp, andere: e.richtig ? auch : null });
+    const e = R.tippe(p, g, genannt);
+    tipps.push({ name: name(g), tipp: genannt, andere: e.richtig ? auch : null });
     if (e.richtig) {
       const fertig = R.alleSatt(p);
       if (fertig) phase = "gewonnen";
@@ -279,10 +349,11 @@ export function baueSpiel(r, szene) {
       if (fertig) return gewonnen();
       maleRegeln();
       szene.lockt(voll());
+      tippNach();
       return;
     }
     if (e.aus) phase = "verloren";
-    r.satz(e.bekannt ? satz.falsch(name(g), e) : satz.holt(name(g), tipp), true);
+    r.satz(e.bekannt ? satz.falsch(name(g), e) : satz.holt(name(g), genannt), true);
     verdeckt = e.bekannt ? null : { gast: g, zahl: e.zahl };
     maleRegeln();
     maleZaehler();
@@ -310,9 +381,15 @@ export function baueSpiel(r, szene) {
     laeuft = false;
     maleRegeln();
     szene.lockt(voll());
+    tippNach();
   }
 
   // ---------- Ende ----------
+  /** Im Ergebnis gibt es nichts zu erklären, hinter dem Fragezeichen bleibt nur das Album */
+  function hilfeWeg() {
+    r.hilfe({});
+    $("hilfe").hidden = false;
+  }
   /** Satter Gast ins Album. Zum ersten Mal? */
   function sammle(g) {
     const da = r.lies().album ?? {},
@@ -322,6 +399,7 @@ export function baueSpiel(r, szene) {
   }
   function gewonnen() {
     karteZu();
+    hilfeWeg();
     const unsicher = geraten(tipps),
       worte = [];
     if (unsicher) worte.push(unsicher, "Für den Rekord zählen nur Siege ohne Raten.");
@@ -350,6 +428,7 @@ export function baueSpiel(r, szene) {
   function verloren(g, e) {
     vonVorn = r.fuehrt() && !!p.gefuehrt;
     karteZu();
+    hilfeWeg();
     melde.versuch?.();
     laeuft = false;
     r.ende({
@@ -509,6 +588,7 @@ export function baueSpiel(r, szene) {
   szene.w.jeBild(() => {
     const k = $("karte");
     szene.platzOben(!k.hidden && klein.matches ? k.offsetHeight + 6 : 0);
+    $("schilder").classList.toggle("eng", !k.hidden && p?.gaeste.length > 2); // hochkant ist dann nur Platz für ein Namensschild
   });
 
   // ---------- Prüfungen ----------
@@ -517,7 +597,7 @@ export function baueSpiel(r, szene) {
       level: level.id, phase, laeuft, dran, wuerfe, portionen: p.portionen, gelegt: gelegt.map((k) => k.z).join(""),
       hand: p.hand.map((k) => k.z), regeln: p.regeln,
       gaeste: p.gaeste.map((g) => ({ monster: g.monster, regel: g.regel, satt: g.satt, offen: R.offen(p, g), ja: g.gefressen, nein: g.ausgespuckt,
-      gestrichen: g.gestrichen })), fuehrt: r.fuehrt(), pult: $("pult").offsetHeight,
+      gestrichen: g.gestrichen })), tipp: tipp?.art ?? null, fuehrt: r.fuehrt(), pult: $("pult").offsetHeight,
     }),
     raffer: (x) => szene.w.raffer(x),
     maul: (i) => szene.maulPunkt(i),

@@ -1,6 +1,7 @@
 // Ablauf und Bedienung des Schleusenmeisters
 import { KAPITEL } from "./level.js";
 import { breite, laufe, levelfahrt, loese, naechste, neueFahrt, verlauf, zufallsfahrt } from "./regeln.js";
+import { tipp as rechneTipp } from "./tipps.js";
 import { auf2, baueSchilder, genau2, TOR, WORT } from "./schilder.js";
 import { bruch, formel, mit } from "../../spielwerk/satz.js";
 import { neueSaat } from "../../spielwerk/zufall.js";
@@ -13,7 +14,7 @@ const mal = (n, wort, viele) => `${n} ${n === 1 ? wort : viele}`;
 export function baueSpiel(r, s) {
   const { $, klang, melde } = r;
   $("feld").innerHTML = `
-    <div id="folge" role="group" aria-label="Reihenfolge der Tore"></div>
+    <div id="reihe"><span aria-hidden="true">Reihenfolge</span><div id="folge" role="group" aria-label="Reihenfolge der Tore"></div></div>
     <div id="tasten">
       <button type="button" class="taste" id="leeren">Leeren</button>
       <button type="button" class="haupt" id="los">Laufen lassen</button>
@@ -37,22 +38,47 @@ export function baueSpiel(r, s) {
     fuehrung = 0,
     wunsch = false,
     tipp = { t: -1, zeit: -1e9 }, // letztes angetipptes Tor
+    hinweis = null, // offener Tipp der Stufe 2 oder 3 (tipps.js)
+    tipphoehe = null, // Höhe der größten Tippkarte dieser Schleuse, damit der Kanal beim nächsten Tipp stehen bleibt
     kartenhoehe = 0; // während der Einführung bleibt hochkant so viel Platz für die Karte
 
   const klein = matchMedia("(orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px)");
   const k = () => lage.schleusen[Math.min(fahrt.nr, lage.schleusen.length - 1)];
-  const saat = () => k().h.reduce((a, h) => a * 17 + h, 7) % 9973;
+  /** Schleuse n für die Szene. mehr: dahinter kommt noch eine */
+  const ort3d = (n) => {
+    const c = lage.schleusen[n];
+    return { k: c, saat: c.h.reduce((a, h) => a * 17 + h, 7) % 9973, mehr: !!lage.endlos || n < lage.schleusen.length - 1 };
+  };
+  /** Die zwei Schleusen nach Nummer n, man sieht sie am Ende des Kanals. Ohne Ende wächst die Fahrt mit */
+  function dahinter(n) {
+    if (lage.endlos) while (lage.schleusen.length < n + 3) naechste(lage);
+    return [n + 1, n + 2].filter((i) => i < lage.schleusen.length).map(ort3d);
+  }
 
   const schilder = baueSchilder(r, s, { klein, waehle });
 
-  // Am Handy: hochkant steht die Erklärkarte über dem Kanal, der dafür nach unten rückt, quer auf dem Bedienfeld
+  // Hochkant steht die Erklärkarte über dem Kanal, der dafür nach unten rückt, am Handy quer auf dem Bedienfeld.
+  // Sonst stehen Tipps oben zwischen Titel und Zähler, damit alle Tore zu sehen und anzutippen sind.
   const quer = matchMedia("(orientation: landscape) and (max-height: 500px)"),
     hoch = matchMedia("(orientation: portrait)");
+  /** Freie Breite zwischen Titel und Zähler */
+  const oberplatz = () => $("rechtsoben").getBoundingClientRect().left - $("kopf").getBoundingClientRect().right - 24;
+  /** Auf schmalen Tablets hat die flache Karte mehr Zeilen, der Kanal rückt etwas nach unten */
+  const oberluft = () => (oberplatz() < 480 ? 36 : oberplatz() < 580 ? 14 : 0);
   r.karteOrt((b, h) => {
     const f = r.frei(),
       q = $("pult").getBoundingClientRect(),
-      o = $("blatt").getBoundingClientRect();
-    s.luft(hoch.matches ? Math.max(kartenhoehe, h) + 6 : 0);
+      o = $("blatt").getBoundingClientRect(),
+      oben = !hoch.matches && !quer.matches && !r.fuehrt();
+    $("karte").classList.toggle("oben", oben);
+    if (oben) {
+      const a = $("kopf").getBoundingClientRect(),
+        platz = oberplatz(),
+        breit = Math.min(platz, 1.5 * b);
+      s.luft(oberluft());
+      return { x: a.right - o.left + 12 + (platz - breit) / 2, y: a.top - o.top, b: breit };
+    }
+    s.luft(hoch.matches ? Math.max(kartenhoehe || tippRaum(), h) + 6 : 0);
     if (hoch.matches) return { x: (f.b - b) / 2, y: f.y + 2 };
     return quer.matches ? { x: q.left - o.left, y: q.top - o.top, b: q.width } : null;
   });
@@ -71,8 +97,48 @@ export function baueSpiel(r, s) {
     return Math.max(...h);
   }
 
+  // ---------- Tipps ----------
+  const wartet = () =>
+    phase === "ende"
+      ? "Diese Fahrt ist zu Ende. Beginne neu und öffne den Tipp dann noch einmal."
+      : "Gerade läuft das Wasser. Öffne den Tipp danach noch einmal.";
+  const stufe = (n) => ({
+    text() {
+      hinweis = phase === "plan" ? rechneTipp(lage, fahrt, n, gescheitert()) : { art: "warte", text: wartet() };
+      return hinweis.text;
+    },
+    ziel() {
+      if (hinweis?.becken === undefined) return null;
+      if (!quer.matches) s.luft(hoch.matches ? tippRaum() + 6 : oberluft()); // erst rückt der Kanal, dann kommt der Ring
+      return s.beckenrechteck(hinweis.becken);
+    },
+    zu: () => (hinweis = null),
+  });
+  /** Folgen, die in dieser Schleuse schon danebengingen */
+  const gescheitert = () => gelaufen.map((g) => g.name.split(",").map(Number));
+  /** Höhe der größten Karte, die in dieser Schleuse noch kommen kann, auch nach Fehlversuchen */
+  const tippRaum = () => {
+    if (phase !== "plan" || !fahrt) return 0;
+    if (tipphoehe !== null) return tipphoehe;
+    const alle = [[], gescheitert(), [loese(k())]].flatMap((g) => [2, 3].map((n) => rechneTipp(lage, fahrt, n, g).text));
+    return (tipphoehe = messeKarten([L.tipp, ...alle]));
+  };
+  /** Es geht weiter: Der offene Tipp gilt nicht mehr */
+  const tippZu = () => hinweis && r.karteZu();
+  r.beiMass(() => (tipphoehe = null));
+  /** Jede Schleuse ist eine neue Aufgabe: Die Tipps beginnen wieder bei Stufe 1 (der Rahmen merkt es am geänderten Text) */
+  const tippsVonVorn = () =>
+    r.hilfe({
+      tipp: [L.tipp + " ".repeat((fahrt?.nr ?? 0) % 2), stufe(2), stufe(3)],
+      erklaerung: einfuehrung,
+      mehr: [{ text: L.zufall ? "Neue Lage" : "Neu beginnen", tu: vonVorn }],
+    });
+
   // ---------- Anzeige ----------
-  const zielsatz = () => `Bring das Wasser beim Boot auf ${WORT[k().ziel.art]} ${mit(k().ziel.h, "dm")}.`;
+  const zielsatz = () =>
+    `Bring das Wasser beim Boot auf ${WORT[k().ziel.art]} ${mit(k().ziel.h, "dm")}.` + (neuling() ? " Tippe die Tore in deiner Reihenfolge an." : "");
+  /** erste Schleuse im ersten Level, noch kein Lauf: Dort steht dabei, wie es geht, und die Tore winken */
+  const neuling = () => lage === ERSTES && !fahrt.nr && !gelaufen.length;
   const TROPFEN =
     '<svg class="tropfen" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M12 2.5c4 5.2 6.6 8.5 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.5 2.6-6.8 6.6-12z"/></svg>';
@@ -92,13 +158,18 @@ export function baueSpiel(r, s) {
       .map(
         (t, i) =>
           `<button type="button" data-i="${i}" class="platz ${t === null ? "leer" : ""} ${i === dran ? "dran" : ""}" ` +
-          `${plan && t !== null && frei === null ? "" : "disabled"} ` +
-          `aria-label="${i + 1}. Öffnung: ${t === null ? "noch frei" : "Tor " + TOR[t] + ", antippen zum Entfernen"}">` +
+          `${plan && frei === null ? "" : "disabled"} ` +
+          `aria-label="${i + 1}. Stelle: ${t === null ? "noch frei, wähle oben ein Tor" : "Tor " + TOR[t] + ", antippen zum Entfernen"}">` +
           `<small>${i + 1}.</small>${t === null ? "" : TOR[t]}</button>`,
       )
       .join("");
     $("leeren").disabled = !plan || !voll || frei !== null;
-    $("los").disabled = !plan || !voll || !!schonGelaufen() || (frei !== null && frei !== "los");
+    const los = $("los"),
+      leer = plan && !voll && frei === null; // matt, antwortet aber auf Antippen
+    los.disabled = !leer && (!plan || !voll || !!schonGelaufen() || (frei !== null && frei !== "los"));
+    los.classList.toggle("matt", leer);
+    leer ? los.setAttribute("aria-disabled", "true") : los.removeAttribute("aria-disabled");
+    schilder.marken(plan ? folge : [], leer && neuling());
     schilder.tore().forEach((b, t) => (b.disabled = !plan || (frei !== null && frei !== t)));
     schilder.laeuft(!plan);
   }
@@ -117,7 +188,7 @@ export function baueSpiel(r, s) {
     const i = folge.indexOf(null);
     if (i < 0) {
       klang.schade();
-      return r.satz(`Alle ${folge.length} Öffnungen sind vergeben. Tippe unten auf eine, um sie zu ändern.`, true);
+      return r.satz(`Alle ${folge.length} Stellen sind belegt. Tippe unten auf ein Tor, um es herauszunehmen.`, true);
     }
     folge[i] = t;
     if (doppelt() !== null) {
@@ -126,8 +197,34 @@ export function baueSpiel(r, s) {
       return r.satz(zweimal(t), true);
     }
     klang.klack();
-    s.ruettle(t);
     geaendert();
+    fliege(t, i);
+  }
+  /** Der Buchstabe wandert vom Tor an seine Stelle in der Reihenfolge */
+  function fliege(t, i) {
+    const ziel = $("folge").children[i];
+    if (s.w.ruhig || !ziel?.animate) return;
+    const a = schilder.tore()[t].getBoundingClientRect(),
+      z = ziel.getBoundingClientRect(),
+      o = $("blatt").getBoundingClientRect(),
+      e = ziel.cloneNode(true),
+      weg = `translate(${a.left + a.width / 2 - z.left - z.width / 2}px, ${a.top + a.height / 2 - z.top - z.height / 2}px)`;
+    e.classList.add("fliegt");
+    e.tabIndex = -1;
+    e.setAttribute("aria-hidden", "true");
+    Object.assign(e.style, { left: z.left - o.left + "px", top: z.top - o.top + "px", width: z.width + "px", height: z.height + "px" });
+    $("blatt").append(e);
+    ziel.classList.add("wartet");
+    e.animate([{ transform: weg + " scale(0.8)" }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(0.3, 0, 0.2, 1)" }).finished.finally(() => {
+      e.remove();
+      ziel.classList.remove("wartet");
+    });
+  }
+  /** Das Kind tippt unten auf eine freie Stelle oder auf „Laufen lassen“, ohne ein Tor gewählt zu haben */
+  function zeigeTore() {
+    klang.tipp();
+    r.satz("Tippe zuerst im Bild auf ein Tor. Das Tor, das du zuerst antippst, geht zuerst auf.", true);
+    schilder.winke();
   }
   function geaendert() {
     const da = schonGelaufen(),
@@ -155,7 +252,6 @@ export function baueSpiel(r, s) {
     kartenhoehe = 0;
     r.karteZu();
     r.titel(L.name, ort.nummer);
-    r.hilfe({ tipp: L.tipp, erklaerung: einfuehrung, mehr: [{ text: L.zufall ? "Neue Lage" : "Neu beginnen", tu: vonVorn }] });
     beginne();
     if (ort.erklaeren) void einfuehrung();
     else if (L.neu && !r.lies()[L.neu]) void erklaere(L.neu);
@@ -180,7 +276,8 @@ export function baueSpiel(r, s) {
     letztesEnde = null;
     linien = [];
     dran = -1;
-    s.kanal(k(), saat());
+    const n = Math.min(fahrt.nr, lage.schleusen.length - 1);
+    s.kanal(ort3d(n), dahinter(n));
     schilder.baue(k());
     bereit();
   }
@@ -188,6 +285,9 @@ export function baueSpiel(r, s) {
     folge = Array.from({ length: k().n }, () => null);
     gelaufen = [];
     gesehen = new Set();
+    tipphoehe = null;
+    tippZu();
+    tippsVonVorn();
     phase = "plan";
     r.satz(zielsatz());
     zeige();
@@ -232,12 +332,13 @@ export function baueSpiel(r, s) {
   async function lasse() {
     if (phase !== "plan" || schonGelaufen() || (frei !== null && frei !== "los")) return;
     const l = zug();
-    if (!l.length) return;
+    if (!l.length) return zeigeTore();
     if (doppelt() !== null) return (klang.schade(), r.satz(zweimal(doppelt()), true));
     const meine = ++nr,
       geuebt = frei !== null, // der Lauf in der Einführung kostet nichts
       e = laufe(lage, fahrt, l),
       c = k();
+    tippZu();
     phase = "lauf";
     folge = Array.from({ length: c.n }, (_, i) => l[i] ?? null);
     linien = [];
@@ -262,12 +363,10 @@ export function baueSpiel(r, s) {
   }
   /** Das Boot fährt durch das Tor in die nächste Schleuse */
   async function weiterfahren(meine) {
-    await s.hinaus();
-    if (meine !== nr) return;
     phase = "wechsel";
-    if (lage.endlos && fahrt.nr >= lage.schleusen.length) naechste(lage);
     schilder.weg();
-    await s.weiter(k(), saat());
+    klang.rausch({ dauer: 2.4, staerke: 0.07, von: 700, bis: 300, nach: 0.35 });
+    await s.weiter(dahinter(fahrt.nr));
     if (meine !== nr) return;
     linien = [];
     schilder.baue(k());
@@ -306,13 +405,15 @@ export function baueSpiel(r, s) {
     linien = staende(e, c);
     s.linien(linien);
     schilder.baue(c, linien);
+    tippZu();
     phase = "plan";
-    if (frei === null && gelaufen.length === 1) r.satz(woran(e, c, klein.matches) + " Tippe auf eine Öffnung, um sie zu ändern.", true);
+    if (frei === null && gelaufen.length === 1) r.satz(woran(e, c, klein.matches) + " Tippe unten auf ein Tor, um es herauszunehmen.", true);
     zeige();
     if (wunsch) void einfuehrung();
   }
   async function beende(e, c, meine) {
     const gut = e.aus === "geschafft";
+    tippZu();
     phase = "ende";
     if (gut) {
       if (!gemeldet) melde.geschafft?.();
@@ -392,6 +493,7 @@ export function baueSpiel(r, s) {
   async function zeigeLoesung(e, c) {
     const meine = ++nr,
       l = loese(c);
+    tippZu();
     r.ende(null);
     letztesEnde = null;
     phase = "schau";
@@ -417,6 +519,7 @@ export function baueSpiel(r, s) {
   /** Zufallslevel: nach dem Ziel mit dem Rest der Läufe weiter */
   function fahreWeiter() {
     const meine = ++nr;
+    tippZu();
     r.ende(null);
     letztesEnde = null;
     phase = "wechsel";
@@ -455,18 +558,23 @@ export function baueSpiel(r, s) {
         weiter: "Weiter",
       },
       {
-        text: "Tippe auf Tor A. Wenn es aufgeht, stehen die beiden Becken daneben auf dem Mittelwert von 12 und 2.",
+        text: "Du legst fest, welches Tor zuerst aufgeht. Tippe auf Tor A.",
         ziel: () => schilder.tore()[0],
         start: nur(0),
         fertig: () => folge[0] === 0,
       },
       {
-        text: "Du darfst zweimal öffnen. Tippe als Nächstes auf Tor B.",
+        text: "Tor A steht jetzt an erster Stelle. Tippe auf Tor B, es geht danach auf.",
         ziel: () => schilder.tore()[1],
         start: nur(1),
         fertig: () => folge[1] === 1,
       },
-      { text: "Lass das Wasser laufen und schau auf die Höhe beim Boot.", ziel: () => $("los"), start: nur("los"), fertig: () => phase === "lauf" },
+      {
+        text: "Lass das Wasser laufen. An einem offenen Tor steigen und fallen beide Becken auf den Mittelwert, bei 12 und 2 also auf 7.",
+        ziel: () => $("los"),
+        start: nur("los"),
+        fertig: () => phase === "lauf",
+      },
     ];
     const danach = [
       {
@@ -501,7 +609,7 @@ export function baueSpiel(r, s) {
     geparkt = null;
     ({ lage, fahrt, gemeldet } = g);
     const echt = fahrt;
-    if (g.ende && echt.nr >= lage.schleusen.length) fahrt = { ...echt, nr: lage.schleusen.length - 1 };
+    if (g.ende && echt.nr && !echt.hier) fahrt = { ...echt, nr: echt.nr - 1 }; // zuletzt geschafft: Das Boot liegt noch in dieser Schleuse
     aufstellen();
     ({ folge, gelaufen, linien } = g);
     s.linien(linien);
@@ -525,6 +633,13 @@ export function baueSpiel(r, s) {
   // ---------- Eingaben ----------
   r.hoer($("los"), "click", () => void lasse());
   r.hoer($("leeren"), "click", () => phase === "plan" && frei === null && leere());
+  // Auch das Tor selbst ist zu treffen, nicht nur sein Knopf
+  r.hoer($("bild"), "click", (e) => {
+    if (phase !== "plan") return;
+    const q = $("bild").getBoundingClientRect(),
+      t = schilder.torBei(e.clientX - q.left, e.clientY - q.top);
+    if (t !== null) waehle(t, e.timeStamp);
+  });
   // Öffnung antippen: herausnehmen. Auf eine andere ziehen: tauschen
   let griff = null, // { i, x, y, b (Element), zieht }
     gezogen = -1e9;
@@ -532,6 +647,7 @@ export function baueSpiel(r, s) {
   const greifbar = (b) => b && phase === "plan" && frei === null && folge[+b.dataset.i] !== null;
   r.hoer($("folge"), "click", (e) => {
     const b = platz(e);
+    if (b && phase === "plan" && frei === null && folge[+b.dataset.i] === null) return zeigeTore();
     if (!greifbar(b) || e.timeStamp - gezogen < 80) return;
     folge[+b.dataset.i] = null;
     tipp.t = -1;

@@ -1,5 +1,6 @@
 // Vertrag der Lehrkraft-Seite für Kurse (server/course-teacher.ts): Freigaben, Hausaufgaben aus Leveln, Lernstand „Kurse“.
 // Nur Typen und reine Rechnung – der Browser importiert keine Level-Daten.
+import type { KursWerte } from "./kurs-einstellung";
 import type { HomeworkState, LevelState } from "./course-stand";
 
 export type ReleaseScope = "course" | "chapter" | "task";
@@ -25,7 +26,13 @@ export interface ClassCourseReleases {
   labCourses?: string[];
   /** davon für diese Klasse freigeschaltet */
   labs?: string[];
+  /** für diese Klasse festgelegte Einstellungen; fehlt: die App kennt keine (oder alter Server) */
+  settings?: KursWerte;
 }
+
+/** Einstellung eines Kurses für die Klasse festlegen (PUT …/course/settings); value null = das Kind wählt */
+export interface SettingRequest { courseId: string; settingId: string; value: string | null }
+export interface SettingResult { settings: KursWerte }
 
 /** Antwort beim Ein-/Ausschalten des Labors (POST …/course/labs bzw. …/labs/revoke, Body { courseId }) */
 export interface LabResult { labCourses: string[]; labs: string[] }

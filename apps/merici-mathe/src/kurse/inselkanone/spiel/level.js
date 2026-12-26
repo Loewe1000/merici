@@ -5,7 +5,8 @@
 // nummer     das Schiff trägt seine Zahl. Sonst liest man sie am Zahlenstrahl ab
 // schilder   diese Bojen (0 bis 10) sind beschriftet
 // streifen   der Bereich, in dem die eigene Kugel noch landen kann: "immer", "wunsch" (Knopf) oder "nie"
-// gegnerin   so gut spielt die Piratin: 1 legt nach Ähnlichkeit, 2 meist nach guter Faustregel, 3 rechnet manchmal voraus
+// gegnerin   so gut spielt die Piratin: 1 legt nach Ähnlichkeit, 2 meist nach guter Faustregel, 3 rechnet manchmal voraus.
+//            1.5 heißt: jeder zweite Zug wie 1, die anderen wie 2
 // saat       Kartenfolge beim allerersten Öffnen (alle drei Schiffe gut zu treffen), danach ist sie immer neu
 const ALLE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const kapitel = (name, ziel, gemeinsam, level) => ({ name, ziel, level: level.map((l) => ({ ...gemeinsam, ...l })) });
@@ -57,6 +58,7 @@ export const KAPITEL = [
         text: "Sechs Kisten, und die Piratin spielt besser. Gewinne zwei Schüsse.",
         tipp: "Schau, welche Ziffern noch kommen können. Passt keine besser, dann lege die Karte vorn hin.",
         stellen: 6,
+        gegnerin: 1.5,
         nummer: true,
         ziele: [58, 26, 73],
         saat: 42,
@@ -67,6 +69,7 @@ export const KAPITEL = [
         text: "Das Schiff liegt knapp neben einer Boje. Gewinne zwei Schüsse.",
         tipp: "Bei 390 000 passt vorn die 3 oder die 4. Danach brauchst du eine große oder eine kleine Ziffer.",
         stellen: 6,
+        gegnerin: 1.75,
         ziele: [39, 71, 52],
         saat: 52,
       },
@@ -74,7 +77,7 @@ export const KAPITEL = [
         id: "insel-6",
         name: "Am Rand",
         text: "Das Schiff liegt weit außen am Zahlenstrahl. Gewinne zwei Schüsse.",
-        tipp: "Auch die 0 kann vorn stehen: 045 678 ist die Zahl 45 678.",
+        tipp: "Auch die 0 kann vorn stehen. Dann ist 045 678 die Zahl 45 678.",
         stellen: 6,
         ziele: [5, 94, 13],
         saat: 61,
@@ -99,9 +102,10 @@ export const KAPITEL = [
       text: "Nur zwei Bojen tragen ein Schild. Gewinne zwei Schüsse.",
       tipp: "Bestimme zuerst, wie weit es von einer Boje zur nächsten ist. Zähle dann bis zum Schiff.",
       stellen: 6,
+      gegnerin: 2,
       schilder: [2, 4],
-      ziele: [63, 85, 16],
-      saat: 84,
+      ziele: [63, 77, 27],
+      saat: 95,
     },
     {
       id: "insel-9",
@@ -109,6 +113,7 @@ export const KAPITEL = [
       text: "Beschriftet sind nur die erste und die letzte Boje. Gewinne zwei Schüsse.",
       tipp: "Der ganze Zahlenstrahl hat zehn gleiche Teile. Jeder kleine Strich ist ein Hundertstel davon.",
       stellen: 7,
+      gegnerin: 2.5,
       schilder: [0, 10],
       ziele: [36, 72, 49],
       saat: 91,

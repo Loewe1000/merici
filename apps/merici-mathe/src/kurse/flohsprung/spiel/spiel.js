@@ -1,9 +1,11 @@
 // Ablauf und Bedienung: Weiten einstellen, Los, zusehen, nachbessern, Ergebnis.
 import { bruch, formel } from "../../spielwerk/satz.js";
+import { baueSchreibweise, schreibe } from "../../spielwerk/schreibweise.js";
 import { neueSaat } from "../../spielwerk/zufall.js";
 import { ARTEN } from "./level.js";
 import * as R from "./regeln.js";
 import { baueSchilder } from "./schilder.js";
+import { planZu, rat, tipp } from "./tipps.js";
 
 const NAME = ["Rot", "Blau"],
   ART = ["rot", "blau"],
@@ -27,10 +29,15 @@ const gesetzt = (text) => text.replace(/(\d+ )?\d+\/\d+/g, zahl).replace(/(\d+) 
 const alsForm = ({ z, n }) => z + "/" + n;
 const viele = (n) => (n === 1 ? "1 Sprung" : n + " Sprünge");
 
-export function baueSpiel(r, sz) {
+export function baueSpiel(r, sz, optionen) {
   const { $ } = r,
     { w } = sz,
-    tafel = baueSchilder(r, sz);
+    tafel = baueSchilder(r, sz),
+    schrift = baueSchreibweise(r, optionen, neuBeschriftet),
+    /** Zahl einer Fliege oder Spinne in der gewählten Schreibweise. Landezahlen zählen Schritte und bleiben unechte Brüche */
+    wahl = (form) => schreibe(form, schrift.art()),
+    /** Tipps erklären gemischte Zahlen auch durch unechte Brüche, darum nur in eine Richtung */
+    lesbar = (text) => gesetzt(schrift.art() === "unecht" ? schreibe(text, "unecht") : text);
   let level = null,
     ort = {},
     lage = null,
@@ -46,7 +53,11 @@ export function baueSpiel(r, sz) {
     gelaufen = 0,
     gezaehlt = false, // diese Leine steht schon im Sammelstand
     runde = 0,
-    saat = null;
+    saat = null,
+    abStufe = 1, // mit dieser Stufe beginnt der Tipp
+    beraten = null, // Kennwort des zuletzt geöffneten berechneten Tipps
+    offen = null, // derselbe, solange seine Karte offen ist
+    gesagt = () => {};
 
   // ---------- Bedienfeld ----------
   const dreh = (i, was, um) =>
@@ -84,6 +95,7 @@ export function baueSpiel(r, sz) {
     zeigeWeite(i);
     raeumeAuf();
     vorschau();
+    if (offen && /^(los|netz|viele)/.test(offen)) r.karteZu(); // Dieser Tipp galt nur für die Weite von eben
     return true;
   }
   let halt = 0;
@@ -129,7 +141,17 @@ export function baueSpiel(r, sz) {
         stand(SPRUNG, spruenge, lage.spruenge, "Sprüngen", spruenge > lage.spruenge ? "zuviel" : ""),
     );
   }
-  const sage = (html, meldung) => r.satz(`<span>${html}</span>`, meldung);
+  /** tu liefert den Satz: So lässt er sich in anderer Schreibweise noch einmal sagen */
+  function sage(tu, meldung) {
+    gesagt = () => r.satz(`<span>${tu()}</span>`, meldung);
+    gesagt();
+  }
+  const schildTexte = () => [...lage.fliegen, ...(lage.spinnen ?? [])].map((x) => satz(wahl(x)));
+  function neuBeschriftet() {
+    tafel.schreibe(schildTexte());
+    gesagt();
+    hilfe();
+  }
 
   // ---------- zwischen den Versuchen ----------
   /** Alles zurück an den Start. Bögen und Landezahlen des letzten Versuchs bleiben blass stehen */
@@ -167,7 +189,7 @@ export function baueSpiel(r, sz) {
     sz.boegenWeg();
     tafel.landeWeg();
     tafel.blass(false);
-    sage(versuch === 1 ? "Tippst du auf die Leine, springen sie schneller." : aufgabe());
+    sage(versuch === 1 ? () => "Tippst du auf die Leine, springen sie schneller." : aufgabe);
     const v = R.versuche(lage, weiten),
       ganz = lage.ende * R.GANZ,
       kopf = R.kopf(lage),
@@ -226,7 +248,7 @@ export function baueSpiel(r, sz) {
       for (const s of grund.offen ? [grund.davor, grund.danach] : [grund.sprung]) if (s) tafel.betone(grund.floh, bei.indexOf(s));
     }
     r.klang.schade();
-    sage(erklaere(v), true);
+    sage(() => erklaere(v), true);
     hilfe();
     phase = "stellen";
     $("los").disabled = false;
@@ -239,7 +261,7 @@ export function baueSpiel(r, sz) {
       trost = versuch === 3 ? (weiten.length > 1 ? " Oben beim Fragezeichen gibt es Hilfe." : " Oben beim Fragezeichen gibt es einen Tipp.") : "";
     if (g.art === "netz") {
       const da = alsForm(g.sprung),
-        dort = lage.spinnen[g.sprung.spinne],
+        dort = wahl(lage.spinnen[g.sprung.spinne]),
         ist = da === dort ? "Dort hängt das Netz." : `Das ist so viel wie ${zahl(dort)}, dort hängt das Netz.`;
       return `${wer} landet bei ${zahl(da)}. ${ist}` + trost;
     }
@@ -250,14 +272,14 @@ export function baueSpiel(r, sz) {
         `Nach ${g.spruenge} Sprüngen ist ${weiten.length > 1 ? wer : "der Floh"} müde. ` +
         `Mehr sind ${weiten.length > 1 ? "für beide zusammen " : ""}nicht erlaubt.${trost}`
       );
-    const fliege = zahl(lage.fliegen[g.fliege]);
+    const fliege = zahl(wahl(lage.fliegen[g.fliege]));
     if (g.offen) {
       const [a, b] = [g.davor, g.danach].map((s) => s && zahl(alsForm(s)));
       if (!a) return `Schon der erste Sprung geht bis ${b}. Die Fliege bei ${fliege} sitzt davor.` + trost;
       if (!b) return `Der Floh landet zuletzt bei ${a}. Die Fliege bei ${fliege} sitzt weiter hinten.` + trost;
       return `Der Floh landet bei ${a} und dann bei ${b}. Die Fliege bei ${fliege} sitzt dazwischen.` + trost;
     }
-    const luecke = zahl(R.form(g.abstand));
+    const luecke = zahl(wahl(R.form(g.abstand)));
     return (
       `${rest} ${wer} landet bei ${zahl(alsForm(g.sprung))}. ` +
       (g.zuweit ? `Das ist ${luecke} zu weit für die Fliege bei ${fliege}.` : `Bis zur Fliege bei ${fliege} fehlt noch ${luecke}.`) +
@@ -300,39 +322,73 @@ export function baueSpiel(r, sz) {
     });
   }
 
+  // ---------- Tipps ----------
+  /** Woran erkennt man, dass ein Tipp erledigt ist: Es geht um einen anderen Floh oder etwas anderes. Nenner und Zähler gehören zusammen */
+  const kennwort = () => ((t) => `${t.art.replace("sprung", "nenner")} ${t.floh ?? ""}`)(rat(lage, weiten));
+  /** Stufe 2 oder 3 zu den eingestellten Weiten. Die gemeinten Schilder bekommen einen Rand */
+  function stufe(n) {
+    let t = null;
+    return {
+      text() {
+        if (phase !== "stellen") {
+          t = null;
+          return phase === "springt" ? "Gerade wird gesprungen. Öffne den Tipp danach noch einmal."
+            : "Alle Fliegen sind gefangen, hier gibt es nichts mehr zu tun.";
+        }
+        beraten = offen = kennwort();
+        t = tipp(lage, weiten, n, (form, eigen) => zahl(eigen ? form : wahl(form)));
+        tafel.meine(t.fliegen);
+        return t.text;
+      },
+      ziel: () => (!t?.ziel || phase !== "stellen" ? null
+        : t.ziel === "los" ? $("los") : felder[t.floh].querySelector(t.ziel === "nenner" ? ".zeile.n" : ".bruch")),
+      zu() {
+        offen = null;
+        tafel.meine([]);
+      },
+    };
+  }
+  // Ist der letzte Tipp erledigt, beginnt der nächste wieder mit dem Blick auf die Lage
+  r.hoer($("hilfe"), "click", () => {
+    if (!beraten || phase !== "stellen" || kennwort() === beraten) return;
+    beraten = null;
+    abStufe = 2;
+    hilfe(true);
+  });
+
   // ---------- Beginn ----------
-  function hilfe() {
+  /** vonVorn: Der Rahmen zählt die Stufen nur neu, wenn sich die Liste ändert, darum kommt erst eine leere */
+  function hilfe(vonVorn = false) {
     const mehr = [];
     if (versuch >= 3 && weiten.length > 1) mehr.push({ text: "Gruppen zeigen", tu: gruppen });
     if (level.zufall) mehr.push({ text: "Neue Leine", tu: () => beginne(true) });
-    r.hilfe({ tipp: gesetzt(level.tipp), erklaerung: fuehre, mehr });
+    mehr.push(...schrift.mehr([...lage.fliegen, ...(lage.spinnen ?? [])]));
+    if (vonVorn) r.hilfe({});
+    const rat1 = lesbar((schrift.art() === "unecht" && level.tippUnecht) || level.tipp);
+    r.hilfe({ tipp: [rat1, stufe(2), stufe(3)].slice(abStufe - 1), erklaerung: fuehre, mehr });
   }
   /** nach drei Fehlversuchen: welche Fliegen fängt Rot, welche Blau (nach der besten Lösung) */
   function gruppen() {
     if (phase !== "stellen") return;
     r.melde.tipp?.();
     raeumeAuf();
-    // Rot und Blau so verteilt, dass möglichst viel vom letzten Versuch stimmt
-    const fang = (v) => v.floehe.map((f) => f.sprung.flatMap((s) => (s.fliege >= 0 ? [s.fliege] : []))),
-      hat = fang(R.versuche(lage, weiten)),
-      passt = (v) => fang(v).reduce((a, l, i) => a + l.filter((x) => hat[i].includes(x)).length, 0),
-      kopf = R.kopf(lage),
-      beste = R.loesungen(lage)[0].weiten,
-      v = [beste, ...(kopf[0] === kopf[1] ? [[beste[1], beste[0]]] : [])].map((x) => R.versuche(lage, x)).reduce((a,
-        b) => (passt(b) > passt(a) ? b : a));
-    v.floehe.forEach((f, i) => f.sprung.forEach((s) => s.fliege >= 0 && tafel.faerbe(s.fliege, ART[i])));
-    sage("So kann es gehen: Rot fängt die roten Zahlen, Blau die blauen.", true);
+    // Rot und Blau so verteilt wie in den Tipps, passend zu den eingestellten Weiten
+    R.versuche(lage, planZu(lage, weiten)).floehe.forEach((f, i) => f.sprung.forEach((s) => s.fliege >= 0 && tafel.faerbe(s.fliege, ART[i])));
+    sage(() => "So kann es gehen: Rot fängt die roten Zahlen, Blau die blauen.", true);
   }
   const aufgabe = () =>
     level.zufall
       ? `Fangt alle ${lage.fliegen.length} Fliegen mit höchstens ${lage.spruenge} Sprüngen.` +
         (lage.versteckt ? " Sie sitzen noch im Glas." : R.kopf(lage)[1] === "rechts" ? " Blau startet rechts." : "")
-      : gesetzt(level.text);
+      : lesbar(level.text);
   function beginne(neueLage) {
     lauf++;
     w.stopp();
     lass();
+    r.karteZu();
     r.ende(null);
+    abStufe = 1;
+    beraten = null;
     if (neueLage || !lage) {
       if (level.zufall) {
         const x = saat ?? neueSaat();
@@ -358,19 +414,20 @@ export function baueSpiel(r, sz) {
     felder.forEach((f, i) => f.classList.toggle("rechts", R.kopf(lage)[i] === "rechts"));
     weiten.forEach((_, i) => zeigeWeite(i));
     zaehle();
-    sage(aufgabe());
+    sage(aufgabe);
     sz.neu({ ende: lage.ende, floehe: R.kopf(lage), fliegen: fliegen.map((x) => x / ganz), spinnen: spinnen.map((x) => x / ganz),
       versteckt: lage.versteckt });
+    const texte = schildTexte();
     tafel.neu(
       [
-        ...lage.fliegen.map((x, i) => ({ html: satz(x), a: fliegen[i] / ganz, platz: platz.indexOf(i) })),
-        ...(lage.spinnen ?? []).map((x, i) => ({ html: satz(x), a: spinnen[i] / ganz, spinne: true })),
+        ...fliegen.map((x, i) => ({ html: texte[i], a: x / ganz, platz: platz.indexOf(i) })),
+        ...spinnen.map((x, i) => ({ html: texte[fliegen.length + i], a: x / ganz, spinne: true })),
       ],
       lage.ende,
       lage.versteckt,
     );
     tafel.blass(false);
-    hilfe();
+    hilfe(true);
     phase = "stellen";
     vorschau();
   }
@@ -380,7 +437,20 @@ export function baueSpiel(r, sz) {
   r.karteOrt((b, h) => {
     const f = r.frei(),
       breit = Math.min(f.b - 16, Math.max(b, Math.min(560, f.b * 0.5))),
-      p = $("pult");
+      p = $("pult"),
+      k = $("karte"),
+      // Nach einem Versuch stehen dort am Handy die Landezahlen: Der Tipp liegt dann über dem Satz, die Weiten bleiben frei
+      satz = phase === "stellen" && !neuerung && !r.fuehrt() && p.offsetWidth < 420 && tafel.gelandet();
+    k.classList.toggle("flach", satz);
+    if (satz) {
+      const o = $("blatt").getBoundingClientRect(),
+        q = p.getBoundingClientRect();
+      k.style.width = q.width + "px"; // erst dann stimmt die Höhe
+      // Die Namen Rot und Blau und der Ring um eine Weite bleiben zu sehen
+      const oben = (e) => felder[0].querySelector(e).getBoundingClientRect().top - o.top,
+        unten = weiten.length > 1 ? oben(".wer") + 5 : oben(".bruch") - 8;
+      return { x: q.left - o.left, y: Math.max(6, unten - k.offsetHeight), b: q.width };
+    }
     // Am Handy ist über der Leine zu wenig Platz: Die Neuerung liegt dann auf dem Bedienfeld
     if (neuerung && lage && f.y + h > (lage.versteckt ? f.y + 60 : sz.schirm(0, 1.5).y) && p.offsetWidth >= 260) {
       const q = Math.min(p.offsetWidth - 12, b);
@@ -440,7 +510,7 @@ export function baueSpiel(r, sz) {
       else if (level.neu && !gesehen.includes(level.id)) {
         r.merke({ gesehen: [...gesehen, level.id] });
         neuerung = true;
-        void r.karte(gesetzt(level.neu), { knopf: "Alles klar" }).then(() => (neuerung = false));
+        void r.karte(lesbar(level.neu), { knopf: "Alles klar" }).then(() => (neuerung = false));
       }
     },
     beende() {
@@ -454,6 +524,12 @@ export function baueSpiel(r, sz) {
       stand: () => ({ level: level?.id, phase, versuch, gelaufen, weiten: weiten.map(alsForm), spruenge: lage?.spruenge,
         fliegen: lage?.fliegen, spinnen: lage?.spinnen }),
       raffer: (x) => w.raffer(x),
+      /** stellt ein, was Tippstufe 3 rät */
+      schritt() {
+        const t = rat(lage, weiten);
+        if (t.art === "nenner" && weiten.length > 1) while (weiten[t.floh].n !== t.w.n) stelle(t.floh, "n", Math.sign(t.w.n - weiten[t.floh].n));
+        else if (t.art !== "los") spiel.probe.stelle(...weiten.map((q, i) => alsForm(i === t.floh ? t.w : q)));
+      },
       loesungen: () => R.loesungen(lage).map((l) => l.weiten.map(alsForm).join(" ") + " " + l.spruenge),
       stelle(...formen) {
         formen.forEach((f, i) => {

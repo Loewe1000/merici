@@ -248,11 +248,18 @@ export function hoehle() {
   return g;
 }
 
-/** Baum mit einem kräftigen Ast nach rechts, an dem Frieda einschläft. Astspitze bei (0.8, 2.15) */
-export function astbaum() {
+/** Laubnest am Wegrand, darin schläft Frieda */
+export function laubnest() {
   const b = new Bau();
-  b.rolle(0.13, 0.24, 2.3, HOLZ, { p: [0, 1.1, -0.1], n: 12, rausch: 0.1 }).stange([0, 1.95, -0.1], [1.35, 2.18, 0], 0.09, HOLZ, { r2: 0.045 });
-  for (const [x, y, z, r] of [[0, 2.75, -0.1, 0.62], [-0.55, 2.4, -0.1, 0.42], [0.55, 2.7, -0.2, 0.42], [1.4, 2.28, 0, 0.2]])
-    baumkrone(b, x, y, z, r, 0x1f5b5c, 0x5aa68e);
+  b.kugel(0.62, 0x5a4a3a, { p: [0, 0.02, 0], s: [1.15, 0.2, 0.95], n: 24, m: 10 });
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.4,
+      r = 0.42 + 0.34 * ((i * 0.618) % 1),
+      y = 0.1 + 0.1 * Math.sin(i * 1.7) * (r < 0.65 ? 1 : 0.3);
+    b.kugel(0.12, [0xc98a3e, 0xb5622f, 0xd9ad58, 0x8a9a4a][i % 4], {
+      p: [Math.cos(a) * r * 1.12, Math.max(0.04, y), Math.sin(a) * r * 0.95 + 0.08],
+      s: [1.25, 0.22, 0.7],
+      r: [Math.sin(i) * 0.5, a, Math.cos(i * 1.3) * 0.5], n: 8, m: 5 });
+  }
   return b.netz();
 }

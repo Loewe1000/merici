@@ -1,6 +1,7 @@
 // Die beiden Wichtel mit den zu großen Mützen. Höhe genau 1 von der Sohle bis zur Mützenspitze, Ursprung zwischen den Füßen, Blick nach +z.
 import * as THREE from "three";
 import { Bau } from "../../spielwerk/bau.js";
+import { armLang } from "./film.js";
 
 const ARTEN = [
   { muetze: 0xc4374a, tief: 0x9c2438, band: 0xf2c14e, jacke: 0x2f7f83, saum: 0xf2c14e, hose: 0x4b4a6b, stiefel: 0x6b3f2a, bart: 0xfff6e6 },
@@ -35,7 +36,7 @@ const teil = (bau, eltern, ort = [0, 0, 0]) => {
   return m;
 };
 
-/** → { ding, tick(t, { gang, tempo }), miene(art), pose } */
+/** → { ding, tick(t, haltung) } */
 export function baueWichtel(nr = 0) {
   const f = ARTEN[nr],
     ding = new THREE.Group(),
@@ -161,42 +162,44 @@ export function baueWichtel(nr = 0) {
   teil(b, muetze);
   kopf.add(muetze);
 
-  let art = "froh",
-    blinzeln = 2;
-  const w = {
+  let blinzeln = 2;
+  ding.rotation.order = "YXZ"; // erst neigen, dann drehen
+  return {
     ding,
-    innen,
-    kopf,
-    arme,
-    beine,
-    /** überschreibt die Haltung: { neig, arme, zappel, streck } */
-    pose: {},
-    /** "froh", "schreck", "traurig" */
-    miene(neu) {
-      art = neu;
-    },
-    /** gang: Schrittphase in Radiant, laeuft: 0 bis 1 */
-    tick(t, gang, laeuft) {
-      const p = w.pose,
-        s = Math.sin(gang),
-        z = p.zappel ? Math.sin(t * 17) : 0;
-      beine[0].rotation.x = s * 0.85 * laeuft + z * 0.9;
-      beine[1].rotation.x = -s * 0.85 * laeuft - z * 0.9;
-      const arm = p.arme ?? 0;
-      arme[0].rotation.set(-s * 0.7 * laeuft, 0, -0.18 - arm * 2.5 + (p.zappel ? z * 0.3 : 0));
-      arme[1].rotation.set(s * 0.7 * laeuft, 0, 0.18 + arm * 2.5 + (p.zappel ? z * 0.3 : 0));
-      const atmen = Math.sin(t * 2.1) * 0.008 * (1 - laeuft),
-        streck = p.streck ?? 1;
-      innen.position.y = Math.abs(Math.cos(gang)) * 0.035 * laeuft;
-      innen.scale.set(1 / Math.sqrt(streck), streck + atmen, 1 / Math.sqrt(streck));
-      kopf.rotation.set((p.blick ?? 0) + Math.sin(t * 1.3) * 0.02, p.schau ?? 0, s * 0.05 * laeuft);
-      muetze.rotation.set(-0.05 * laeuft + Math.sin(t * 1.7) * 0.012, 0, -s * 0.07 * laeuft);
+    /** Haltung p aus dem Film (film.js, HALTUNG) einnehmen. t: laufende Zeit für Atmen und Blinzeln */
+    tick(t, p) {
+      const l = p.lauf,
+        phase = Math.sin(p.gang),
+        z = p.zappel ? Math.sin(t * 17) * p.zappel : 0;
+      ding.position.set(p.x, p.y, p.z);
+      ding.scale.setScalar(p.h);
+      ding.rotation.set(0, p.ry, p.roll);
+      innen.rotation.x = p.neig + 0.1 * l;
+      // Ein Bein steht und dreht sich gegen den Boden, das andere schwingt angehoben nach vorn
+      beine.forEach((bein, k) => {
+        const s = k ? -1 : 1,
+          schwung = Math.max(0, -s * Math.cos(p.gang)) * l,
+          hoch = Math.max(0, s * p.bein);
+        bein.rotation.x = s * phase * 0.94 * l + s * z * 0.9 - hoch * 1.5 - p.knie * 0.8;
+        bein.position.y = 0.17 + schwung * 0.035 + p.knie * 0.06 + hoch * 0.03;
+        bein.position.z = p.knie * 0.03 + hoch * 0.05;
+      });
+      arme.forEach((arm, k) => {
+        const s = k ? 1 : -1;
+        arm.rotation.set(s * phase * 0.8 * l * (1 - p.arme) - p.vor * 1.1 * (1 - p.arme * 0.6), 0, s * (0.18 + p.arme * 2.5) + z * 0.3);
+        arm.scale.y = armLang(p.arme);
+      });
+      const atmen = Math.sin(t * 2.1) * 0.008 * (1 - l) * (p.streck === 1 ? 1 : 0),
+        breit = 1 / Math.sqrt(p.streck);
+      innen.position.y = Math.abs(phase) * 0.045 * l; // beim Laufen zwischen den Schritten in der Luft
+      innen.scale.set(breit, p.streck + atmen, breit);
+      kopf.rotation.set(p.blick - p.neig * 0.5 + Math.sin(t * 1.3) * 0.02 * (1 - l), p.schau, phase * 0.04 * l);
+      muetze.rotation.set(-0.05 * l + Math.sin(t * 1.7) * 0.012 - p.neig * 0.25, 0, -phase * 0.06 * l);
       if (t > blinzeln) blinzeln = t + 0.13 + (blinzeln < t - 0.5 ? 0 : 1.8 + ((t * 7.3) % 2.4));
-      const zu = blinzeln - t < 0.13,
-        gross = art === "schreck" ? 1.4 : 1;
-      for (const a of augen) a.scale.set(gross, zu ? 0.12 : gross, 1);
-      mund.scale.set(...(art === "schreck" ? [0.85, 1.6, 1] : art === "traurig" ? [0.8, 0.45, 1] : [1.15, 0.75, 1]));
+      const gross = 1 + 0.4 * p.schreck;
+      for (const a of augen) a.scale.set(gross, blinzeln - t < 0.13 ? 0.12 : gross, 1);
+      const misch = (froh, schreck, traurig) => froh + (schreck - froh) * p.schreck + (traurig - froh) * p.traurig * (1 - p.schreck);
+      mund.scale.set(misch(1.15, 0.85, 0.8), misch(0.75, 1.6, 0.45), 1);
     },
   };
-  return w;
 }

@@ -1,0 +1,248 @@
+:host {
+  --papier: #f7efdd; --kante: #cdb891; --text: #2c2620; --leise: #6a5a45; --druck: #eadbb9;
+  --haupt: #2f6b57; --haupt-tief: #234f40;
+  --rot: #b7341c; --blau: #1c629f; --kreide-rot: #ff9f86; --kreide-blau: #8fcbff; --tafel: #2b3638;
+  --seite: 24rem;
+}
+#blatt { background: #241d1a; }
+#pult { gap: 0.6rem; }
+#satz { text-align: left; min-height: 3lh; align-content: start; font-size: 1.12rem; text-wrap: pretty; }
+#feld { flex-direction: column; align-items: stretch; gap: 0.7rem; position: relative; }
+b.rot, b.blau { font-weight: 400; }
+.rot { color: var(--rot); }
+.blau { color: var(--blau); }
+
+/* Schiefertafel */
+#tafel {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--tafel);
+  border: 0.4rem solid #8d6238; border-radius: 0.6rem; color: #f3f1e8; overflow: hidden;
+}
+#tafel .rot, #geist .rot { color: var(--kreide-rot); }
+#tafel .blau, #geist .blau { color: var(--kreide-blau); }
+#zeilen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0.3rem; touch-action: none; }
+.zeile {
+  flex: 0 1 3rem; min-height: 0; width: 100%; display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.3rem;
+  padding: 0 0.6rem 0 0.2rem; border-radius: 0.4rem; text-align: left;
+}
+.zeile + .zeile { border-top: 1px solid #ffffff1c; }
+.zeile .nr { font: 500 1rem/1 Jost, sans-serif; color: #b9c4bf; text-align: right; padding-right: 0.5rem; }
+.zeile .gl { font-size: 1.3rem; line-height: 1.1; white-space: nowrap; min-width: 0; }
+.zeile .her { font-size: 0.95rem; color: #b9c4bf; white-space: nowrap; }
+.zeile .her .nugget { width: 1.3rem; height: 1.3rem; }
+.zeile.fest { cursor: default; }
+.zeile.an { background: #48595b; }
+.zeile.ziel { background: #3f6a5b; }
+.zeile.weg { opacity: 0.3; }
+.zeile.neu .gl { animation: schreib 0.45s ease-out; }
+@keyframes schreib { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.zeile.offen { color: #ccd5d0; }
+.zeile.offen .gl { opacity: 0.8; }
+.zeile.frage .gl { color: #ffe39a; }
+#geist { position: absolute; z-index: 8; background: #48595b; color: #f3f1e8; pointer-events: none; box-shadow: 0 0.4rem 1rem #0006; }
+#kreide {
+  height: 3.1rem; flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0 0.5rem;
+  border-top: 1px solid #ffffff2e; color: #b9c4bf; font-size: 1rem;
+}
+#kreide button {
+  min-width: var(--t); height: var(--t); padding: 0 0.7rem; color: #f3f1e8; border-radius: 0.4rem;
+  background: #ffffff1f; font-size: 1.05rem;
+}
+#kreide button:active { background: #ffffff3d; }
+.nugget {
+  width: 1.35rem; height: 1.35rem; fill: #f2b32c; stroke: #a86d08; stroke-width: 1.4;
+  stroke-linejoin: round; display: inline-block; vertical-align: -0.25em;
+}
+
+/* Ladung */
+#ladung { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+#ladung .karte { display: grid; gap: 0.35rem; min-width: 0; }
+.zahl {
+  display: grid; grid-template-columns: var(--t) minmax(0, 1fr) var(--t); align-items: center;
+  border: 1.5px solid var(--kante); border-radius: var(--rund);
+  background: color-mix(in srgb, var(--papier) 40%, #fff); overflow: hidden;
+}
+.zahl > button { height: 3.4rem; font: 400 1.7rem/1 "Mathe", sans-serif; }
+.zahl > button:active { background: var(--druck); }
+.zahl .aus { opacity: 0.3; }
+.wie { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; }
+.wie img { width: 2.6rem; height: 2.6rem; border-radius: 50%; }
+.wie b { font-size: 1.6rem; min-width: 1ch; }
+.karte.rot b, .karte.rot .notiz { color: var(--rot); }
+.karte.blau b, .karte.blau .notiz { color: var(--blau); }
+.notiz { height: var(--t); border: 1.5px dashed var(--kante); border-radius: var(--rund); font-size: 1.2rem; }
+.notiz:not(.leer) { border-style: solid; background: color-mix(in srgb, var(--papier) 40%, #fff); }
+.notiz.fest { border-color: transparent; background: none; cursor: default; }
+.notiz:active { background: var(--druck); }
+#los { width: 100%; flex: none; }
+#los.aus { opacity: 0.4; }
+#wahl {
+  position: absolute; z-index: 4; inset: auto 0 calc(3.4rem + 0.7rem + var(--t) + 0.6rem);
+  background: var(--papier); border: 1.5px solid var(--kante); border-radius: var(--rund);
+  padding: 0.5rem; box-shadow: 0 0.4rem 1.2rem #0004;
+}
+#wahl p { font-size: 1rem; color: var(--leise); margin: 0 0.2rem 0.3rem; }
+#wahl div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; }
+#wahl button {
+  height: var(--t); min-width: var(--t); font-size: 1.25rem; border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--papier) 40%, #fff); border: 1.5px solid var(--kante);
+}
+#wahl .an { background: var(--druck); border-color: currentColor; }
+#wahl.rechnung p { font-size: 1.1rem; color: var(--text); }
+#wahl.rechnung p b { font-weight: 400; font-size: 1.35rem; }
+
+/* Zähler */
+#zaehler { gap: 1rem; }
+#zaehler > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+#zaehler .kurz { display: none; }
+.korbbild { width: 1.3rem; height: 1.3rem; fill: none; stroke: var(--leise); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Schilder am Schacht */
+#linien { position: absolute; inset: 0; width: 100%; height: 100%; }
+#linien path { fill: none; stroke: #fdf6e2; stroke-width: 2; }
+#schilder > div > div { position: absolute; white-space: nowrap; line-height: 1.15; }
+.strich { transform: translate(-50%, -100%); font-size: 1rem; color: #3a2e22; padding-right: 0.35rem; }
+.tiefe {
+  transform: translate(0, -50%); font-size: 1.35rem; color: #2c2620; background: #ffd977;
+  border-radius: 0.35rem; padding: 0.02rem 0.45rem; transition: opacity 0.3s;
+}
+.tiefe.weg { opacity: 0.45; }
+.marke { transform: translate(-100%, -50%); font-size: 1.1rem; color: #2c2620; background: #fdf6e2; border-radius: 0.35rem; padding: 0.05rem 0.4rem; }
+.marke b { font: 700 1rem/1 Jost, sans-serif; margin-right: 0.4rem; }
+.marke.alt { background: #cfc7b2; }
+.marke.neu { animation: marke 0.35s ease-out; }
+@keyframes marke { from { opacity: 0; transform: translate(-100%, -50%) scale(1.4); } }
+.eng .marke .m { display: none; }
+.eng .marke b { margin: 0; }
+
+/* Ergebnis */
+#ende .worte { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; }
+.wer { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.wer > span {
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-size: 1.3rem;
+  background: color-mix(in srgb, var(--papier) 40%, #fff); border-radius: var(--rund);
+  padding: 0.3rem 0.2rem;
+}
+.wer img { width: 3rem; height: 3rem; border-radius: 50%; }
+.wege {
+  list-style: none; margin: 0; padding: 0.4rem 0.8rem; display: grid; gap: 0.35rem;
+  font-size: 1.25rem; background: var(--tafel); color: #f3f1e8; border-radius: var(--rund);
+}
+.wege .rot { color: var(--kreide-rot); }
+.wege .blau { color: var(--kreide-blau); }
+.wege li { display: flex; align-items: center; gap: 0.6rem; }
+.wege li:not(.da) .nugget { fill: none; stroke: #b9c4bf; }
+
+/* Nach einer Niederlage bleibt die Tafel zwischen Rückblick und Knopf stehen */
+.fertig.rueck #feld { display: flex; order: 3; }
+.fertig.rueck #ladung, .fertig.rueck #los, .fertig.rueck #kreide, .fertig.rueck .zeile.offen { display: none; }
+.fertig.rueck #ende { display: contents; }
+.fertig.rueck #ende h2 { order: 1; }
+.fertig.rueck #ende .worte { order: 2; flex: none; }
+.fertig.rueck #ende .knoepfe { order: 4; }
+.rueck .zeile { cursor: default; }
+
+/* Hochkant steht das Bedienfeld rechts neben dem Schacht, der so die ganze Höhe hat */
+@media (orientation: portrait) {
+  :host { --rem: 16px; --seite: 23rem; }
+  #pult, .seite #pult { inset: 4.6rem 0.8rem 0.8rem auto; width: var(--seite); }
+  #ende { display: flex; flex-direction: column; align-items: stretch; }
+  #ende .worte { flex: 1; }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .voll .zeile.offen { display: none; }
+  :host { --seite: 11.4rem; }
+  #pult, .seite #pult { inset: 3.7rem 0.4rem 0.4rem auto; padding: 0.5rem; gap: 0.4rem; }
+  #satz { font-size: 1rem; line-height: 1.2; min-height: 5lh; }
+  #feld { gap: 0.45rem; }
+  #tafel { border-width: 0.25rem; }
+  .zeile { grid-template-columns: 1.7rem minmax(0, 1fr) auto; padding: 0 0.3rem 0 0; gap: 0.15rem; }
+  .zeile .nr { font-size: 0.85rem; padding-right: 0.25rem; }
+  .zeile .gl { font-size: 1.05rem; }
+  .zeile .her { font-size: 0; }
+  #kreide { padding: 0 0.2rem; gap: 0.2rem; font-size: 0.9rem; line-height: 1.1; }
+  #kreide button { padding: 0 0.3rem; font-size: 0.95rem; }
+  #ladung { gap: 0.4rem; }
+  #ladung .karte { display: contents; }
+  .zahl { grid-column: 1 / -1; }
+  .notiz { order: 2; }
+  .notiz .eng { font-size: 0.9em; }
+  .eng .tiefe .m { display: none; }
+  .zahl > button { height: var(--t); }
+  .wie img { width: 2.2rem; height: 2.2rem; }
+  .notiz { height: 2.75rem; }
+  #los { min-width: 0; padding: 0 0.3rem; }
+  #wahl { inset: auto 0 0; }
+  #wahl div { grid-template-columns: repeat(3, 1fr); }
+  .strich { font-size: 0.8rem; padding-right: 0.1rem; }
+  .tiefe { font-size: 1rem; padding: 0 0.2rem; }
+  .marke { padding: 0.05rem 0.2rem; }
+  .marke b { font-size: 0.9rem; }
+  #ende h2 { font-size: 1.2rem; }
+  #ende .worte { font-size: 1rem; line-height: 1.25; gap: 0.6rem; }
+  .wer { grid-template-columns: 1fr; }
+  .wer > span { font-size: 1.15rem; }
+  .wer img { width: 2.4rem; height: 2.4rem; }
+  .wege { font-size: 0.95rem; padding: 0.35rem 0.4rem; }
+  .wege li { gap: 0.25rem; }
+  .wege .nugget { width: 1rem; height: 1rem; }
+  .wege .op { margin: 0 0.1em; }
+  .knoepfe { flex-direction: column-reverse; align-items: stretch; }
+  .knoepfe button { width: 100%; min-width: 0; }
+}
+@media (orientation: portrait) and (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
+  h1 { font-size: 0.95rem; margin-right: 0.4rem; }
+  .leiste #zurueck { min-width: 2.2rem; width: 36px; }
+  .leiste #zurueck::before { content: ""; position: absolute; left: 0; top: 0; width: 44px; height: 44px; }
+  #zaehler { gap: 0.4rem; font-size: 0.9rem; }
+  #zaehler:not(:empty) { padding: 0 0 0 0.4rem; }
+  #zaehler svg { width: 1.1rem; height: 1.1rem; }
+  #zaehler > span { gap: 0.15rem; }
+  #zaehler .lang { display: none; }
+  #zaehler .kurz { display: inline; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 21rem; }
+  #pult { gap: 0.3rem; }
+  #satz { min-height: 2lh; font-size: 0.95rem; }
+  #feld { align-items: stretch; gap: 0.35rem; }
+  #tafel { border-width: 0.2rem; flex-direction: row; }
+  #zeilen {
+    display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr); padding: 0.1rem;
+  }
+  .zeile { grid-template-columns: 1.6rem minmax(0, 1fr); padding: 0; gap: 0.1rem; }
+  .zeile .nr { font-size: 0.8rem; padding-right: 0.2rem; }
+  .zeile .gl { font-size: 1rem; }
+  .zeile .her { display: none; }
+  #kreide {
+    flex-direction: column; height: auto; width: 4.6rem; justify-content: center; border-top: 0;
+    border-left: 1px solid #ffffff2e; font-size: 0.8rem; line-height: 1.1; padding: 0 0.2rem;
+  }
+  .zeile.offen { display: none; }
+  /* Notizen und Hauptknopf teilen sich eine Reihe, das gibt der Tafel Höhe */
+  #feld { display: grid; grid-template: minmax(0, 1fr) auto auto / repeat(20, minmax(0, 1fr)); gap: 0.35rem 0; }
+  #tafel { grid-column: 1 / -1; }
+  #ladung, #ladung .karte { display: contents; }
+  .rot .zahl { grid-area: 2 / 1 / 3 / 11; margin-right: 0.2rem; }
+  .blau .zahl { grid-area: 2 / 11 / 3 / 21; margin-left: 0.2rem; }
+  .rot .notiz { grid-area: 3 / 1 / 4 / 7; margin-right: 0.3rem; }
+  .blau .notiz { grid-area: 3 / 7 / 4 / 13; margin-right: 0.3rem; }
+  #los { grid-area: 3 / 13 / 4 / 21; }
+  .notiz { font-size: 1.05rem; }
+  .zahl > button { height: var(--t); }
+  .wie img { width: 2rem; height: 2rem; }
+  #los { height: 44px; min-width: 0; padding: 0; font-size: 1.1rem; }
+  #wahl { inset: auto 0 0; }
+  .strich { font-size: 0.75rem; }
+  .tiefe { font-size: 0.95rem; padding: 0 0.3rem; }
+  .marke { font-size: 0.9rem; }
+  #ende .worte { gap: 0.4rem; }
+  .wege { font-size: 0.95rem; gap: 0.1rem 0.4rem; padding: 0.2rem 0.5rem; grid-template-columns: 1fr 1fr; }
+  .wege li { gap: 0.25rem; }
+  .wege .nugget { width: 1rem; height: 1rem; }
+  .wege .op { margin: 0 0.12em; }
+  .wer img { width: 2rem; height: 2rem; }
+  .wer > span { font-size: 1.05rem; padding: 0; }
+}
+@media (orientation: portrait) and (max-width: 760px) { .rueck .knoepfe .haupt { padding: 0 0.3rem; font-size: 1.05rem; } }

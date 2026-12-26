@@ -60,12 +60,32 @@ function rumpf() {
   return b.netz({ beidseitig: true });
 }
 
+/** Weiße Spur hinter dem fahrenden Boot, zwei Streifen, die sich öffnen */
+function spur() {
+  const form = new THREE.Shape(),
+    streif = (s) => form.moveTo(0.55, s * 0.05).lineTo(-3.4, s * 0.95).lineTo(-3.1, s * 0.62).lineTo(-0.5, s * 0.12);
+  streif(1);
+  const netz = new THREE.Group(),
+    stoff = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  for (const s of [-1, 1]) {
+    const n = new THREE.Mesh(new THREE.ShapeGeometry(form), stoff);
+    n.rotation.x = (s * Math.PI) / 2;
+    n.position.y = 0.03;
+    n.renderOrder = 6;
+    netz.add(n);
+  }
+  netz.visible = false;
+  return { netz, stoff };
+}
+
 /** { gruppe, jeBild(dt, zeit), stimmung("ruhig" | "wirbel" | "froh" | "traurig"), schau(x, y) } */
 export function otterboot() {
   const gruppe = new THREE.Group(),
     boot = an(gruppe, rumpf()),
     leib = an(boot, null, [-0.12, 0.02, 0]),
+    welle = spur(),
     b = new Bau();
+  gruppe.add(welle.netz);
   b.kugel(0.33, FELL, { p: [0, 0.32, 0], s: [0.98, 1.25, 0.9], n: 32, m: 24 });
   b.kugel(0.345, WESTE, { p: [0, 0.36, 0], s: [1.02, 0.92, 0.95], n: 36, m: 26 });
   b.kugel(0.2, HELL, { p: [0, 0.46, 0.2], s: [0.62, 1.05, 0.66], n: 24, m: 18 });
@@ -156,6 +176,11 @@ export function otterboot() {
     stimmung(neu) {
       if (neu !== art) seit = 0;
       art = neu;
+    },
+    /** Kielwasser, 0 bis 1 */
+    fahrt(k) {
+      welle.netz.visible = k > 0.01;
+      welle.stoff.opacity = 0.6 * k;
     },
     schau(x, y) {
       zx = Math.max(-1, Math.min(1, x));

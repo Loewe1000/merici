@@ -54,6 +54,7 @@ export const TABELLEN_REGISTER: readonly string[] = [
   "course_progress",
   "course_releases",
   "course_releases_unique",
+  "course_settings",
   "course_world_rounds",
   "course_world_rounds_user",
   "duel_classes",

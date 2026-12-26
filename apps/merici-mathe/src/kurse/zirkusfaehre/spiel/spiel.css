@@ -2,7 +2,7 @@
 :host { --papier: #fff7e6; --kante: #dcc6a0; --text: #2f2a33; --leise: #675a4d; --druck: #f2e2c3; --haupt: #2c4f74; --haupt-tief: #203b58; }
 #pult { gap: 0.35rem; }
 header { z-index: 6; } /* das Menü hinter dem Fragezeichen liegt vor der Erklärkarte */
-#satz { min-height: 3.35em; display: grid; place-content: center; }
+#satz { min-height: 3.55em; display: grid; place-content: center; }
 .rechnung { display: inline-flex; flex-wrap: wrap; justify-content: center; column-gap: 0.4em;
   font-size: 1.22em; line-height: 1.22; color: var(--text); }
 /* Der alte Unterschied: Farbe des Zeigers, beim ersten Mal mit dem Wort darüber */
@@ -40,6 +40,9 @@ header { z-index: 6; } /* das Menü hinter dem Fragezeichen liegt vor der Erklä
 #ende .rechnung { justify-content: flex-start; }
 .rechnung:has(.wort) { padding-top: 0.4em; }
 
+@media (orientation: portrait) and (max-width: 720px) {
+  #erlaubt { font-size: 0.93rem; white-space: nowrap; }
+}
 @media (orientation: portrait) and (max-width: 560px) {
   #feld { flex-direction: column; gap: 0.4rem; }
   #skala { height: 4.9rem; }
@@ -69,4 +72,9 @@ header { z-index: 6; } /* das Menü hinter dem Fragezeichen liegt vor der Erklä
 @media (orientation: landscape) and (max-height: 500px) {
   .karte-unten #satz, .karte-unten #waage { visibility: hidden; }
   .karte-unten #karte { inset: 0.4rem 0.4rem auto auto !important; width: var(--seite) !important; }
+}
+/* Am Handy ist die Karte flach, damit der Pfeil über der Rampe darunter zu sehen ist */
+@media (orientation: portrait) and (max-width: 560px) {
+  #karte { padding: 0.5rem 0.9rem 0.2rem; }
+  #karte p { margin: 0; line-height: 1.25; }
 }

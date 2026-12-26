@@ -1,0 +1,604 @@
+:host {
+  --papier: #fdf5e3;
+  --kante: #d9c08c;
+  --text: #2e251c;
+  --leise: #6a573d;
+  --druck: #efdfba;
+  --haupt: #1b6771;
+  --haupt-tief: #124c54;
+  --links: #1b6771;
+  --rechts: #e3a32c;
+  --rechts-schrift: #8a5a00;
+  --gut: #2c7a45;
+  --rot: #b02a41;
+}
+#blatt {
+  background: #dfae4e;
+}
+#feld {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7rem;
+  justify-content: flex-start;
+}
+#satz {
+  min-height: 4.05em;
+}
+#satz.meldung {
+  font-weight: 500;
+}
+
+/* Tafel: Rechnung oder die nächsten Bretter */
+#tafel {
+  height: 7.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  text-align: center;
+  border-block: 1.5px solid var(--kante);
+  padding: 0.2rem 0;
+  white-space: nowrap;
+}
+#tafel .name {
+  color: var(--leise);
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+#tafel .mathe {
+  font-size: 1.35rem;
+  line-height: 1.7;
+}
+#tafel .br {
+  font-size: 0.9em;
+}
+.vorbei #zahl,
+.vorbei #stand,
+.vorbei #regler {
+  visibility: hidden;
+}
+.plan {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  align-items: baseline;
+  color: var(--leise);
+  line-height: 1.5;
+}
+.plan b {
+  font:
+    500 1.2rem/1.2 "Mathe",
+    sans-serif;
+  color: var(--text);
+}
+.plan i {
+  font-style: normal;
+}
+.plan.vorbei {
+  opacity: 0.45;
+}
+.plan.jetzt span {
+  color: var(--text);
+  font-weight: 700;
+}
+.li {
+  color: var(--links);
+}
+.re {
+  color: var(--rechts-schrift);
+}
+.luecke {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.35em;
+  border: 1.5px dashed var(--leise);
+  border-radius: 0.25em;
+  vertical-align: middle;
+  margin: 0 0.1em;
+}
+
+/* Weichenkasten */
+#kasten {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  flex: 0 1 14.5rem;
+  gap: 0.6rem;
+  background: #e9d6ab;
+  border-radius: 0.8rem;
+  padding: 0.7rem;
+  box-shadow: inset 0 0 0 1.5px #cdb27c;
+}
+.weiche,
+#geist {
+  position: relative;
+  display: block;
+  touch-action: none;
+}
+.weiche svg,
+#geist svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fl {
+  fill: var(--links);
+}
+.fr {
+  fill: var(--rechts);
+}
+.zl,
+.zr {
+  position: absolute;
+  top: 65%;
+  transform: translate(-50%, -50%);
+  font-size: 2rem;
+  line-height: 1;
+  color: #fff;
+}
+.zr {
+  color: #33241a;
+}
+.weiche .br,
+#geist .br {
+  margin: 0;
+}
+.weiche::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+  border-radius: 0.6rem;
+}
+.weiche.an::before {
+  box-shadow: 0 0 0 3px var(--text);
+}
+.weiche.weg svg,
+.weiche.weg .zl,
+.weiche.weg .zr {
+  visibility: hidden;
+}
+.weiche.weg {
+  cursor: default;
+}
+.weiche.weg::before {
+  inset: 0;
+  box-shadow: inset 0 0 0 1.5px #c2a56b;
+}
+#geist {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* Zahl der Kugeln */
+#zahl {
+  text-align: center;
+  color: var(--leise);
+}
+#zahl b {
+  font:
+    500 1.8rem/1.2 "Mathe",
+    sans-serif;
+  color: var(--text);
+}
+#regler {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+#regler .taste {
+  flex: none;
+  padding: 0;
+  font-size: 1.5rem;
+}
+.fest #regler {
+  display: none;
+}
+#schieber {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: var(--t);
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+#schieber::-webkit-slider-runnable-track {
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, var(--haupt) var(--k), #dcc797 var(--k));
+}
+#schieber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-top: -0.55rem;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.3rem solid var(--haupt);
+}
+#schieber::-moz-range-track {
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, var(--haupt) var(--k), #dcc797 var(--k));
+}
+#schieber::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.3rem solid var(--haupt);
+}
+#schieber:disabled {
+  opacity: 0.4;
+}
+#menge {
+  margin-top: auto;
+}
+#tat {
+  margin-top: 0.3rem;
+  display: grid;
+  gap: 0.4rem;
+}
+#stand {
+  min-height: 1.3em;
+  text-align: center;
+  color: var(--leise);
+  font-size: 1.05rem;
+}
+#los {
+  width: 100%;
+}
+
+/* Schilder im Spielfeld */
+#schilder > * {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-align: center;
+}
+.lauf {
+  font:
+    500 max(14px, calc(var(--je) * 0.27))/1 "Mathe",
+    sans-serif;
+}
+.lauf.l {
+  color: var(--links);
+}
+.lauf.r {
+  color: var(--rechts-schrift);
+}
+.fest-wort {
+  white-space: nowrap;
+}
+.fach {
+  transform: translate(-50%, 0) !important;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: 0.5rem;
+  padding: 0.15em 0.5em 0.2em;
+  font-size: max(13.5px, calc(var(--je) * 0.24));
+  line-height: 1.22;
+  min-width: calc(var(--je) * 1.5);
+}
+.fach:empty {
+  display: none;
+}
+.fach b {
+  font:
+    500 1.35em/1 "Mathe",
+    sans-serif;
+}
+.fach .soll {
+  color: var(--leise);
+}
+.fach i {
+  font-style: normal;
+}
+.fach .kurz,
+.schmal .fach i {
+  display: none;
+}
+.schmal .fach .kurz {
+  display: inline;
+}
+.schmal .fach {
+  font-size: 14px;
+  line-height: 1.1;
+  padding: 0.1em 0.1em 0.15em;
+  min-width: 2.7em;
+  letter-spacing: -0.02em;
+  border-width: 1px;
+}
+.schmal .fach b {
+  font-size: 1.1em;
+  display: block;
+}
+.fach.korb {
+  background: #f4e6c3;
+}
+.fach.satt {
+  border-color: var(--gut);
+  box-shadow: 0 0 0 1.5px var(--gut);
+}
+.fach.satt b {
+  color: var(--gut);
+}
+.fach.wach {
+  border-color: var(--rot);
+  box-shadow: 0 0 0 1.5px var(--rot);
+}
+.fach.wach b {
+  color: var(--rot);
+}
+.vorrat {
+  transform: translate(0, -50%) !important;
+  font:
+    500 max(16px, calc(var(--je) * 0.36))/1 "Mathe",
+    sans-serif;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: 0.5rem;
+  padding: 0.25em 0.45em;
+}
+#auswahl {
+  width: max-content;
+}
+#auswahl button {
+  white-space: nowrap;
+}
+
+@media (orientation: portrait) {
+  #satz {
+    min-height: 2.7em;
+  }
+  #feld {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 1.2rem;
+  }
+  #tafel {
+    height: 6.6rem;
+    border: 0;
+    padding: 0;
+  }
+  #kasten {
+    grid-row: 1 / 3;
+    grid-column: 1;
+    height: 13rem;
+  }
+  #menge {
+    align-self: center;
+    margin: 0;
+  }
+  #tat {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin: 0;
+  }
+  #stand {
+    text-align: left;
+  }
+  #los {
+    width: 15rem;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #satz {
+    min-height: 3.75em;
+    line-height: 1.25;
+    font-size: 0.97rem;
+  }
+  #feld {
+    display: flex;
+    gap: 0.35rem;
+  }
+  /* je Zeile nur eine Kette: die erwartete Zahl, nach dem Antippen des Vogels der Weg mit seinen Brüchen */
+  #tafel {
+    height: 3.35rem;
+    gap: 0;
+  }
+  #tafel:has(.plan) {
+    flex-flow: row wrap;
+    align-items: center;
+    align-content: center;
+    gap: 0 0.9rem;
+  }
+  #tafel .name {
+    font-size: 0.92rem;
+    line-height: 1.15;
+  }
+  #tafel .mathe {
+    font-size: 1.2rem;
+    line-height: 1.7;
+  }
+  #tafel.weg .anteil + .zahl,
+  #tafel:not(.weg) .anteil:not(:last-child) {
+    display: none;
+  }
+  .plan {
+    font-size: 0.95rem;
+    gap: 0.3rem;
+    line-height: 1.3;
+  }
+  .plan b {
+    font-size: 1.05rem;
+  }
+  #kasten {
+    display: flex;
+    padding: 0.45rem;
+    gap: 0.5rem;
+    height: 3.75rem;
+    flex: none;
+  }
+  .weiche {
+    flex: 1;
+    max-width: 6.5rem;
+    height: 100%;
+  }
+  #kasten {
+    justify-content: center;
+  }
+  .zl,
+  .zr {
+    font-size: 1.3rem;
+  }
+  #menge {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  #zahl {
+    flex: 0 0 6.6rem;
+    line-height: 1.15;
+    font-size: 0.92rem;
+    text-align: left;
+  }
+  #zahl b {
+    display: block;
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+  #menge {
+    height: 44px;
+  }
+  .fest #zahl {
+    flex: 1;
+    text-align: center;
+  }
+  .fest #zahl b {
+    display: inline;
+  }
+  #regler {
+    flex: 1;
+    min-width: 0;
+  }
+  #tat {
+    gap: 0.6rem;
+  }
+  #stand {
+    font-size: 0.92rem;
+    line-height: 1.2;
+    min-height: 2.4em;
+    align-content: center;
+  }
+  #los {
+    width: 10.5rem;
+    height: 48px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #pult {
+    gap: 0.25rem;
+  }
+  #satz {
+    min-height: 3.75em;
+    font-size: 0.95rem;
+  }
+  #feld {
+    gap: 0.25rem;
+  }
+  #tafel {
+    height: 3.3rem;
+    gap: 0;
+    padding: 0;
+  }
+  #tafel:has(.plan) {
+    flex-flow: row wrap;
+    gap: 0 0.7rem;
+    align-items: center;
+    align-content: center;
+  }
+  #tafel .name {
+    font-size: 0.88rem;
+    line-height: 1.1;
+  }
+  #tafel .mathe {
+    font-size: 1.12rem;
+    line-height: 1.6;
+  }
+  #tafel.weg .anteil + .zahl,
+  #tafel:not(.weg) .anteil:not(:last-child) {
+    display: none;
+  }
+  .plan {
+    font-size: 0.88rem;
+    gap: 0.25rem;
+    line-height: 1.3;
+  }
+  .plan b {
+    font-size: 1rem;
+  }
+  #kasten {
+    display: flex;
+    justify-content: center;
+    padding: 0.3rem 0.4rem;
+    gap: 0.4rem;
+    height: 3.45rem;
+    flex: none;
+  }
+  .weiche {
+    flex: 1;
+    max-width: 6rem;
+    height: 100%;
+  }
+  .zl,
+  .zr {
+    font-size: 1.15rem;
+  }
+  #menge {
+    display: grid;
+  }
+  #zahl {
+    line-height: 1.1;
+    font-size: 0.95rem;
+  }
+  #zahl b {
+    font-size: 1.15rem;
+  }
+  #tat {
+    gap: 0.15rem;
+  }
+  #stand {
+    font-size: 0.88rem;
+    line-height: 1.2;
+  }
+}
+/* Karten am Handy flach: Sie passen über den Weichenkasten, ohne die Schilder der Vögel zu verdecken */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #karte {
+    padding: 0.45rem 0.8rem 0.15rem;
+  }
+  #karte p {
+    font-size: 1rem;
+    line-height: 1.25;
+    margin: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Bei drei Reihen ist ein Fach nur gut 45 Pixel breit */
+  .schmal .fach .soll {
+    font-size: 12.5px;
+  }
+  #karte p {
+    font-size: 0.93rem;
+    line-height: 1.2;
+  }
+}
+/* Was unter der Karte läge, schaut sonst halb hervor */
+#pult:has(~ #karte:not([hidden])) #tafel {
+  visibility: hidden;
+}
+@media (orientation: landscape), (max-width: 560px) {
+  #pult:has(~ #karte:not([hidden])) #satz {
+    visibility: hidden;
+  }
+}

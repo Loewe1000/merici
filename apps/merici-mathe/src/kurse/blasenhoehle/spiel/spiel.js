@@ -1,18 +1,12 @@
 // Ablauf und Bedienung: Zähler einstellen, zielen, loslassen, Folgen zeigen, Ergebnis.
-import { bruch, formel } from "../../spielwerk/satz.js";
+import { formel } from "../../spielwerk/satz.js";
 import { neueSaat } from "../../spielwerk/zufall.js";
 import { THEMEN } from "./level.js";
 import * as R from "./regeln.js";
 import { baueRad } from "./rad.js";
+import { kugelText, satz, tipp, zahl } from "./tipps.js";
 
-const LEER = '<i class="leer"></i>',
-  TAUSCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>';
-/** „3/4“, „0,75“, „75%“ als gesetzte Zahl */
-const satz = (form) => (form.includes("/") ? bruch(...form.split("/")) : form.replace("%", "\u202f%"));
-const zahl = (form) => formel(satz(form));
-/** Kugel ohne Eingabe */
-const kugelText = (k) =>
-  typeof k === "number" ? bruch(LEER, k) : { z: "0," + LEER, h: "0," + LEER + LEER, p: LEER + LEER + "\u202f%", d: LEER + "," + LEER }[k];
+const TAUSCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>';
 const leerForm = (k) => (typeof k === "number" ? "□/" + k : { z: "0,□", h: "0,□□", p: "□□%", d: "□,□" }[k]);
 /** Brüche in Leveltexten (reiner Text) setzen */
 const gesetzt = (text) => text.replace(/\d+\/\d+/g, zahl);
@@ -33,6 +27,7 @@ export function baueSpiel(r, sz) {
     dran = 0,
     fertig = false,
     fuehrt = false,
+    hinweis = null, // offener Tipp der Stufe 2 oder 3 (tipps.js)
     probeschuss = false, // Einführung: ein Fehlschuss zählt nicht
     daneben = null, // Zahl des letzten Probeschusses, wenn er nichts traf
     gestellt = new Map(), // Kugel → zuletzt eingestellte Ziffern
@@ -45,6 +40,7 @@ export function baueSpiel(r, sz) {
     r.klang.klack();
     R.tausche(p);
     neueKugel();
+    tippNachTausch();
   });
   const eingabe = () => {
     const x = raeder.map((d) => d.wert());
@@ -216,6 +212,7 @@ export function baueSpiel(r, sz) {
     }
     const b = R.bahn(p.feld, p.reihen, winkel);
     if (b.platz === null) return (zeigeBahn(), sage("So tief ist kein Platz mehr. Ziele auf eine höhere Stelle.", true));
+    tippZu();
     phase = "fliegt";
     sz.linie(null);
     schilderWeg();
@@ -279,6 +276,7 @@ export function baueSpiel(r, sz) {
       await w.warte(0.15);
       if (meine !== lauf) return;
     }
+    tippZu(); // „Gerade fliegt eine Blase“
     const aus = R.vorbei(p);
     if (aus) return void beendePartie(aus);
     phase = "zielen";
@@ -328,6 +326,34 @@ export function baueSpiel(r, sz) {
       });
     }
   }
+
+  // ---------- Tipps ----------
+  /** Tipp zum jetzigen Stand. Die gemeinten Blasen sind umrandet, solange die Karte offen ist */
+  const stufe = (nr) => ({
+    text() {
+      kartenplatz();
+      hinweis = phase === "zielen" ? { ...tipp(p, nr), stufe: nr } : { art: "warte", text: wartet() };
+      sz.markiere(hinweis.plaetze ?? [], nr === 3 ? hinweis.luecke : null);
+      return hinweis.text;
+    },
+    zu() {
+      if (hinweis) sz.markiere([]);
+      hinweis = null;
+    },
+  });
+  const wartet = () =>
+    phase === "ende"
+      ? "Diese Partie ist zu Ende. Beginne neu und öffne den Tipp dann noch einmal."
+      : "Gerade fliegt eine Blase. Öffne den Tipp danach noch einmal.";
+  /** Es geht weiter: Der offene Tipp gilt nicht mehr */
+  const tippZu = () => hinweis && r.karteZu();
+  /** Hat der Tipp den Tausch verlangt, geht er mit dem nächsten Schritt weiter. Sonst passt er nicht mehr zur Blase in der Kanone */
+  function tippNachTausch() {
+    if (!hinweis?.zug?.tausch) return tippZu();
+    hinweis = { ...tipp(p, hinweis.stufe, undefined, { ...hinweis.zug, tausch: false }), stufe: hinweis.stufe };
+    $("karte").querySelector("p").innerHTML = hinweis.text;
+  }
+  const vonVorn = (neueLage) => (r.fuehre([]), beginne(neueLage));
 
   // ---------- Beginn ----------
   let ort = {};
@@ -448,7 +474,14 @@ export function baueSpiel(r, sz) {
       lage = null;
       r.fuehre([]); // laufende Einführung beenden
       r.titel(level.name, ort.nummer);
-      r.hilfe({ tipp: gesetzt(level.tipp), erklaerung: fuehre });
+      r.hilfe({
+        tipp: [gesetzt(level.tipp), stufe(2), stufe(3)],
+        erklaerung: fuehre,
+        mehr: [
+          { text: "Neu beginnen", tu: () => vonVorn(false) },
+          ...(level.zufall ? [{ text: "Neue Höhle", tu: () => vonVorn(true) }] : []),
+        ],
+      });
       if (level.saat && level.zufall) erst = { saat: level.saat };
       beginne(true);
       if (ort.erklaeren) void fuehre();

@@ -1,16 +1,20 @@
 // Ablauf und Bedienung: Platz antippen, Frieda fliegt hin, rechtzeitig zurück zur Höhle.
-import { mit, zahl } from "../../spielwerk/satz.js";
+import { formel, mit, zahl } from "../../spielwerk/satz.js";
 import { neueSaat } from "../../spielwerk/zufall.js";
 import { KAPITEL } from "./level.js";
 import { HAKEN, baueKraft, terme } from "./kraft.js";
 import {
-  HOEHLE, abend, baueKarte, beginn, bestes, falterZurueck, fliege, heimwege, nachbarn, restDerNacht, wendepunkt, wo, zufallsLevel,
+  HOEHLE, abend, aussicht, baueKarte, beginn, bestes, falterZurueck, fliege, heimwege, nachbarn, restDerNacht, wendepunkt, wo, zufallsLevel,
 } from "./regeln.js";
+import { rat } from "./tipps.js";
 
 const FALTER =
   '<svg class="falter" viewBox="0 0 24 24" aria-hidden="true">' +
   '<path d="M12 10C10 5 5 3 2 5c0 5 3 8 9 8-4 0-6 2-5 5 3 2 5 0 6-4 1 4 3 6 6 4 1-3-1-5-5-5 6 0 9-3 9-8-3-2-8 0-10 5z"/></svg>';
-const km = (d) => mit(d / 100, "km"),
+/** Längen und Rechnungen in Fließtexten in der Schrift der Schilder, Anzahlen wie „5 Falter“ nicht */
+const setze = (t) => t.replace(/\d+(,\d+)?( k?m\b)?( [+−=] \d+(,\d+)?( k?m\b)?)*/g,
+  (x) => (/\D/.test(x) ? formel(x.replace(/ (k?m)\b/g, "\u202f$1")) : x));
+const km = (d) => formel(mit(d / 100, "km")),
   gross = (t) => t[0].toUpperCase() + t.slice(1),
   /** so weit kommt sie, bevor ihr die Augen zufallen */
   teilDesWegs = (f) => Math.max(0.12, Math.min(0.9, f.vorher / f.d)),
@@ -19,7 +23,7 @@ const km = (d) => mit(d / 100, "km"),
   NAECHTE = ["", "einer Nacht", "zwei Nächten", "drei Nächten"];
 /** Kraft minus alle Strecken: 3 − 0,4 − 0,8 + 0,5 = 1,9 km übrig */
 const rechnung = (kraft, flug, rest) =>
-  `<p class="rechnung mathe">${terme(kraft, flug)} <span><i>=</i>${zahl(rest / 100)}<small>km übrig</small></span></p>`;
+  `<p class="rechnung mathe">${terme(kraft, flug)} <span><i>=</i>${mit(rest / 100, "km")}<small>übrig</small></span></p>`;
 
 export function baueSpiel(r, b, w) {
   const kraft = baueKraft(r, w);
@@ -34,16 +38,22 @@ export function baueSpiel(r, b, w) {
     versuche = 0,
     erklaerung = 0,
     gemeldet = false,
+    beerenOffen = false, // Frieda ist unterwegs zu Beeren, die im Fahrtenbuch noch fehlen
     best = null,
+    tipp = null, // offene Tippstufe 2 oder 3: { ort }
     probe = null; // eigene Partie, solange die Erklärung auf der ersten Karte läuft
 
+  const beerenDazu = () => {
+    if (beerenOffen) kraft.beeren(st);
+    beerenOffen = false;
+  };
   const nochDa = (m) => m === lauf,
     melde = (was) => !probe && r.melde[was]?.(), // in der Erklärung zählt nichts
     aufgabe = () =>
       level.zufall
         ? `Bring ${karte.naechte > 1 ? `in ${NAECHTE[karte.naechte]} ` : ""}mindestens ${karte.ziel} Falter heim. ` +
           `Frieda hat ${karte.naechte > 1 ? "jede Nacht " : ""}Kraft für ${km(karte.kraft)}.`
-        : level.text.replace(/\d+(,\d+)? k?m\b/g, (x) => `<span class="eng">${x.replace(" ", "\u202f")}</span>`),
+        : setze(level.text),
     bestwert = () => (best ??= bestes(karte, beginn(karte), karte.naechte).falter);
 
   // ---------- Anzeige
@@ -67,7 +77,7 @@ export function baueSpiel(r, b, w) {
       f = st.flug.at(-1);
     b.stelle({ falter: schlaeft ? falterZurueck(karte, vorNacht) : st.falter, beeren: st.beeren, flug: st.flug, ort: st.ort, beutel: st.beutel });
     stimmung();
-    if (schlaeft) b.haenge(f.weg, f.von, teilDesWegs(f));
+    if (schlaeft) b.liege(f.weg, f.von, teilDesWegs(f));
     zeigeZaehler();
     zeigeWahl();
   }
@@ -87,6 +97,7 @@ export function baueSpiel(r, b, w) {
     baueWelt();
     stelleHin();
     kraft.zeige(st);
+    beerenDazu();
     if (phase === "fliegt") phase = "wahl";
     if (st.phase !== "unterwegs" && phase === "wahl") return void (st.phase === "daheim" ? morgens() : eingeschlafen());
     zeigeWahl();
@@ -98,12 +109,13 @@ export function baueSpiel(r, b, w) {
     lauf++;
     w.stopp();
     const l = level.zufall ? { ...zufallsLevel(saat), anzeige: level.anzeige } : level;
+    phase = "weg"; // bis die neue Karte steht, darf nichts die alte mit dem neuen Stand mischen
     karte = baueKarte(l);
+    vorNacht = st = beginn(karte);
     best = null;
     gemeldet = false;
+    kraft.art(l.anzeige, karte.kraft, (i) => karte.orte[i].platz, (weg) => b.dran(weg));
     r.ende(null);
-    kraft.art(l.anzeige, karte.kraft);
-    st = beginn(karte);
     phase = "wahl";
     baueWelt();
     nacht(st);
@@ -121,6 +133,7 @@ export function baueSpiel(r, b, w) {
     st = stand;
     phase = "wahl";
     r.ende(null);
+    beerenOffen = false;
     kraft.nacht(st);
     stelleHin();
     r.satz(st.nacht === 1 ? aufgabe()
@@ -142,10 +155,12 @@ export function baueSpiel(r, b, w) {
       dauer = 0.45 + Math.min(1.2, nb.d / 100) * 0.55;
     phase = "fliegt";
     st = n;
+    tippErledigt();
     zeigeWahl();
     r.klang.wusch();
     for (let i = 0; i < 4; i++) r.klang.rausch({ dauer: 0.09, staerke: 0.05, von: 700, bis: 300, nach: 0.1 + i * dauer * 0.22 });
     kraft.flug(alt, n, dauer);
+    beerenOffen = !!f.plus && !schlaeft && ziel !== HOEHLE;
     const weg = n.flug.reduce((s, x) => s + x.d, 0) / karte.kraft;
     void b.himmel(Math.min(0.75, weg * 0.6), dauer);
     await b.flieg(nb.weg, alt.ort, { teil: schlaeft ? teilDesWegs(f) : 1, dauer: schlaeft ? dauer * 0.9 : dauer });
@@ -159,7 +174,7 @@ export function baueSpiel(r, b, w) {
       r.klang.platsch();
       await b.nasche(ziel);
       if (!nochDa(m)) return;
-      kraft.zeige(st);
+      beerenDazu();
       r.satz(`Die Beeren geben ${km(f.plus)} Kraft dazu. ${st.beutel ? `Im Beutel ${sind(st.beutel)} ${stueck(st.beutel)}.` : ""}`);
     }
     if (!nochDa(m)) return;
@@ -175,14 +190,15 @@ export function baueSpiel(r, b, w) {
   }
   const uebrig = () => rechnung(karte.kraft, st.flug, st.rest);
   const falschAufZettel = (z) =>
-    `Auf dem Zettel stand nach dem Flug ${wo(karte.orte[z.nach].platz, "zu")} ${km(z.stand)}, es waren ${km(z.war)}.`;
+    `Auf dem Zettel stand nach ` +
+    `${z.was === "beeren" ? "den Beeren" : `dem Flug ${wo(karte.orte[z.ort].platz, "zu")}`} ${km(z.stand)}, es waren ${km(z.war)}.`;
   /** Stufe 3: Der Zettel wird erst am Morgen verglichen */
   function zettelSatz() {
     const u = kraft.urteil();
     if (!u) return "";
     if (u.falsch) return `<p>${falschAufZettel(u.falsch)}</p>`;
     if (u.leer === u.alle) return "<p>Dein Zettel ist leer geblieben.</p>";
-    if (u.leer) return `<p>Dein Zettel stimmt, ${u.leer === 1 ? "ein Eintrag fehlt" : `${u.leer} Einträge fehlen`}.</p>`;
+    if (u.leer) return `<p>Dein Zettel stimmt, ${u.leer === 1 ? "ein Feld ist leer" : `${u.leer} Felder sind leer`}.</p>`;
     return `<p class="gut">${HAKEN}Auf deinem Zettel stimmt jede Zahl.</p>`;
   }
   /** Zurück in der Höhle: nächste Nacht oder Ergebnis. still: Ergebnis nur wieder zeigen, es ist schon gemeldet */
@@ -230,7 +246,7 @@ export function baueSpiel(r, b, w) {
       knoepfe: [
         { text: "Noch einmal", tu: vonVorn },
         level.zufall
-          ? { text: "Neue Karte", haupt: true, tu: () => beginne(neueSaat()) }
+          ? { text: "Neue Karte", haupt: true, tu: () => (tippsAb(1), beginne(neueSaat())) }
           : { text: ort.letztes ? "Zur Übersicht" : "Weiter", haupt: true, tu: () => r.melde.weiter?.() },
       ],
     });
@@ -303,6 +319,7 @@ export function baueSpiel(r, b, w) {
   async function erklaere() {
     const erstes = KAPITEL[0].level[0],
       eigen = !probe && level.id === erstes.id && st.nacht === 1 && !st.flug.length;
+    beerenDazu();
     if (!eigen && !probe) probe = { level, ort, saat, st, vorNacht, gemeldet, kraft: kraft.sichere(),
       fertig: phase === "ende" || phase === "morgen" };
     if (!eigen) level = erstes;
@@ -311,7 +328,7 @@ export function baueSpiel(r, b, w) {
     const m = ++erklaerung;
     await r.fuehre([
       {
-        text: `Das ist Frieda. Sie hat Kraft für ${km(300)}. An jedem Weg steht, wie viele Kilometer er lang ist.`,
+        text: `Das ist Frieda. Sie hat Kraft für ${km(karte.kraft)}. An jedem Weg steht, wie viele Kilometer er lang ist.`,
         ziel: () => r.$("kraft"),
         weiter: "Weiter",
       },
@@ -363,9 +380,37 @@ export function baueSpiel(r, b, w) {
     if (x) void flieg(x.von === st.ort ? x.nach : x.von);
   });
 
-  function hilfe() {
+  /** Stand, um den es in den Tipps geht: die laufende Nacht, am Morgen die nächste, nach einem Fehlversuch die, die man wiederholt */
+  function tippStand() {
+    if (st.phase === "unterwegs") return st;
+    if (st.phase === "daheim" && st.nacht < karte.naechte) return abend(karte, st);
+    return (aussicht(karte, vorNacht)?.falter ?? 0) >= karte.ziel ? vorNacht : beginn(karte);
+  }
+  let tippWeiter = false; // Stufe 2 oder 3 war offen: Nach dem nächsten Flug beginnt es wieder mit dem Blick auf die Lage
+  const stufe = (n) => ({
+    text() {
+      const t = rat(karte, tippStand(), n);
+      tipp = { ort: t.ort };
+      tippWeiter = true;
+      return setze(t.text);
+    },
+    ziel: () => (tipp?.ort === undefined || phase === "fliegt" ? null : b.flaeche(tipp.ort)),
+    zu: () => (tipp = null),
+  });
+  /** Der Rahmen zählt die Stufen nur neu, wenn sich die Liste ändert, darum kommt erst eine leere */
+  function tippsAb(ab) {
+    tippWeiter = false;
+    r.hilfe({});
+    hilfe(ab);
+  }
+  /** Frieda fliegt los: Ein Tipp zu dieser Lage ist erledigt */
+  function tippErledigt() {
+    if (tipp) r.karteZu();
+    if (tippWeiter) tippsAb(2);
+  }
+  function hilfe(ab = 1) {
     r.hilfe({
-      tipp: level.tipp.replace(/\d+(,\d+)? k?m\b/g, (x) => `<span class="eng">${x}</span>`),
+      tipp: [setze(level.tipp), stufe(2), stufe(3)].slice(ab - 1),
       erklaerung: () => void erklaere(),
       mehr: [{ text: "Von vorn", tu: () => (r.karteZu(), probe ? zurueck()
         : ((st.flug.length || st.nacht > 1) && phase !== "ende" && melde("versuch"), vonVorn())) }],
@@ -386,7 +431,7 @@ export function baueSpiel(r, b, w) {
         y = r.$("blatt").dataset.anzeige === "rest" ? unten - hoehe : p.offsetTop + Math.max(0, (p.offsetHeight - hoehe) / 2);
       return { x: p.offsetLeft, y: Math.max(q.y, y), b: p.offsetWidth };
     }
-    return r.fuehrt() ? { x: (B - breite) / 2 + B * 0.055, y: q.y + 4 } : null; // auf der ersten Karte ist dort nur Wald
+    return r.fuehrt() ? { x: (B - breite) / 2 + B * 0.095, y: q.y + 4 } : null; // auf der ersten Karte zwischen Laterne und Zelt
   });
 
   const spiel = {
@@ -398,10 +443,10 @@ export function baueSpiel(r, b, w) {
       level = l;
       ort = o;
       versuche = 0;
-      hilfe();
+      tippsAb(1);
       beginne(l.zufall ? neueSaat() : 1);
       if (o.erklaeren) void erklaere();
-      else if (l.neu && !r.lies().neu) (r.merke({ neu: 1 }), void r.karte(l.neu, { knopf: "Alles klar" }));
+      else if (l.neu && !r.lies()["neu-" + l.id]) (r.merke({ ["neu-" + l.id]: 1 }), void r.karte(l.neu, { knopf: "Alles klar" }));
     },
     beende() {
       lauf++;
@@ -413,14 +458,17 @@ export function baueSpiel(r, b, w) {
     probe: {
       stand: () => ({
         level: level?.id, phase, ort: st.ort, rest: st.rest, beutel: st.beutel, daheim: st.daheim, nacht: st.nacht, ziel: karte.ziel,
-        naechte: karte.naechte, fluege: st.flug.length, versuche, saat, hoch: b.hoch(), zettel: kraft.eintraege(),
+        naechte: karte.naechte, fluege: st.flug.length, versuche, saat, hoch: b.hoch(), zettel: kraft.inhalt(),
       }),
       raffer: (x) => w.raffer(x),
       zeichnet: () => ({ ...w.renderer.info.render, ...w.renderer.info.memory }),
       karte: () => karte,
       flaeche: (i) => b.flaeche(i),
       kaesten: () => b.kaesten(),
+      wegmass: () => b.wegmass(),
       nah: (n) => b.nah(n),
+      friedaFrei: () => b.verdeckt(),
+      ganz: () => b.ganz(),
       saat: (s) => beginne(s),
       flieg,
       /** eine Nacht nach einer Liste von Orten */

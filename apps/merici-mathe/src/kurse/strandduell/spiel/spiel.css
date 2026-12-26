@@ -1,0 +1,121 @@
+/* Strandduell: warmer Sand. Blau = Abschlag der Robbe, Rot = Landestelle, Grün = a. */
+:host {
+  --papier: #fff9ee;
+  --kante: #e2cda4;
+  --text: #33291f;
+  --leise: #6a5a45;
+  --druck: #f5e6c8;
+  --haupt: #1f6f78;
+  --haupt-tief: #17555c;
+  --von: #1d66a8;
+  --nach: #c22f5f;
+  --a: #2f7a3f;
+  --robbe: #1f4f86;
+  --krabbe: #a8401f;
+}
+#blatt { background: #f3d9ae; }
+.f-von { color: var(--von); }
+.f-nach { color: var(--nach); }
+.f-a { color: var(--a); }
+.strich { margin: 0 0.2em; }
+
+/* Stand oben rechts: Perlen bis zum Satzgewinn */
+#zaehler { gap: 1rem; }
+.stand { display: inline-flex; align-items: center; gap: 0.45rem; }
+.stand.robbe { color: var(--robbe); }
+.stand.krabbe { color: var(--krabbe); }
+.perlen { display: inline-flex; gap: 0.25rem; }
+.krabbe .perlen { flex-direction: row-reverse; }
+.perlen i { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid currentColor; }
+.perlen .da { background: currentColor; }
+
+/* Bedienfeld */
+#pult { gap: 0.35rem; }
+#satz { min-height: 2.9em; }
+#satz:empty { display: block; }
+#satz .mathe { font-size: 1.05em; }
+#feld { gap: 2.4rem; }
+.platz { display: grid; align-items: center; justify-items: center; }
+.platz > * { grid-area: 1 / 1; }
+.weg { visibility: hidden; }
+.formel { display: flex; align-items: center; font-size: 2.1rem; line-height: 1; white-space: nowrap; }
+.rad { display: grid; justify-items: center; }
+.rad button { width: 2.8rem; height: 1.75rem; position: relative; display: grid; place-items: center; border: 1.5px solid var(--kante); border-radius: 0.5rem; background: #fff; }
+.rad button::before { content: ""; position: absolute; width: 46px; height: 46px; }
+.rad button:first-child::before { bottom: -2px; }
+.rad button:last-child::before { top: -2px; }
+.rad output { width: 2.8rem; height: 2.75rem; display: grid; place-items: center; touch-action: none; cursor: ns-resize; }
+.rad + .rad { margin-left: 0.1rem; }
+#feld svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+#feld [aria-disabled="true"] svg { opacity: 0.3; }
+.leer { color: var(--leise); }
+#fremd { gap: 1.8rem; }
+.landen { display: flex; align-items: center; gap: 0.5rem; }
+.landen button { width: max(46px, 2.8rem); height: max(46px, 2.8rem); display: grid; place-items: center; border: 1.5px solid var(--kante); border-radius: 0.5rem; background: #fff; }
+.landen output { min-width: 3.4em; text-align: center; }
+.rad button:active, .landen button:active { background: var(--druck); }
+#los { min-width: 11.5rem; }
+#los[aria-disabled="true"] { opacity: 0.4; }
+#karte p { font-size: 1.1rem; }
+
+/* Beschriftung im Bild */
+.schild { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1; font-family: "Mathe", sans-serif; }
+.schild small { font-size: 0.8em; margin-left: 0.15em; }
+.achszahl { font-size: 1.25rem; color: #3b2f25; padding: 0.12rem 0.2rem; }
+.achszahl.von, .achszahl.nach { color: #fff; border-radius: 0.35rem; padding: 0.16rem 0.4rem; }
+.achszahl.von { background: var(--von); }
+.achszahl.nach { background: var(--nach); }
+.achszahl.leise { font-size: 1.05rem; }
+.achsname { font-size: 1.35rem; font-style: italic; color: #3b2f25; }
+.netzhoehe { font-size: 1.3rem; background: #d8433b; color: #fff; padding: 0.25rem 0.5rem; border-radius: 0.35rem; }
+.mass { font-size: 1.25rem; padding: 0.25rem 0.5rem; border-radius: 0.35rem; color: #fff; }
+.mass.robbe { background: var(--robbe); }
+.mass.krabbe { background: var(--krabbe); }
+.mass.fehler { background: #fff; color: #b3261e; box-shadow: inset 0 0 0 2px #b3261e; }
+
+@media (orientation: landscape) and (min-height: 501px) {
+  #pult { inset: auto auto 0.8rem 50%; translate: -50% 0; width: min(62rem, 100% - 1.6rem); }
+}
+@media (orientation: portrait) and (min-width: 561px) {
+  #satz { min-height: 4.3em; }
+  #fremd { flex-direction: column; gap: 0.6rem; }
+  #feld { justify-content: space-evenly; gap: 1rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #satz { min-height: 5.5em; }
+  #feld { flex-direction: column; gap: 0.5rem; }
+  .formel { font-size: 1.55rem; }
+  .formel .op { margin: 0 0.14em; }
+  .rad button, .rad output { width: 2.5rem; }
+  .rad output { height: 2rem; }
+  #fremd { flex-direction: column; gap: 0.4rem; }
+  #los { width: 100%; }
+  #zaehler { gap: 0.6rem; }
+  .perlen i { width: 0.8rem; height: 0.8rem; }
+  .stand { gap: 0.3rem; }
+  .achszahl { font-size: 1rem; padding: 0; }
+  .achszahl.von, .achszahl.nach { padding: 0.12rem 0.3rem; }
+  .achszahl.leise { font-size: 0.9rem; }
+  .netzhoehe, .mass { font-size: 1rem; padding: 0.2rem 0.35rem; }
+}
+/* Am Handy hängt der Stand als eigenes Schild unter der Kopfzeile, sonst bliebe kein Platz für den Namen des Levels */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #zaehler { position: absolute; right: 0; top: calc(100% + 0.35rem); background: var(--papier); border: 1.5px solid var(--kante); border-radius: var(--rund); padding: 0.3rem 0.6rem !important; }
+  #blatt:not(.standfrei):has(#karte:not([hidden])) #zaehler { visibility: hidden; } /* dort liegt gerade die Karte */
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #satz { min-height: 6.3em; }
+  .formel { font-size: 1.35rem; }
+  .formel .op { margin: 0 0.1em; }
+  .rad button { width: 2.25rem; height: 1.6rem; }
+  .rad output { width: 2.25rem; height: 1.8rem; }
+  .rad button::before { width: 44px; }
+  #fremd { flex-direction: column; gap: 0.5rem; }
+  #feld { gap: 0.4rem; }
+  #los { width: 100%; }
+  .achszahl, .mass, .netzhoehe { font-size: 0.95rem; }
+  .netzhoehe, .mass { padding: 0.15rem 0.3rem; }
+  .achszahl.leise { font-size: 0.85rem; }
+  .perlen i { width: 0.75rem; height: 0.75rem; }
+  #zaehler { gap: 0.5rem; }
+}

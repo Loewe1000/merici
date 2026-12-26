@@ -3,6 +3,7 @@ import { MINUS, op, zahl } from "../../spielwerk/satz.js";
 import { neueSaat, wuerfel } from "../../spielwerk/zufall.js";
 import { KAPITEL } from "./level.js";
 import * as R from "./regeln.js";
+import { genaue, tipp } from "./tipps.js";
 
 /** Übungsschuss der Einführung: feste Karten, die Orte der Piratin stehen fest */
 const UEBUNG = { level: { ...KAPITEL[0].level[0] }, lage: { ziel: 3500, karten: [3, 9, 5, 1, 7, 0, 2, 4, 6, 8] }, sie: [2, 1, 0, 4, 3] };
@@ -38,6 +39,7 @@ export function baueSpiel(r, s) {
     sieOrt = 0,
     selbst = false, // die letzten Karten legen sich von selbst
     zeigt = false, // Bereich auf Wunsch, gilt für den ganzen Schuss
+    genannt = new Set(), // Karten dieses Schusses, für die der Tipp die Kiste schon verraten hat
     uebung = null, // { zaehlt, nur } während der Einführung
     nahe = Infinity; // bester eigener Schuss dieser Partie
 
@@ -88,8 +90,10 @@ export function baueSpiel(r, s) {
       y = s.unter(0, z.schilder).y;
     bojen.forEach((e, i) => !e.hidden && haenge(e, s.unter(i / 10, 0).x, y - e.offsetHeight / 2, 0, s.gezoomt()));
     if (!zielschild.hidden) {
-      const q = s.mast();
-      haenge(zielschild, q.x, Math.max(r.frei().y, q.y - zielschild.offsetHeight));
+      // neben dem Schiff auf dem Wasser, darüber stünden die Kisten der Piratin
+      const q = s.schiff(),
+        rechts = q.x + q.b + zielschild.offsetWidth + 10 < r.frei().b;
+      haenge(zielschild, rechts ? q.x + q.b + 4 : q.x - 4, q.y + q.h * 0.42 - zielschild.offsetHeight / 2, rechts ? 1 : -1);
     }
     if (!bereich.hidden) {
       const { l, r: re } = s.bandOrt(),
@@ -147,7 +151,6 @@ export function baueSpiel(r, s) {
     if (phase === "legen") ordneFlaechen();
   });
   r.beiMass(() => {
-    $("blatt").style.setProperty("--pult", $("pult").offsetHeight + "px"); // die Erklärkarte steht darüber
     if (!lage) return;
     beschrifte();
     ordneFlaechen();
@@ -217,17 +220,18 @@ export function baueSpiel(r, s) {
     karte = griff = null;
     selbst = zeigt = false;
   }
-  /** Neuer Schuss. angefangen = { ich, sie, k, zeigt }: denselben Schuss mit den schon gelegten Karten fortsetzen */
+  /** Neuer Schuss. angefangen = { ich, sie, k, zeigt, genannt }: denselben Schuss mit den schon gelegten Karten fortsetzen */
   async function beginne(angefangen = null) {
     const p = ++lauf;
     raeume();
     r.ende(null);
     lage = uebung ? UEBUNG.lage : R.lage(L, saat, nr);
-    ({ ich, sie, k, zeigt } = angefangen ?? { ich: R.leer(n()), sie: R.leer(n()), k: 0, zeigt: false });
+    ({ ich, sie, k, zeigt, genannt } = angefangen ?? { ich: R.leer(n()), sie: R.leer(n()), k: 0, zeigt: false, genannt: new Set() });
+    neueTipps();
     phase = "kommt";
     s.richte(
       Array.from({ length: n() }, (_, i) => R.name(i, n())),
-      gegnerin(),
+      Math.ceil(gegnerin()),
     );
     [ich, sie].forEach((l, seite) => l.platz.forEach((z, i) => z !== null && s.liegt(seite, i, z)));
     s.boote(punkte);
@@ -247,6 +251,9 @@ export function baueSpiel(r, s) {
     if (uebung) s.gruss();
     void naechste();
   }
+  /** Wohin legt die Piratin Karte q? Eigener Würfel je Karte: Wer den Schuss unterbricht, trifft danach auf dieselbe Piratin */
+  const ihrZug = (l, q, andere) =>
+    R.spielweise(gegnerin())(l, lage.karten[q], lage.karten.slice(q + 1), lage.ziel, wuerfel(saat * 7 + nr * 77 + q * 1013).zahl, andere);
   async function naechste() {
     const p = lauf;
     if (k > n()) return bereitZumFeuern();
@@ -258,8 +265,7 @@ export function baueSpiel(r, s) {
     knoepfe();
     karte = await s.zieh(z, flott ? 0.12 : 0.24);
     if (p !== lauf) return;
-    // eigener Würfel je Karte: wer den Schuss unterbricht, trifft danach auf dieselbe Piratin
-    sieOrt = uebung ? UEBUNG.sie[k] : R.GEGNERIN[gegnerin()](sie, z, rest(), lage.ziel, wuerfel(saat * 7 + nr * 77 + k * 1013).zahl, ich);
+    sieOrt = uebung ? UEBUNG.sie[k] : ihrZug(sie, k, ich);
     phase = "legen";
     knoepfe();
     const f = R.frei(ich);
@@ -274,10 +280,12 @@ export function baueSpiel(r, s) {
       gelegt = karte,
       ihrOrt = sieOrt;
     griff = karte = null;
+    if (gemeint) r.karteZu(); // der Tipp galt für diese Karte
     phase = "fliegt";
     ich = R.lege(ich, wohin, z);
     sie = R.lege(sie, ihrOrt, z);
     k++;
+    neueTipps();
     knoepfe();
     if (wohin < n()) streifen();
     void w.warte(flott ? 0.02 : 0.12).then(() => p === lauf && s.sieLegt(z, ihrOrt, flott ? 0.24 : 0.36));
@@ -418,6 +426,66 @@ export function baueSpiel(r, s) {
     void s.schiffFaehrt(0.45).then(() => p === lauf && beginne());
   }
 
+  // ---------- Tipp zum jetzigen Stand (tipps.js) ----------
+  let gemeint = null;
+  const stufe = (s2) => ({
+    text() {
+      gemeint = null;
+      if (uebung || phase === "kommt" || phase === "fliegt" || phase === "faehrt") return "Warte auf die nächste Karte und öffne den Tipp dann noch einmal.";
+      if (phase === "legen" || phase === "zieht") {
+        const da = { ich, sie, z: lage.karten[k], rest: rest(), ziel: lage.ziel, nummer: L.nummer, entscheidet: punkte[1] === R.SIEGE - 1 };
+        if (R.frei(ich).length > 1) gemeint = tipp(da, s2, !genannt.has(k) && genannt.size >= genaue(n()));
+        if (gemeint?.art === "zug") genannt.add(k);
+        return gemeint?.text ?? "Für die letzte Karte ist nur noch ein Platz frei.";
+      }
+      if (phase === "voll" || phase === "feuer") return "Alle Karten liegen. Vergleiche, wie weit beide Zahlen vom Schiff entfernt sind, und feuere.";
+      return "Dieser Schuss ist vorbei. Beim nächsten Schiff hilft dir der Tipp wieder.";
+    },
+    ziel() {
+      const o = gemeint?.ring ?? null;
+      return o === null ? null : o === "schiff" ? s.schiff() : o.map((i) => (i === n() ? s.hai() : s.kiste(i))).reduce(umfasst);
+    },
+    zu: () => (gemeint = null),
+  });
+  const umfasst = (a, b) => {
+    const x = Math.min(a.x, b.x),
+      y = Math.min(a.y, b.y);
+    return { x, y, b: Math.max(a.x + a.b, b.x + b.b) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+  };
+  // Stufe 1 gilt für das ganze Level. Nach jeder Karte beginnt der Tipp deshalb wieder beim Blick auf die Lage
+  let gelesen = false, // Stufe 1 dieses Levels
+    vonVorn = true;
+  function neueTipps() {
+    vonVorn = true;
+    r.hilfe({}); // der Rahmen vergisst damit, wie weit die Stufen schon offen waren
+    r.hilfe({ tipp: [auftrag.tipp, stufe(2), stufe(3)], erklaerung: () => erklaere(false) });
+  }
+  r.hoer($("tipp"), "click", () => {
+    if (vonVorn && gelesen) $("skip").click();
+    vonVorn = false;
+    gelesen = true;
+  });
+  // Karten für Erklärung und Tipp liegen auf der Wiese unter den eigenen Kisten, so bleiben Schilder und „Kann noch kommen“ frei
+  r.karteOrt((breit) => {
+    if (!lage) return null;
+    const p = $("pult"),
+      kante = $("blatt").getBoundingClientRect(),
+      em = parseFloat(getComputedStyle($("blatt")).fontSize),
+      oben = (e) => e.getBoundingClientRect().top - kante.top,
+      hochkant = kante.height > kante.width,
+      an = $("karte");
+    if (!hochkant && kante.height <= 500) {
+      const q = p.getBoundingClientRect();
+      an.style.width = q.width - 8 + "px";
+      return { x: q.left - kante.left + 4, y: Math.min(oben($("links")) + $("links").offsetHeight + 2, kante.height - an.offsetHeight - 6), b: q.width - 8 };
+    }
+    const b = hochkant ? kante.width - 1.2 * em : Math.min(breit * 1.3, kante.width * 0.43),
+      grenze = hochkant && kante.width <= 560 ? oben($("links")) - 2 : oben(p) - 0.4 * em, // am Handy ist die Wiese zu schmal, dort liegt die Karte auch auf der Aufgabe
+      q = s.kiste(0);
+    an.style.width = b + "px"; // die Höhe hängt an der Breite
+    return { x: 0.6 * em, y: Math.min(q.y + q.h + 0.5 * em, grenze - an.offsetHeight), b };
+  });
+
   // ---------- Partie ----------
   function fertig() {
     phase = "ende";
@@ -481,7 +549,7 @@ export function baueSpiel(r, s) {
   function halte() {
     if (phase === "ende") return null; // danach beginnt eine neue Partie
     const vorbei = phase === "ergebnis" || phase === "faehrt"; // bei „faehrt“ zählt nr schon den nächsten Schuss
-    return { saat, nr: nr + (phase === "ergebnis" ? 1 : 0), punkte: [...punkte], nahe, schuss: vorbei ? null : { ich, sie, k, zeigt } };
+    return { saat, nr: nr + (phase === "ergebnis" ? 1 : 0), punkte: [...punkte], nahe, schuss: vorbei ? null : { ich, sie, k, zeigt, genannt } };
   }
   function erklaere(zaehlt) {
     vorher ??= { L, stand: zaehlt ? null : halte() };
@@ -491,11 +559,6 @@ export function baueSpiel(r, s) {
     nr = 0;
     uebung.nur = -1; // bis zum ersten eigenen Zug ist nichts zu legen
     void beginne();
-    const rechteck = (a, b) => {
-      const x = Math.min(a.x, b.x),
-        y = Math.min(a.y, b.y);
-      return { x, y, b: Math.max(a.x + a.b, b.x + b.b) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
-    };
     const darf = (i) => () => {
       uebung.nur = i;
       knoepfe();
@@ -517,7 +580,7 @@ export function baueSpiel(r, s) {
         },
         {
           text: "Lege den Rest selbst. Der blaue Streifen zeigt, wo deine Kugel landen kann.",
-          ziel: () => rechteck(s.kiste(1), s.kiste(3)),
+          ziel: () => umfasst(s.kiste(1), s.kiste(3)),
           start: darf(undefined),
           fertig: () => phase === "feuer",
         },
@@ -605,7 +668,7 @@ export function baueSpiel(r, s) {
     phase = "";
     L = level.zufall ? { ...R.zufallslevel(level, neueSaat()), streifen: "nie", nummer: false } : level;
     r.titel(level.name, ort.nummer);
-    r.hilfe({ tipp: level.tipp, erklaerung: () => erklaere(false) });
+    gelesen = false;
     if (ort.erklaeren) erklaere(true);
     else partie(ersteSaat());
   }

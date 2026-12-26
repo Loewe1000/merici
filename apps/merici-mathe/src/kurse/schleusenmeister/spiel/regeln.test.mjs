@@ -22,6 +22,7 @@ import {
   verlauf,
   zufallsfahrt,
 } from "./regeln.js";
+import { tipp, verloren } from "./tipps.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
   FEST = LEVEL.filter((l) => !l.zufall),
@@ -153,6 +154,74 @@ test("Tipps führen nicht in die Irre", () => {
           "ein Nachbarbecken wird aufgefüllt oder abgesenkt, bevor es das Boot bewegt",
         );
       }
+});
+test("Tipps in Stufen: Wer Stufe 3 folgt, kann gewinnen, und mindestens zwei Wege bleiben offen", () => {
+  const fahrten = [...FEST.flatMap((l) => Array.from({ length: 13 }, (_, i) => levelfahrt(l, i)))],
+    gesehen = new Set();
+  for (let i = 1; i <= 40; i++) {
+    const z = zufallsfahrt(i * 41, 5, 3);
+    for (let j = 0; j < 4; j++) naechste(z);
+    fahrten.push(z);
+  }
+  for (const lage of fahrten)
+    lage.schleusen.forEach((k, nr) => {
+      const f = { ...neueFahrt(lage), nr, laeufe: 9 },
+        weg = loese(k),
+        [zwei, drei] = [tipp(lage, f, 2), tipp(lage, f, 3)],
+        nochmal = tipp(lage, f, 3, [weg]); // als wäre ein Lauf mit dem richtigen Rahmen gescheitert
+      for (const t of [zwei, drei, nochmal, tipp(lage, f, 2, [[1, 0], [0, 1]])]) {
+        const text = t.text.replace(/<br>/g, " ").replace(/<[^>]+>/g, "");
+        assert.ok(text.length <= 190 && !/[–—*!]|undefined|NaN/.test(text), text);
+        assert.ok(t.becken >= 0 && t.becken < k.h.length);
+      }
+      assert.notEqual(zwei.text, drei.text);
+      if (drei.art === "vergleich") return assert.ok(k.h.length === 3);
+      assert.notEqual(nochmal.text, drei.text, "nach einem Fehlversuch mit dem Tipp kommt etwas Neues");
+      assert.match(zwei.text, /allein genügt noch nicht/); // das richtige Tor bleibt im Spiel
+      const { erst, letzt } = drei.folge,
+        passt = ausgaenge(k).filter((a) => a.folge.at(-1) === letzt && a.folge.length > 1 && (erst === undefined || a.folge[0] === erst)),
+        gut = passt.filter((a) => erfuellt(k.ziel, a.hoehe)),
+        voll = passt.filter((a) => a.folge.length === k.n);
+      gesehen.add(drei.kurz ? "kurz" : erst === letzt ? "zweimal" : "voll");
+      if (drei.kurz) {
+        // die Zahl der Öffnungen steht dabei, damit das Kind nicht alle Stellen füllt
+        assert.match(drei.text, /^Hier genügen (zwei|drei) Öffnungen/);
+        assert.ok(!voll.some((a) => erfuellt(k.ziel, a.hoehe)) && gut.length);
+        assert.ok(passt.filter((a) => a.folge.length === weg.length).length >= 2, "nie die ganze Lösung");
+      } else assert.ok(voll.length >= 2 && gut.length, "nie die ganze Lösung, führt zum Ziel");
+      if (!drei.kurz) assert.ok(gut.some((a) => a.folge.length === k.n) || weg.length === k.n, "auch wer alle Stellen füllt, kann ans Ziel kommen");
+      assert.ok(letzt === k.boot || letzt === k.boot - 1);
+      if (erst === letzt && erst !== undefined) assert.match(drei.text, /zuerst und am Ende noch einmal/);
+      if (drei.richtung) {
+        // das genannte Becken steigt oder sinkt wirklich, bevor das letzte Tor aufgeht
+        assert.match(drei.text, drei.richtung > 0 ? /steigen/ : /sinken/);
+        assert.ok(drei.richtung * (verlauf(k, weg).at(-2)[drei.becken] - k.h[drei.becken]) > 1e-9);
+      }
+    });
+  assert.deepEqual([...gesehen].sort(), ["kurz", "voll", "zweimal"]);
+});
+test("Tipps: Was in dieser Schleuse schon gelaufen ist, zählt", () => {
+  const l = FEST[0],
+    f = neueFahrt(l);
+  assert.deepEqual(loese(l.schleusen[0]), [1, 0]);
+  assert.match(tipp(l, f, 2, [[0, 1]]).text, /^Zuerst Tor A, dann Tor B brachte .*Was ändert sich, wenn Tor B zuerst aufgeht\?$/);
+  assert.doesNotMatch(tipp(l, f, 3, [[0, 1]]).text, /vergleiche/);
+  // nur A, B führt ans Ziel: nach C, B soll ein anderes Tor davor, nach drei Öffnungen bleibt eine Stelle leer
+  const k = { h: [14, 6, 16, 6], boot: 1, n: 3, ziel: { art: "min", h: 13 } },
+    z = { schleusen: [k], laeufe: 5 };
+  assert.deepEqual(loese(k), [0, 1]);
+  assert.match(tipp(z, neueFahrt(z), 3).text, /^Hier genügen zwei Öffnungen\. Öffne Tor B zuletzt\.$/);
+  assert.match(tipp(z, neueFahrt(z), 3, [[2, 1]]).text, /ein anderes Tor auf als Tor C/);
+  assert.match(tipp(z, neueFahrt(z), 3, [[2, 0, 1]]).text, /eine Stelle bleibt leer/);
+});
+test("Tipps: Reichen die Läufe nicht mehr, wird das gesagt", () => {
+  const l = FEST.at(-1),
+    knapp = { ...neueFahrt(l), laeufe: 2 };
+  assert.ok(verloren(l, knapp) && /Neu beginnen/.test(tipp(l, knapp, 3).text));
+  assert.ok(!verloren(l, { ...knapp, laeufe: 3 }));
+  const z = zufallsfahrt(5, 5, 3);
+  assert.ok(!verloren(z, { ...neueFahrt(z), laeufe: 1 }) && verloren(z, { ...neueFahrt(z), laeufe: 1, hier: 1 }));
+  assert.ok(!verloren(z, { ...neueFahrt(z), nr: 3, laeufe: 1, hier: 1 }), "nach dem Ziel geht nichts verloren");
 });
 test("60 Zufallsfahrten: schaffbar, gemischte Lösungen, ohne Rechnen selten", () => {
   const folgen = {},

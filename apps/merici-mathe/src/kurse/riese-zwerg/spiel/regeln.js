@@ -2,7 +2,8 @@
 // Alle Größen sind genaue Brüche [Zähler, Nenner], damit „bis 0,2 m“ auch bei 0,2 noch gilt.
 import { wuerfel } from "../../spielwerk/zufall.js";
 
-export const LAEUFE = 3;
+/** So viele Fehlversuche verträgt ein Garten, beim letzten ist er verbraucht */
+export const VERSUCHE = 3;
 
 // ---- Brüche
 const ggt = (a, b) => (b ? ggt(b, a % b) : a);
@@ -51,67 +52,73 @@ export function hindert([art, a, b], h) {
   if (oben && vergleiche(h, oben) > 0) return "gross";
   return null;
 }
-/**
- * Läuft mit der Folge von Bögen (Text oder null) durch den Garten.
- * schritte: [{ bogen, vorher: [h…], groessen: [h…], grund: null | "klein" | "gross", wer: Nummer des Wichtels, kirsche: Boolean }]
- * Hindernisse halten an, eine verpasste Kirsche nicht.
- */
+/** Was macht dieser Bogen vor der Station Nummer i? → { bogen, vorher: [h…], groessen: [h…], grund: null | "klein" | "gross", wer: Nummer des Wichtels } */
+export function schritt(garten, i, vorher, text) {
+  const groessen = vorher.map((h) => wirke(h, text)),
+    gruende = groessen.map((h) => hindert(garten.stationen[i], h)),
+    wer = gruende.findIndex((g) => g);
+  return { bogen: text, vorher, groessen, grund: gruende[wer] ?? null, wer: Math.max(0, wer) };
+}
+/** Geht mit der Folge von Bögen durch den Garten, bis einer nicht passt oder die Folge zu Ende ist. halt: Nummer der Station oder null */
 export function laufe(garten, folge) {
   let hs = garten.start.map(lies);
   const schritte = [];
-  let offen = null;
-  for (let i = 0; i < garten.stationen.length; i++) {
-    const st = garten.stationen[i];
-    if (!folge[i]) return { schritte, ziel: false, halt: i, verpasst: offen };
-    const vorher = hs;
-    hs = hs.map((h) => wirke(h, folge[i]));
-    let grund = null,
-      wer = 0;
-    hs.forEach((h, k) => {
-      const g = hindert(st, h);
-      if (g && !grund) ((grund = g), (wer = k));
-    });
-    schritte.push({ bogen: folge[i], vorher, groessen: hs, grund, wer });
-    if (grund && st[0] !== "kirsche") return { schritte, ziel: false, halt: i, verpasst: offen };
-    if (grund) offen ??= i;
+  for (const [i, b] of folge.entries()) {
+    const x = schritt(garten, i, hs, b);
+    schritte.push(x);
+    if (x.grund) return { schritte, ziel: false, halt: i };
+    hs = x.groessen;
   }
-  return { schritte, ziel: offen === null, halt: null, verpasst: offen };
+  return { schritte, ziel: folge.length === garten.stationen.length, halt: null };
+}
+/** Wo steht der Wichtel nach dieser Folge? { i: nächste Station, hs: Größen, rest: übrige Bögen } */
+export function lage(garten, folge) {
+  const rest = [...garten.boegen];
+  for (const b of folge) rest.splice(rest.indexOf(b), 1);
+  return { i: folge.length, hs: folge.reduce((hs, b) => hs.map((h) => wirke(h, b)), garten.start.map(lies)), rest };
+}
+/** Bögen, mit denen er die nächste Station schafft */
+export function passende(garten, folge) {
+  const { i, hs, rest } = lage(garten, folge);
+  return i < garten.stationen.length ? rest.filter((b) => !schritt(garten, i, hs, b).grund) : [];
 }
 
-/** alle Folgen, die ans Ziel führen */
-export function loesungen(garten) {
+/** alle Folgen, die ans Ziel führen. anfang: schon gegangen */
+export function loesungen(garten, anfang = []) {
   const aus = [],
     n = garten.stationen.length;
-  const suche = (hs, rest, folge) => {
+  const suche = (folge) => {
     if (folge.length === n) return void aus.push(folge);
-    rest.forEach((b, i) => {
-      if (rest.indexOf(b) !== i) return; // zwei gleiche Bögen nur einmal
-      const neu = hs.map((h) => wirke(h, b));
-      if (neu.every((h) => !hindert(garten.stationen[folge.length], h))) suche(neu, rest.toSpliced(i, 1), [...folge, b]);
-    });
+    for (const b of new Set(passende(garten, folge))) suche([...folge, b]); // zwei gleiche Bögen nur einmal
   };
-  suche(garten.start.map(lies), garten.boegen, []);
+  suche(anfang);
   return aus;
 }
-/** Bögen, mit denen es nach dem richtigen Anfang noch passt, aber nicht mehr weitergeht */
+/** Anfänge, mit denen jede Station bisher klappte, von denen aus es aber nicht mehr ans Ziel geht (nur die erste falsche Wahl) */
 export function sackgassen(garten) {
-  const gut = new Set(loesungen(garten).map((f) => f[0]));
-  return [...new Set(garten.boegen)].filter((b) => !gut.has(b) && garten.start.every((s) => !hindert(garten.stationen[0], wirke(lies(s), b))));
-}
-/** alle Größen, die in irgendeinem Lauf vorkommen können */
-export function alleGroessen(garten) {
-  const aus = new Map(),
+  const aus = [],
     n = garten.stationen.length;
-  const suche = (h, rest, t) => {
-    if (t === n) return;
-    rest.forEach((b, i) => {
-      const neu = wirke(h, b);
-      aus.set(neu.join("/"), neu);
-      suche(neu, rest.toSpliced(i, 1), t + 1);
-    });
+  const suche = (folge) => {
+    if (!loesungen(garten, folge).length) return void aus.push(folge);
+    if (folge.length < n) for (const b of new Set(passende(garten, folge))) suche([...folge, b]);
   };
-  garten.start.forEach((s) => suche(lies(s), garten.boegen, 0));
-  return [...aus.values()];
+  suche([]);
+  return aus;
+}
+/** alle Schritte, die ein Kind in diesem Garten zu sehen bekommen kann: jeder übrige Bogen an jeder erreichbaren Station */
+export function alleSchritte(garten) {
+  const aus = [];
+  const suche = (folge) => {
+    const { i, hs, rest } = lage(garten, folge);
+    if (i === garten.stationen.length) return;
+    for (const b of new Set(rest)) {
+      const x = schritt(garten, i, hs, b);
+      aus.push({ ...x, i });
+      if (!x.grund) suche([...folge, b]);
+    }
+  };
+  suche([]);
+  return aus;
 }
 
 // ---- Erzeuger
@@ -177,7 +184,7 @@ const alsText = (h) => String(+wert(h).toPrecision(8));
 /**
  * Würfelt einen Garten: n Stationen aus m Bögen. kirsche: Anteil der Gärten mit Kirsche. zwei: Anteil mit zwei Wichteln.
  * Bedingungen: mindestens zwei Bögen mit Zahlen über 1, höchstens `loesungenBis` Lösungen,
- * mindestens ein passender erster Bogen führt in die Sackgasse, alle Größen lesbar.
+ * eine bis drei Sackgassen, alle Größen lesbar.
  */
 export function wuerfleGarten(saat, { n = 4, m = 6, art = "gemischt", kirsche = 0.5, zwei = 0.3, loesungenBis = 3 } = {}) {
   const w = wuerfel(saat),
@@ -218,92 +225,97 @@ export function brauchbar(garten, loesungenBis = 3) {
   if (new Set(s.map((x) => x[0])).size < 2 || s.some((x, i) => i > 1 && x[0] === s[i - 1][0] && x[0] === s[i - 2][0])) return false;
   if (s.some((x) => x[0] === "kirsche" && ziffern(x[1]) > 2)) return false; // 0,144 m ist keine Höhe zum Planen
   const l = loesungen(garten);
-  if (!l.length || l.length > loesungenBis || !sackgassen(garten).length) return false;
-  if (alleGroessen(garten).some((h) => stellen(h) === null || stellen(h) > 4 || wert(h) < 0.002 || wert(h) > 3000)) return false;
-  return l.every((f) => laufe(garten, f).schritte.every((x) => x.groessen.every((h) => stellen(h) <= 3 && wert(h) >= 0.02)));
+  const k = l.length && l.length <= loesungenBis ? sackgassen(garten).length : 0;
+  if (!k || k > 3) return false;
+  const alle = alleSchritte(garten);
+  if (alle.flatMap((x) => x.groessen).some((h) => stellen(h) === null || stellen(h) > 4 || wert(h) < 0.002 || wert(h) > 3000)) return false;
+  // was klappt, hat eine Zahl mit höchstens zwei Ziffern: Mit ihr wird im Kopf weitergerechnet
+  return alle.every((x) => x.grund || x.groessen.every((h) => ziffern(alsText(h)) <= 2 && stellen(h) <= 3 && wert(h) >= 0.02 && wert(h) <= 600));
 }
 
-// ---- Gedachte Kinder für die Messung: spielen eine Runde (bis zu drei Läufe), geben zurück, im wievielten Lauf es klappt (0 = nie)
-export const KINDER = {
-  /** ohne Mathematik, aber klug: behält, was geklappt hat, und tauscht den Bogen, an dem es hakte */
-  probiert: (garten, w) => probiere(garten, w, (frei) => w.wahl(frei)),
-  /** „Mal macht größer, geteilt macht kleiner“ */
-  irrt: (garten, w) => nachRegel(garten, w, (b) => !b.durch),
-  /** die umgekehrte falsche Regel: „Geteilt macht größer, mal macht kleiner“ */
-  umgekehrt: (garten, w) => nachRegel(garten, w, (b) => b.durch),
-  /** weiß bei jedem Bogen, ob er größer oder kleiner macht, rechnet aber nicht aus, wie viel */
-  schaetzt: (garten, w) => nachRegel(garten, w, (b) => b.waechst),
-  /** rechnet jeden Schritt richtig, plant nicht voraus */
-  rechnet(garten, w) {
-    const tot = new Set();
-    for (let l = 1; l <= LAEUFE; l++) {
-      let hs = garten.start.map(lies);
-      const rest = [...garten.boegen],
-        folge = [];
-      for (const st of garten.stationen) {
-        const passt = rest.filter((b) => hs.every((h) => !hindert(st, wirke(h, b))) && !tot.has([...folge, b].join(" "))),
-          b = passt.length ? w.wahl(passt) : rest[0];
-        rest.splice(rest.indexOf(b), 1);
-        folge.push(b);
-        hs = hs.map((h) => wirke(h, b));
-      }
-      const e = laufe(garten, folge);
-      if (e.ziel) return l;
-      // merkt sich: dieser Anfang führte in die Sackgasse
-      const bis = e.halt ?? e.verpasst;
-      if (bis > 0) tot.add(folge.slice(0, bis).join(" "));
-    }
-    return 0;
-  },
+// ---- Gedachte Kinder für die Messung: spielen einen Garten in Etappen, geben zurück, mit wie vielen Fehlversuchen es klappt (-1 = nie)
+const mische = (liste, w) => w.mische([...liste]);
+/** „Größer“ oder „kleiner“? 1, -1 oder 0 (passt schon) */
+const richtung = (st, hs) => {
+  const g = hs.map((h) => hindert(st, h)).find((x) => x);
+  return g === "klein" ? 1 : g === "gross" ? -1 : 0;
 };
-const ziel = ([art, a, b], h) => (art === "teich" ? (h < wert(lies(a)) ? wert(lies(a)) : wert(lies(b))) : wert(lies(a)));
-/** wählt Bögen in der vermuteten Richtung. waechst(bogen) ist die Vermutung */
-const nachRegel = (garten, w, waechst) =>
-  probiere(garten, w, (frei, h, st) => {
-    const auf = ziel(st, h) >= h,
-      passt = frei.filter((b) => waechst(bogen(b)) === auf);
-    return w.wahl(passt.length ? passt : frei);
-  });
-function probiere(garten, w, waehle) {
-  const gesehen = new Set(); // Anfänge, die schon gescheitert sind
-  let fest = []; // Anfang, der im letzten Lauf klappte
-  for (let l = 1; l <= LAEUFE; l++) {
-    const folge = [...fest],
-      rest = [...garten.boegen];
-    for (const b of folge) rest.splice(rest.indexOf(b), 1);
-    let h = folge.reduce((x, b) => wirke(x, b), lies(garten.start[0]));
-    while (folge.length < garten.stationen.length) {
-      const frei = rest.filter((b) => !gesehen.has([...folge, b].join(" ")));
-      if (!frei.length) {
-        // alles probiert: einen Schritt zurück
-        if (!folge.length) return 0;
-        gesehen.add(folge.join(" "));
-        rest.push(folge.pop());
-        h = folge.reduce((x, b) => wirke(x, b), lies(garten.start[0]));
+/** wählt nach einer vermuteten Wirkung: waechst(Bogen) */
+const nachRegel = (waechst) => (l, w) => {
+  const soll = richtung(l.st, l.hs),
+    gut = soll ? l.frei.filter((b) => waechst(bogen(b)) === soll > 0) : l.frei;
+  return w.wahl(gut.length ? gut : l.frei);
+};
+/** rechnet die Bögen einen nach dem anderen aus und nimmt den ersten, der nach seiner Rechnung passt. fehler: Anteil falscher Rechnungen */
+const rechner = (fehler) => (l, w) => {
+  for (const b of mische(l.frei, w)) {
+    let hs = l.hs.map((h) => wirke(h, b));
+    if (w.zahl() < fehler) hs = w.zahl() < 0.5 ? l.hs.map((h) => wirke(h, (b[0] === ":" ? "*" : ":") + b.slice(1))) : hs.map((h) => wirke(h, w.wahl([":10", "*10", ":2", "*2"])));
+    if (hs.every((h) => !hindert(l.st, h))) return b;
+  }
+  return null; // nichts passt: eine Etappe zurück, am Anfang noch einmal rechnen
+};
+export const KINDER = {
+  /** ohne Mathematik: irgendeinen, den es hier noch nicht versucht hat */
+  raet: (l, w) => w.wahl(l.frei),
+  /** „Mal macht größer, geteilt macht kleiner“ */
+  irrt: nachRegel((b) => !b.durch),
+  /** die umgekehrte falsche Regel: „Geteilt macht größer, mal macht kleiner“ */
+  umgekehrt: nachRegel((b) => b.durch),
+  /** weiß bei jedem Bogen, ob er größer oder kleiner macht, rechnet aber nicht aus, wie viel */
+  schaetzt: nachRegel((b) => b.waechst),
+  /** behält nur die jetzige Größe, rechnet jede achte Rechnung falsch, plant nicht voraus */
+  einzeln: rechner(1 / 8),
+  /** rechnet jeden Schritt richtig, plant nicht voraus */
+  rechnet: rechner(0),
+};
+export function spiele(garten, kind, w, versuche = VERSUCHE) {
+  const n = garten.stationen.length,
+    tot = new Set(), // Anfänge, die gescheitert sind oder in eine Sackgasse führten
+    glaubt = new Set(), // von hier fand es selbst keinen Weg
+    unsicher = new Set(); // hier fand es keinen Bogen und rechnet erst noch einmal nach
+  let folge = [],
+    fehl = 0;
+  for (let zug = 0; zug < 200; zug++) {
+    if (folge.length === n) return fehl;
+    const { i, hs, rest } = lage(garten, folge),
+      offen = [...new Set(rest)].filter((b) => !tot.has([...folge, b].join(" "))),
+      frei = offen.filter((b) => !glaubt.has([...folge, b].join(" ")));
+    if (!i && !frei.length) {
+      glaubt.clear(); // muss sich verrechnet haben: von vorn
+      if (offen.length) continue;
+    }
+    let b = frei.length ? KINDER[kind]({ frei, hs, st: garten.stationen[i], i }, w) : null;
+    if (b === null && i) {
+      const da = folge.join(" ");
+      if (kind === "einzeln" && !unsicher.has(da)) {
+        unsicher.add(da);
         continue;
       }
-      const b = waehle(frei, wert(h), garten.stationen[folge.length]);
-      rest.splice(rest.indexOf(b), 1);
-      folge.push(b);
-      h = wirke(h, b);
+      unsicher.delete(da);
+      glaubt.add(da);
+      folge = folge.slice(0, -1);
+      continue;
     }
-    const e = laufe(garten, folge);
-    if (e.ziel) return l;
-    const bis = e.verpasst !== null && (e.halt === null || e.verpasst < e.halt) ? e.verpasst : e.halt;
-    gesehen.add(folge.slice(0, bis + 1).join(" "));
-    fest = folge.slice(0, bis);
+    b ??= w.wahl(frei.length ? frei : rest);
+    if (!schritt(garten, i, hs, b).grund) folge = [...folge, b];
+    else {
+      tot.add([...folge, b].join(" "));
+      if (++fehl >= versuche) return -1;
+      if (!passende(garten, folge).length && i) (tot.add(folge.join(" ")), (folge = folge.slice(0, -1))); // das sagt das Spiel nach dem Fehler
+    }
   }
-  return 0;
+  return -1;
 }
-/** Anteil der Runden, die das Kind mit höchstens drei Läufen schafft, und im ersten Lauf */
-export function messe(garten, kind, runden = 2000, saat = 7) {
+/** Anteil der Gärten, die das Kind schafft (gut) und ohne Fehlversuch schafft (glatt) */
+export function messe(garten, kind, runden = 2000, saat = 7, versuche = VERSUCHE) {
   const w = wuerfel(saat);
-  let in3 = 0,
-    in1 = 0;
+  let gut = 0,
+    glatt = 0;
   for (let i = 0; i < runden; i++) {
-    const l = KINDER[kind](garten, w);
-    if (l) in3++;
-    if (l === 1) in1++;
+    const f = spiele(garten, kind, w, versuche);
+    if (f >= 0) gut++;
+    if (f === 0) glatt++;
   }
-  return { in3: in3 / runden, in1: in1 / runden };
+  return { gut: gut / runden, glatt: glatt / runden };
 }

@@ -64,7 +64,10 @@ test("Katalog: ids stehen fest, jedes Level hat Text und Tipp, das Kapitel im Bu
   // Lernspiele: je Kürzel die Zahl der Level in den drei Kapiteln, das Zufallslevel steht immer am Ende
   const lernspiele = {
     insel: [3, 3, 4], faehre: [3, 3, 3], aufzug: [3, 3, 4], schachtel: [3, 3, 4], netze: [4, 3, 3], schaefer: [3, 3, 3], flut: [3, 3, 4], monster: [4, 3, 3], blasen: [3, 3, 4],
-    floh: [3, 4, 3], krug: [3, 3, 4], fleder: [3, 3, 4], regen: [3, 3, 4], riese: [3, 3, 4], falz: [3, 3, 4], voll: [3, 3, 4], schleuse: [3, 3, 4],
+    floh: [3, 4, 3], krug: [3, 3, 4], fleder: [3, 3, 4], regen: [3, 3, 4], riese: [3, 3, 4], falz: [3, 3, 4], voll: [3, 3, 4], schleuse: [3, 3, 4], kobold: [3, 3, 4],
+    ballon: [3, 3, 4], suppe: [3, 3, 4], affe: [3, 3, 4], turm: [3, 3, 4], sprung: [3, 3, 4], lava: [3, 3, 4], fliesen: [3, 3, 3], kristall: [3, 3, 4], lift: [3, 3, 4], weiche: [3, 3, 4],
+    schleim: [3, 3, 4], domino: [3, 3, 3], strand: [3, 3, 4],
+    kaese: [3, 3, 4], potenz: [3, 3, 4], rad: [3, 4, 3], hub: [3, 3, 4],
   };
   for (const [kuerzel, zahlen] of Object.entries(lernspiele)) {
     const spiel = KURSE.find((k) => k.kapitel[0]!.id === `${kuerzel}-kapitel-1`)!;
@@ -141,4 +144,54 @@ test("Level als Hausaufgabe: Kind sieht Stand und nächstes Level, erledigt nach
   const fertig = await meine();
   assert.equal(fertig.solved, 2);
   assert.ok(["ontime", "late"].includes(fertig.state), fertig.state);
+});
+
+test("Einstellung je Klasse: festlegen, ändern, dem Kind überlassen; das Kind bekommt sie mit den Freigaben, zuletzt geändert gilt", async () => {
+  const w = world();
+  const tabelle = () => all(w.db, "SELECT name FROM sqlite_master WHERE name = 'course_settings'").length;
+  assert.equal(tabelle(), 0, "bestehende Datenbank ohne die Tabelle");
+  const url = (klasse = w.klasse) => `/api/classes/${klasse}/course/settings`;
+  const werte = async (who: "t" | "s" | "s2") => (await w.json<{ access: { settings?: unknown } }>(who, "GET", "/api/simkurs/progress")).access.settings;
+  const setze = (value: string | null, klasse?: string) => w.json<{ settings: unknown }>("t", "PUT", url(klasse), { courseId: "flohsprung", settingId: "brueche", value });
+  const derKlasse = async () => (await w.json<{ settings: unknown }>("t", "GET", `/api/classes/${w.klasse}/course/releases`)).settings;
+
+  assert.deepEqual([await derKlasse(), await werte("s")], [{}, undefined]);
+  assert.equal(tabelle(), 1);
+  assert.deepEqual((await setze("unecht")).settings, { flohsprung: { brueche: "unecht" } });
+  assert.deepEqual(await derKlasse(), { flohsprung: { brueche: "unecht" } });
+  assert.deepEqual([await werte("s"), await werte("s2")], [{ flohsprung: { brueche: "unecht" } }, { flohsprung: { brueche: "unecht" } }]);
+  assert.equal(await werte("t"), undefined, "Vorschau der Lehrkraft: nichts festgelegt");
+  await setze("gemischt");
+  assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM course_settings")!.n, 1);
+
+  // zweite Klasse desselben Kindes: die spätere Änderung gilt, auch wenn die Zeile älter ist
+  run(w.db, "INSERT INTO classes (id, name, source, owner_id, created_at) SELECT 'zweite', 'Förderkurs', source, owner_id, created_at FROM classes WHERE id = ?", w.klasse);
+  run(w.db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) SELECT 'zweite', user_id, role, source, created_at FROM memberships WHERE class_id = ? AND user_id = ?", w.klasse, w.ids.s);
+  await setze("unecht", "zweite");
+  run(w.db, "UPDATE course_settings SET updated_at = '2026-01-01T00:00:00.000Z' WHERE class_id = ?", w.klasse);
+  assert.deepEqual([await werte("s"), await werte("s2")], [{ flohsprung: { brueche: "unecht" } }, { flohsprung: { brueche: "gemischt" } }]);
+  await setze("gemischt");
+  run(w.db, "UPDATE course_settings SET updated_at = '2026-01-01T00:00:00.000Z' WHERE class_id = 'zweite'");
+  assert.deepEqual(await werte("s"), { flohsprung: { brueche: "gemischt" } });
+
+  // Kind wählt: Zeile weg, die andere Klasse gilt weiter
+  assert.deepEqual((await setze(null)).settings, {});
+  assert.deepEqual([await werte("s"), await werte("s2")], [{ flohsprung: { brueche: "unecht" } }, undefined]);
+  // was der Katalog nicht mehr kennt, kommt nirgends an
+  run(w.db, "UPDATE course_settings SET value = 'alt'");
+  assert.equal(await werte("s"), undefined);
+});
+
+test("Einstellung: falsche Angaben 400, Kinder und fremde Lehrkräfte 403, dann bleibt alles, wie es war", async () => {
+  const w = world();
+  const url = `/api/classes/${w.klasse}/course/settings`;
+  const gut = { courseId: "riese-zwerg", settingId: "brueche", value: "unecht" };
+  for (const falsch of [{ value: "dezimal" }, { value: undefined }, { value: 1 }, { settingId: "ton" }, { settingId: undefined }, { courseId: "randvoll" }, { courseId: "gibtsnicht" }, { courseId: ["riese-zwerg"] }]) {
+    await w.json("t", "PUT", url, { ...gut, ...falsch }, 400);
+  }
+  await w.json("s", "PUT", url, gut, 403);
+  run(w.db, "UPDATE classes SET owner_id = ?", w.ids.s2); // jetzt gehört die Klasse jemand anderem
+  await w.json("t", "PUT", url, gut, 403);
+  assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM course_settings")!.n, 0);
+  assert.deepEqual([...kursKatalog.settings!.keys()], ["flohsprung", "riese-zwerg", "kobold-am-tor"]);
 });

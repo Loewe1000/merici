@@ -51,7 +51,7 @@ export const TABELLEN: Record<string, { art: Behandlung; grund: string }> = (() 
     "task_reviews", "teacher_rights", "user_identities", "user_prefs", "user_roles", "users", "worksheet_releases", "worksheets",
     "workshop_blocks", "workshop_comments", "workshop_images", "workshop_report_seen", "workshop_sections", "workshop_versions",
     // beim ersten Gebrauch angelegt, deshalb nicht in jedem Schema
-    "admin_access_log", "content_published", "game_results", "ki_ergebnis_vorher", "ki_saetze");
+    "admin_access_log", "content_published", "course_settings", "game_results", "ki_ergebnis_vorher", "ki_saetze");
   return t;
 })();
 

@@ -11,7 +11,7 @@ export const teacherCatalog = {
     return {
       labelGroups: true,
       groups: [...new Set(KURSE.map((k) => k.jahrgang))].sort((a, b) => a - b).map((grade) => ({ id: `jg${grade}`, label: `Jahrgang ${grade}`, grade })),
-      worlds: KURSE.map((k) => ({ id: k.id, title: k.titel, group: `jg${k.jahrgang}`, bereich: k.gebiet, thema: kapitel.find((c) => c.id === k.thema)?.title, image: mitBasis(k.bild) })),
+      worlds: KURSE.map((k) => ({ id: k.id, title: k.titel, group: `jg${k.jahrgang}`, bereich: k.gebiet, thema: kapitel.find((c) => c.id === k.thema)?.title, image: mitBasis(k.bild), einstellungen: k.einstellungen })),
       chapters: KURSE.flatMap((k) => k.kapitel.map((c) => ({ id: c.id, title: c.titel, world: k.id }))),
       tasks: KURSE.flatMap((k) => k.kapitel.flatMap((c) => c.level.map((l) => ({ id: l.id, title: l.titel, chapterId: c.id, course: k.id, pflicht: !l.zusatz, playable: true })))),
     };

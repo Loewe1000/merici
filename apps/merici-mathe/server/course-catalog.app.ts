@@ -28,6 +28,7 @@ export const catalog: CourseCatalog<Level, Kapitel> = {
   levels,
   chapters,
   hiddenCourses: new Set<string>(),
+  settings: new Map(KURSE.flatMap((kurs) => (kurs.einstellungen ? [[kurs.id, kurs.einstellungen] as const] : []))),
   courseOfChapter: (chapter) => chapter.universe,
   worldOfChapter: (chapter) => chapter.universe,
   worldTitle: (id) => kursVon(id)?.titel ?? id,

@@ -10,7 +10,7 @@ export const setze = (text) => text.replace(/\d+(?: [+·] \d+)+(?: = \d+)?/g, (t
 
 /** „Muff spuckt 110 aus, aber 110 endet auf 0 und ist darum durch 2 teilbar.“ Beginnt mit dem Tipp, den das Kind genannt hat. */
 const widerlegt = (name, e) => `${name} ${e.frisst ? `frisst ${e.zahl}` : `spuckt ${e.zahl} aus`}, aber ${setze(begruende(e.tipp, e.zahl))}`;
-const anf = (regel) => `„durch ${regelKurz(regel)}“`;
+export const anf = (regel) => `„durch ${regelKurz(regel)}“`;
 
 export const satz = {
   gefressen: (name, n) => `${name} frisst ${n}. Streiche die Regeln, zu denen ${n} nicht passt.`,

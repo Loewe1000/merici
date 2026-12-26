@@ -52,7 +52,9 @@ export function baueWelt(r, o = {}) {
     zeit = 0,
     alt = performance.now(),
     bild = 0,
+    groesse = "",
     weg = false;
+  const gehalten = new Set(); // übersetzte Grafikprogramme: three wirft sie sonst weg und übersetzt sie beim nächsten Funken neu
 
   const w = {
     THREE,
@@ -195,6 +197,7 @@ export function baueWelt(r, o = {}) {
       szene.traverse(raeume);
       szene.environment?.dispose();
       szene.background?.dispose?.();
+      for (const p of gehalten) if (--p.usedTimes === 0) p.destroy();
       re.dispose();
     },
   };
@@ -258,8 +261,12 @@ export function baueWelt(r, o = {}) {
     const B = canvas.clientWidth,
       H = canvas.clientHeight;
     if (!B || !H || weg) return;
-    re.setPixelRatio(Math.min(devicePixelRatio, 2));
-    re.setSize(B, H, false);
+    // Nur wenn nötig: Jedes Setzen legt den Bildspeicher neu an, auf dem iPad ruckelte es sonst bei jedem neuen Text
+    const d = Math.min(devicePixelRatio, 2), neu = [B, H, d].join();
+    if (neu !== groesse) {
+      groesse = neu;
+      re.setDrawingBufferSize(B, H, d);
+    }
     stelle();
   });
   function male(jetzt) {
@@ -280,7 +287,9 @@ export function baueWelt(r, o = {}) {
     }
     for (const tu of jeBild) tu(dt, zeit);
     re.render(szene, kamera);
+    if (re.info.programs.length !== gehalten.size) for (const p of re.info.programs) if (!gehalten.has(p)) gehalten.add(p), p.usedTimes++;
   }
+  void w.funken([0, -9999, 0], [0xffffff], { n: 1, dauer: 0.01 }); // einmal vorab übersetzen, nicht mitten im Spiel
   bild = requestAnimationFrame(male);
   return w;
 }

@@ -1,0 +1,162 @@
+/* x ist dein Sprung: Abend am Lavasee. Bedienung wie dunkler Basalt, Karten hell. Türkis gehört den Edelsteinen, Orange dem nächsten Schritt */
+:host {
+  color-scheme: dark;
+  --papier: #2c2136; --kante: #574461; --text: #fdf1e2; --leise: #d9c3cf; --druck: #41324d;
+  --haupt: #c9480f; --haupt-tief: #a53808; --edel: #5fe3ea; --stein: #fbf1df; --tinte: #2a1e33;
+  --k: 3.7rem; /* Kartenbreite */
+  --g: 2.5rem; /* Schrift der Gleichung */
+}
+#blatt { background: #2a1c36; }
+button:focus-visible { outline-color: #9fd0ff; }
+.taste { background: #3a2c46; }
+
+#zaehler { gap: 1.1rem; }
+.stand { display: inline-flex; align-items: center; gap: 0.28rem; font-variant-numeric: tabular-nums; }
+.stand svg { width: 1.45rem; height: 1.45rem; margin-right: 0.12rem; fill: var(--leise); }
+.stand.edel svg { fill: #35c8d4; }
+.stand .s { fill: none; stroke: #0d5a69; stroke-width: 1.1; stroke-linejoin: round; }
+.stand .b { fill: none; stroke: var(--leise); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stand small { font-size: 0.86em; font-weight: 500; color: var(--leise); }
+.stand small::before { content: "von"; }
+
+#satz { min-height: 1.6em; line-height: 1.4; display: grid; place-items: center; }
+#satz .br, .worte .br { font-size: 0.9em; margin-block: -0.5em; }
+#ring { border-color: #fff1d6; }
+/* Was der offene Tipp meint: Stein und Karten */
+#gemeint { position: absolute; border: 3px solid #fff1d6; border-radius: 0.95rem; pointer-events: none; z-index: 1; animation: hin 0.9s ease-in-out 2; }
+.karte.gemeint { outline: 3px solid #ffb067; outline-offset: 2px; }
+#karte p { text-wrap: pretty; line-height: 1.5; }
+
+/* Bedienfeld */
+#feld { gap: 1.8rem; }
+#tisch { display: grid; gap: 0.75rem; justify-items: center; }
+#gleichung { display: flex; align-items: center; justify-content: center; font-size: var(--g); line-height: 1; white-space: nowrap; }
+#gleichung .seite { display: flex; align-items: center; }
+#gleichung .v { padding: 0 0.02em 0 0.07em; }
+#gleichung .op { margin: 0 0.24em; }
+#gleichung .kl { margin: 0 0.02em 0 0.05em; }
+.luecke, .karte { width: var(--k); height: calc(var(--k) * 1.06); border-radius: 0.55rem; display: grid; place-items: center;
+  font: 400 calc(var(--g) * 0.96)/1 "Mathe", sans-serif; touch-action: none; }
+.luecke { border: 2px dashed #8f7a9a; background: #211829; opacity: 1 !important; }
+.luecke.aktiv { border-color: #ffb067; border-style: solid; }
+.luecke.voll, .karte { background: var(--stein); color: var(--tinte); border: 0; box-shadow: 0 2px 0 #b9a78f; }
+.luecke.lang { font-size: calc(var(--g) * 0.78); }
+.luecke.ueber { outline: 3px solid #ffb067; }
+#hand { display: flex; gap: 0.55rem; }
+.karte { cursor: grab; }
+.karte.minus { background: #ddd3ef; box-shadow: 0 2px 0 #a497bb; }
+.karte.gelegt, .karte.zieht { visibility: hidden; }
+.luecke.zieht { color: transparent; }
+.karte.neu { animation: kommt 0.35s ease-out backwards; }
+@keyframes kommt { from { transform: translateY(0.9rem); opacity: 0; } }
+.geist { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; box-shadow: 0 8px 16px #0007; }
+.zu .karte, .karte.nicht { opacity: 0.45; }
+#los { min-width: 9.5rem; }
+#los:disabled { opacity: 1; background: #4a3b55; color: #b5a3bd; }
+
+/* Rechnung zum letzten Sprung */
+#rechnung, .rechnung { display: grid; grid-template-columns: auto auto auto auto; align-content: center; justify-content: start; font-size: 1.5rem;
+  line-height: 1.24; column-gap: 0.4rem; }
+#rechnung { width: 23rem; min-height: 10.3rem; border-left: 1.5px solid var(--kante); padding-left: 1.5rem; }
+#rechnung .leer { grid-column: 1 / -1; font: 500 1.05rem/1.35 Jost, sans-serif; color: var(--leise); max-width: 13rem; }
+.z { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center;
+  animation: zeile 0.28s ease-out calc(var(--i) * 0.27s + 0.1s) backwards; }
+.alt .z { animation: none; }
+@keyframes zeile { from { opacity: 0; transform: translateY(-0.4rem); } }
+.z { white-space: nowrap; }
+.z .l { text-align: right; }
+.z .op { margin: 0 0.18em; }
+.z .um { border-left: 1.5px solid #a590b0; padding-left: 0.5rem; margin-left: 0.7rem; color: #ffc48f; }
+.z .wort { font: 700 1.05rem/1.2 Jost, sans-serif; margin-left: 0.7rem; color: #ffc48f; }
+.z.letzte .l, .z.letzte .g, .z.letzte .r { color: #fff; }
+.z .br { font-size: 0.78em; margin-block: -0.12em; }
+
+/* Sprungweiten an den Steinen */
+.weite { position: absolute; left: 0; top: 0; min-width: 1.7em; padding: 0.02em 0.28em 0.06em; text-align: center; border-radius: 0.4em;
+  font: 400 1.35rem/1.15 "Mathe", sans-serif; color: #fff4e6; background: #241829d9; white-space: nowrap; }
+.weite.null { background: var(--stein); color: var(--tinte); }
+.weite.wahl { background: var(--edel); color: #0d2d35; }
+.weite.weg { display: none; }
+
+/* Ergebnis */
+#ende { align-content: center; }
+.worte p:has(.br) { line-height: 1.85; }
+#ende .worte p + p { margin-top: 0.2rem; }
+.spur { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; color: var(--leise); }
+.spur > span { min-width: 1.9em; text-align: center; padding: 0.1em 0.35em; border-radius: 0.4em; background: #41324d; color: var(--text);
+  font-size: 1.2rem; line-height: 1.25; }
+.spur > .gut { background: #1c6672; color: #fff; }
+.spur .br { margin-block: -0.2em; }
+.beides { display: flex; align-items: center; gap: 2rem; }
+.beides > p { flex: 1; max-width: 34rem; }
+.beides .rechnung { flex: none; border-left: 1.5px solid var(--kante); padding-left: 1.4rem; }
+
+@media (orientation: portrait) {
+  #feld { display: grid; grid-template-columns: 1fr auto; gap: 0.9rem 1rem; }
+  #tisch { grid-column: 1 / -1; }
+  #los { order: 3; align-self: center; }
+  #rechnung { order: 2; width: auto; border: 0; padding: 0 0 0 0.6rem; }
+  #satz { min-height: 3.3em; }
+  #satz:has(.br) { line-height: 1.6; }
+  .beides { gap: 1.2rem; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  :host { --k: clamp(44px, 12.6vw, 52px); --g: 1.75rem; }
+  .weite { font-size: 0.95rem; padding: 0 0.16em; min-width: 1.3em; border-radius: 0.3em; }
+  .stand small::before { content: "/"; }
+  .stand small { margin: 0 -0.1rem; }
+  .stand svg { width: 1.15rem; height: 1.15rem; margin-right: 0.04rem; }
+  #zaehler { gap: 0.55rem; }
+  #zaehler:not(:empty) { padding: 0 0 0 0.55rem; }
+  #tisch { gap: 0.5rem; }
+  #hand { gap: 0.36rem; }
+  h1 { font-size: 0.95rem; margin-right: 0.5rem; letter-spacing: -0.01em; }
+  #gleichung .op { margin: 0 0.14em; }
+  #rechnung, .rechnung { font-size: 1.12rem; line-height: 1.2; column-gap: 0.28rem; }
+  #rechnung { min-height: 7.45rem; }
+  .z .um { margin-left: 0.4rem; padding-left: 0.35rem; }
+  .z .wort { font-size: 0.92rem; margin-left: 0.4rem; }
+  .spur > span { font-size: 1.05rem; }
+}
+/* Erklärkarte am Handy flach: Text links, Knöpfe rechts */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #karte { display: grid; grid-template-columns: 1fr auto; gap: 0 0.7rem; align-items: center; padding: 0.45rem 0.6rem 0.45rem 0.8rem; }
+  #karte p { font-size: 1rem; line-height: 1.32; margin: 0; }
+  #karte footer { flex-direction: column-reverse; justify-content: center; gap: 0.1rem; }
+  #karte .haupt { margin: 0; padding: 0 0.8rem; min-width: 5.6rem; font-size: 1rem; }
+  #skip { font-size: 0.95rem; }
+  .schritte { display: none; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #zaehler { gap: 0.4rem; font-size: 0.9rem; letter-spacing: -0.02em; }
+  #zaehler:not(:empty) { padding-left: 0.4rem; }
+  .stand { gap: 0.12rem; }
+  .stand svg { width: 1.05rem; height: 1.05rem; }
+  #feld { gap: 0.5rem 0.4rem; }
+  #satz { min-height: 4.05em; font-size: 1rem; line-height: 1.35; }
+  #los { min-width: 6.8rem; }
+  #rechnung { padding-left: 0.2rem; }
+  #satz:has(.br) { line-height: 1.62; }
+  .beides { gap: 0.7rem; }
+  .beides .rechnung { padding-left: 0.6rem; }
+  #ende .worte { font-size: 1rem; line-height: 1.35; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --k: 44px; --g: 1.6rem; --seite: 20rem; }
+  #gleichung:has(.kl) .op { margin: 0 0.05em; }
+  #gleichung:has(.kl) { font-size: 1.45rem; }
+  #feld { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.3rem; align-content: center; }
+  #tisch { grid-column: 1 / -1; }
+  #los { order: 3; min-width: 6.2rem; padding: 0 0.6rem; }
+  #rechnung { order: 2; width: auto; border: 0; padding: 0 0 0 0.2rem; min-height: 6.2rem; }
+  #satz { min-height: 4.7em; font-size: 0.95rem; line-height: 1.24; }
+  #satz:has(.br) { line-height: 1.65; }
+  #rechnung { font-size: 1rem; }
+  #rechnung { column-gap: 0.12rem; }
+  #rechnung .wort { white-space: normal; max-width: 3.2rem; line-height: 1; margin-left: 0.2rem; font-size: 0.85rem; }
+  #rechnung .um { margin-left: 0.2rem; padding-left: 0.25rem; }
+  #ende { justify-content: center; gap: 0.6rem; }
+  #ende .worte { flex: none; }
+  .beides { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .beides .rechnung { border: 0; padding: 0; }
+}

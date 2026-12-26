@@ -82,7 +82,7 @@ export function baueSzene(r) {
         g.textAlign = "center";
         g.textBaseline = "alphabetic";
         const schreib = (text, x, y, gr) => {
-          g.font = `${gr * PX}px Mathe, "Latin Modern Math", "Times New Roman", serif`;
+          g.font = `${gr * PX}px Mathe, sans-serif`;
           g.lineWidth = 0.02 * PX;
           const teile = [...text],
             breiten = teile.map((z) => (z === "□" ? gr * 0.62 * PX : z === "\u202f" ? gr * 0.14 * PX : g.measureText(z).width));
@@ -389,6 +389,7 @@ export function baueSzene(r) {
       new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false, transparent: true, depthWrite: false }),
     );
   marke.renderOrder = 5;
+  const strichform = new THREE.RingGeometry(0.4, 0.47, 6, 1, 0, Math.PI / 8.5);
   szene.add(marken);
   punkte.frustumCulled = false;
   punkte.renderOrder = geist.renderOrder = 6;
@@ -615,9 +616,19 @@ export function baueSzene(r) {
     ziele(a) {
       soll = a;
     },
-    /** Ringe um Blasen, für die Einführung. Leere Liste nimmt sie weg */
-    markiere(plaetze) {
+    /** Ringe um Blasen, für Einführung und Tipps. luecke: gestrichelter Ring um einen freien Platz. Leere Liste nimmt sie weg */
+    markiere(plaetze, luecke = null) {
       marken.clear();
+      if (luecke !== null) {
+        const o = ort(luecke);
+        for (let i = 0; i < 10; i++) {
+          const s = new THREE.Mesh(strichform, marke.material);
+          s.rotation.z = (i * Math.PI) / 5;
+          s.position.set(o.x, o.y, 0.68);
+          s.renderOrder = 5;
+          marken.add(s);
+        }
+      }
       for (const q of plaetze) {
         const m = marke.clone(),
           o = ort(q);

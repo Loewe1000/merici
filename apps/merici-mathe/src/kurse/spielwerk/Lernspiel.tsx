@@ -26,6 +26,24 @@ const LADE: Readonly<Record<string, () => Promise<Modul>>> = {
   "klecks-und-falz": () => import("../klecks-und-falz/spiel/index.js"),
   "voller-kreis": () => import("../voller-kreis/spiel/index.js"),
   schleusenmeister: () => import("../schleusenmeister/spiel/index.js"),
+  "kobold-am-tor": () => import("../kobold-am-tor/spiel/index.js"),
+  ballonfahrt: () => import("../ballonfahrt/spiel/index.js"),
+  feuersuppe: () => import("../feuersuppe/spiel/index.js"),
+  affenbruecke: () => import("../affenbruecke/spiel/index.js"),
+  leuchtturmfahrt: () => import("../leuchtturmfahrt/spiel/index.js"),
+  froschtreffen: () => import("../froschtreffen/spiel/index.js"),
+  "x-sprung": () => import("../x-sprung/spiel/index.js"),
+  fliesenraeuber: () => import("../fliesenraeuber/spiel/index.js"),
+  kristallfeld: () => import("../kristallfeld/spiel/index.js"),
+  monsterlift: () => import("../monsterlift/spiel/index.js"),
+  weichenwerk: () => import("../weichenwerk/spiel/index.js"),
+  schleimquadrate: () => import("../schleimquadrate/spiel/index.js"),
+  "maulwurf-domino": () => import("../maulwurf-domino/spiel/index.js"),
+  strandduell: () => import("../strandduell/spiel/index.js"),
+  kaesezoll: () => import("../kaesezoll/spiel/index.js"),
+  turmsabotage: () => import("../turmsabotage/spiel/index.js"),
+  klecksrad: () => import("../klecksrad/spiel/index.js"),
+  hubwerk: () => import("../hubwerk/spiel/index.js"),
 };
 /** Sammelhefte und Rekorde bleiben auf dem Gerät */
 const speicher = (spiel: string): NonNullable<Optionen["speicher"]> => {
@@ -64,8 +82,9 @@ export function Lernspiel(props: LevelAnsichtProps) {
       starte={async (element, rahmen) => (await LADE[id]!()).starteSpiel(element, {
         ...rahmen,
         speicher: speicher(id),
+        einstellungen: jetzt.current.einstellungen,
         melde: {
-          tipp: () => jetzt.current.aendere(() => ({ tipps: 1 })),
+          tipp: (stufe = 1) => jetzt.current.aendere((alt) => ({ tipps: Math.max(alt.tipps, Math.min(3, stufe)) })),
           versuch: () => jetzt.current.aendere((alt) => ({ versuche: alt.versuche + 1 })),
           geschafft: () => jetzt.current.aendere((alt) => ({ geschafft: true, versuche: alt.versuche + 1 })),
           weiter: () => jetzt.current.oeffne(jetzt.current.folge ?? undefined),

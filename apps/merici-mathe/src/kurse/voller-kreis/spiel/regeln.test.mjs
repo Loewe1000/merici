@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { wuerfel } from "../../spielwerk/zufall.js";
-import { blattForm, skizzenWinkel, startForm, vieleck } from "./form.js";
+import { blattForm, PAARE, skizzenWinkel, startForm, vieleck } from "./form.js";
 import { KAPITEL } from "./level.js";
+import { baueBuch, vollstaendig } from "./notiz.js";
 import * as R from "./regeln.js";
+import { HOECHSTENS, tippFuer } from "./tipps.js";
+import { benenne, NAME, REGEL, tippLage, tippZug } from "./worte.js";
+import { GLAS, GLASHELL, SEITE, TINTE } from "./zeichnung.js";
 
 const level = KAPITEL.flatMap((k) => k.level),
   duelle = level.filter((l) => !l.allein && !l.zufall),
@@ -25,7 +29,7 @@ test("Leveldaten", () => {
     assert.ok(l.name.length <= 16, l.name);
     for (const t of [l.text, l.tipp, l.karte ?? ""]) {
       assert.ok(t.length <= 115, `${l.id}: ${t.length} Zeichen`);
-      assert.ok(!/[—*]| – /.test(t), t);
+      assert.ok(!/[—*]| – |Strich|Pfeil/.test(t), t);
     }
     for (const t of [...(l.teile ?? []), ...(l.bild ?? [])]) assert.equal(t.w.reduce((a, b) => a + b), t.w.length === 3 ? 180 : 360, l.id);
   }
@@ -72,6 +76,217 @@ test("Formen: jede Ecke hat an der Blüte ihren wahren Winkel", () => {
       skizzenWinkel(t).forEach((s, k) => assert.ok(t.w[k] > 90 ? s > 90 : s <= 90.001 || art === "drachen", `${art} ${t.w} ${skizzenWinkel(t)}`));
     }
   for (let w = 30; w <= 120; w += 5) assert.ok(Math.abs(winkel(startForm(w), 0) - w) < 1e-6);
+});
+
+test("Seitenfarben: gleiche Farbe genau bei gleich langen Seiten, in der Skizze und in der Blüte", () => {
+  const z = wuerfel(8),
+    laengen = (p) => p.map((q, i) => Math.hypot(p[(i + 1) % p.length][0] - q[0], p[(i + 1) % p.length][1] - q[1]));
+  for (const art of ARTEN) {
+    assert.ok(NAME[art] && REGEL[art], art);
+    const paar = PAARE[art];
+    if (!paar) continue; // gewöhnliches Dreieck und Viereck: keine Farbe
+    for (let i = 0; i < 100; i++) {
+      const t = R.erzeugeTeil(z, [art], 5);
+      for (const w of [t.w, skizzenWinkel(t)]) {
+        const l = laengen(vieleck(art, w));
+        paar.forEach((a, m) => paar.forEach((b, n) => m < n && a && a === b && assert.ok(Math.abs(l[m] - l[n]) < 1e-9, `${art} ${w}`)));
+      }
+      const l = laengen(vieleck(art, skizzenWinkel(t))); // verschiedene Farben sehen auch verschieden lang aus
+      paar.forEach((a, m) => paar.forEach((b, n) => a !== b && assert.ok(Math.max(l[m], l[n]) / Math.min(l[m], l[n]) > 1.12, `${art} ${l}`)));
+    }
+  }
+});
+
+test("Seitenfarben: Kontrast zu jedem Glas und zum Platz mindestens 3 : 1", () => {
+  const hell = (rgb) => {
+      const [r, g, b] = rgb.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    },
+    rgb = (h, weiss = 0) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) * (1 - weiss) + weiss);
+  for (const s of [...SEITE, TINTE])
+    for (const grund of [...GLAS.map((g) => rgb(g, GLASHELL)), rgb("#edf0e1")]) assert.ok(hell(grund) / hell(rgb(s)) >= 3, `${s} auf ${grund}`);
+});
+
+/** Partie nach einigen Zügen eines gedachten Kindes, mit Verlauf. null, wenn sie schon zu Ende ist */
+function mitten(lage, kind, zuege, saat) {
+  const p = R.neuePartie(lage),
+    z = wuerfel(saat),
+    verlauf = [];
+  for (let i = 0; i < zuege; i++) {
+    const m = R.KINDER[kind](p, z);
+    ziehe(p, m, verlauf);
+    if (R.sieger(p)) return null;
+  }
+  return { p, verlauf };
+}
+/** Zug des Kindes, dann Rudi und Nachschub */
+function ziehe(p, m, verlauf = []) {
+  const vor = R.kopie(p);
+  verlauf.push({ vor, zug: R.lege(p, "ich", m.platz, m.ecke, m.b) });
+  if (R.sieger(p) || p.lage.allein) return;
+  const r = R.rudisZug(p);
+  if (r) R.lege(p, "rudi", r.platz, r.ecke, r.b);
+  if (R.sieger(p)) return;
+  R.fuelleAuf(p);
+  if (!R.zuege(p).length) R.tausche(p);
+}
+const pruefeText = (t, p) => {
+  for (const text of [tippLage(t), tippZug(t, p.auslage)]) {
+    assert.ok(text.length <= 165 && !/undefined|NaN|[—*]| – |Strich|Pfeil/.test(text), text);
+    assert.ok(text.split(/[.?] /).length <= 3, text);
+  }
+  // die offene Rechnung steht da, ihr Ergebnis nicht
+  if (t.teil && !t.teil.zeigt.includes(t.ecke) && t.art !== "zu" && !t.satt) assert.ok(!tippZug(t).includes(t.w + "°"), tippZug(t));
+};
+
+test("Tipps im Rätsel: von jedem lösbaren Stand zum Ziel, sonst ehrlich", () => {
+  let aus = 0;
+  for (const l of raetsel)
+    for (const kind of ["raet", "rechnet", "gedruckt"])
+      for (let n = 0; n < 4; n++)
+        for (let s = 1; s <= 25; s++) {
+          const x = mitten(l, kind, n, s * 13);
+          if (!x) continue;
+          const { p, verlauf } = x,
+            vorher = JSON.stringify(p),
+            offen = !!R.loese(p, l.allein - p.gebraucht);
+          let t = tippFuer(p, verlauf);
+          assert.equal(JSON.stringify(p), vorher, "Tipp ändert die Partie");
+          pruefeText(t, p);
+          assert.equal(t.art === "aus", !offen);
+          if (!offen) {
+            aus++;
+            assert.ok(R.loese(verlauf[t.nr - 1].vor, l.allein - t.nr + 1), "vor dem genannten Zug ging es noch auf");
+            assert.equal(verlauf[t.nr - 1].zug.w, t.w);
+            continue;
+          }
+          const verraten = [];
+          while (!R.sieger(p)) {
+            t = tippFuer(p, verlauf, verraten);
+            assert.equal(t.art, "raetsel");
+            if (!t.satt && !verraten.includes(t.kennung)) verraten.push(t.kennung);
+            pruefeText(t, p);
+            ziehe(p, t, verlauf);
+          }
+          assert.equal(R.sieger(p), "ich");
+          assert.ok(verraten.length <= HOECHSTENS && HOECHSTENS <= l.allein / 2, "höchstens die Hälfte verraten");
+        }
+  assert.ok(aus > 20);
+});
+
+test("Tipps gegen Rudi: guter Zug aus jedem Stand, schnell und ohne die Partie zu ändern", () => {
+  let gewonnen = 0,
+    partien = 0,
+    laengste = 0;
+  const arten = {};
+  for (const l of [...duelle, zufall])
+    for (const kind of ["raet", "rechnet", "gedruckt"])
+      for (let n = 0; n < 4; n++)
+        for (let s = 1; s <= 8; s++) {
+          const x = mitten(l.zufall ? R.zufallsLage(l, s * 17) : l, kind, n, s * 13);
+          if (!x) continue;
+          const { p } = x;
+          partien++;
+          for (let i = 0; i < 40 && !R.sieger(p); i++) {
+            const vorher = JSON.stringify(p),
+              start = performance.now(),
+              t = tippFuer(p);
+            laengste = Math.max(laengste, performance.now() - start);
+            assert.equal(JSON.stringify(p), vorher);
+            pruefeText(t, p);
+            pruefeHilfe(p);
+            arten[t.art] = (arten[t.art] ?? 0) + 1;
+            const alle = R.zuege(p),
+              art = R.folge(t.frei, t.w);
+            assert.equal(t.teil.w[t.ecke], t.w);
+            assert.equal(t.art === "zu", alle.some((m) => m.art === "zu"));
+            assert.equal(t.art === "zu", art === "zu");
+            const q = R.kopie(p);
+            R.lege(q, "ich", t.platz, t.ecke, t.b);
+            const rudi = R.zuege(q).some((m) => m.art === "zu");
+            if (t.art === "sicher" || t.art === "baut") assert.ok(!rudi, "Rudi könnte schließen");
+            if (t.art === "baut") assert.ok(p.naechstes.w.includes(q.blueten[t.b].frei));
+            if (t.art === "heikel") for (const m of alle) {
+              const y = R.kopie(p);
+              R.lege(y, "ich", m.platz, m.ecke, m.b);
+              assert.ok(R.zuege(y).some((o) => o.art === "zu"), "es gab doch einen sicheren Zug");
+            }
+            ziehe(p, t);
+          }
+          gewonnen += R.sieger(p) === "ich";
+        }
+  assert.ok(gewonnen / partien > 0.97, `${gewonnen} von ${partien}`);
+  assert.ok(laengste < 100, laengste + " ms");
+  console.log(`Tipps gegen Rudi: ${gewonnen} von ${partien} gewonnen, ${JSON.stringify(arten)}, längste Rechnung ${laengste.toFixed(1)} ms`);
+});
+
+/** Haben die Tipps schon zwei Ecken gezeigt, stimmt auch die Rechenhilfe */
+function pruefeHilfe(p) {
+  const t = tippFuer(p, [], ["a", "b"]),
+    danach = (m) => {
+      const q = R.kopie(p);
+      R.lege(q, "ich", m.platz, m.ecke, m.b);
+      return R.zuege(q).some((o) => o.art === "zu");
+    },
+    dort = R.zuege(p).filter((m) => m.b === t.b);
+  pruefeText(t, p);
+  assert.ok(t.satt && !/blau markierte/.test(tippZug(t, p.auslage)), "zeigt die Ecke doch");
+  if (t.art === "zu") assert.ok(t.paar.includes(t.platz) && t.paar.every((i) => p.auslage[i]) && t.paar[0] !== t.paar[1]);
+  if (t.soll) assert.ok(p.naechstes.w.includes(t.soll) && dort.some((m) => m.frei === t.soll));
+  if (t.warnung) assert.ok(t.warnung.teil.w.includes(t.warnung.w) && dort.some((m) => m.frei === t.warnung.w && danach(m)));
+  if (t.frei30 === false) assert.ok(!dort.some(danach), "jede Ecke sicher");
+  if (t.frei30) assert.ok(dort.every((m) => m.frei < R.KLEINSTER || !danach(m)));
+  if (t.art === "sicher") assert.ok(t.warnung || t.frei30 !== undefined);
+}
+test("Wer den Tipps folgt, muss trotzdem rechnen", () => {
+  // liest ab und rät, sobald der Tipp keine Ecke mehr zeigt
+  for (const [id, hoechstens] of [["voll-7", 60], ["voll-9", 45]]) {
+    const l = level.find((x) => x.id === id);
+    let gewonnen = 0;
+    for (let s = 1; s <= 100; s++) {
+      const p = R.neuePartie(l),
+        z = wuerfel(s * 5),
+        verraten = [];
+      p.hand = wuerfel(s * 13 + 3);
+      for (let i = 0; i < 40 && !R.sieger(p); i++) {
+        const t = tippFuer(p, [], verraten);
+        if (!t.satt) {
+          if (!verraten.includes(t.kennung)) verraten.push(t.kennung);
+          ziehe(p, t);
+          continue;
+        }
+        const alle = p.auslage.flatMap((x, platz) => (x ? x.w.map((w, ecke) => ({ platz, ecke, b: t.b, w, da: x.zeigt.includes(ecke) })) : [])),
+          da = alle.filter((m) => m.da && t.frei - m.w >= R.KLEINSTER && t.frei - m.w !== t.warnung?.w),
+          paar = t.paar && alle.filter((m) => t.paar.includes(m.platz) && !m.da);
+        ziehe(p, z.wahl(paar?.length ? paar : da.length ? da : alle));
+      }
+      gewonnen += R.sieger(p) === "ich";
+    }
+    assert.ok(gewonnen <= hoechstens, `${id}: ${gewonnen}`);
+  }
+});
+
+test("Notizen: Zahl ist fertig, bleibt am selben Teil, lässt sich streichen", () => {
+  assert.deepEqual(["8", "80", "1", "11", "110", "35"].map(vollstaendig), [false, true, false, false, true, true]);
+  const b = baueBuch(),
+    t = level[1].teile[0];
+  assert.ok(b.leer());
+  b.schreib(t, 0, 80);
+  b.schreib(level[1].teile[1], 0, 90);
+  assert.deepEqual(b.lies(R.trageEin(t, 0)), { 0: 80 }); // auch nachdem die Zahl aufgedruckt wurde
+  assert.deepEqual(b.lies(level[1].teile[2]), {});
+  b.streiche(t, 0);
+  assert.deepEqual(b.lies(t), {});
+  assert.ok(!b.leer());
+  b.leere();
+  assert.ok(b.leer());
+});
+
+test("Namen der Teile im Satz", () => {
+  assert.equal(benenne({ art: "gleichschenklig", farbe: 2 }), "das rote gleichschenklige Dreieck");
+  assert.equal(benenne({ art: "gleichschenklig", farbe: 2 }, true), "am roten gleichschenkligen Dreieck");
+  assert.equal(benenne({ art: "raute", farbe: 6 }, true), "an der rosa Raute");
+  assert.equal(benenne({ art: "trapez", farbe: 0 }), "das blaue gleichschenklige Trapez");
 });
 
 test("Zugregeln: voll, liegt, welkt, klemmt", () => {
@@ -150,6 +365,9 @@ test("Rätsel: lösbar, nicht mit weniger Mathematik", () => {
     for (const z of s) R.lege(p, "ich", z.platz, z.ecke, z.b);
     assert.equal(R.sieger(p), "ich");
     assert.ok(quote(l, "raet") <= 5 && quote(l, "gedruckt") <= 5, l.id);
+    const nur = R.neuePartie(l); // nur die aufgedruckten Zahlen
+    nur.auslage = nur.auslage.map((t) => ({ ...t, w: t.zeigt.map((e) => t.w[e]) }));
+    assert.equal(R.loese(nur, l.allein), null, `${l.id} geht ohne Rechnen auf`);
   }
 });
 

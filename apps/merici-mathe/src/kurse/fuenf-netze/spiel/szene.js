@@ -26,7 +26,7 @@ export function baueSzene(r) {
   w.kamera.far = 700;
   const fest = new THREE.Group(), // steht, bis sich das Feld ändert
     fluechtig = new THREE.Group(), // Lichtspuren und Wellen
-    faeden = baueFaeden(w),
+    faeden = baueFaeden(w, ANHEBEN),
     vogel = eule(),
     krug = glas(),
     krugLicht = new THREE.PointLight(0xffc860, 0, 13, 1.6),
@@ -155,11 +155,21 @@ export function baueSzene(r) {
   w.jeBild((dt, t) => {
     for (const q of tiere) {
       q.t.lebe(t + q.phase, q.wild);
+      // hell 1: sitzt im gespannten Netz, hell −1: sitzt woanders und glimmt solange nur schwach
+      q.t.hof.material.opacity += q.hell * (q.hell > 0 ? 0.4 : 0.42);
+      q.t.hof.scale.setScalar(1.7 * (1 + 0.6 * Math.max(0, q.hell)));
       if (q.art === "frei") q.t.leib.position.y = 0.035 * Math.sin(t * 1.6 + q.phase * 3);
       if (q.kichert > 0) {
         q.kichert -= dt;
         q.t.leib.rotation.z = q.kichert > 0 ? 0.32 * Math.sin(t * 34 + q.phase) : 0;
         q.t.leib.position.y += q.kichert > 0 ? 0.05 * Math.abs(Math.sin(t * 17 + q.phase)) : 0;
+      }
+      if (q.hopst > 0) {
+        // saß auf der Schnur: Sie schnellt weg, das Tierchen hüpft, schüttelt sich und bleibt
+        q.hopst -= dt;
+        const k = Math.min(1, 1 - q.hopst / 0.9), hoch = Math.min(1, k / 0.45);
+        q.t.leib.position.y += q.hopst > 0 ? 0.34 * Math.sin(Math.PI * hoch) : 0;
+        q.t.leib.rotation.z = q.hopst > 0 && k > 0.45 ? 0.3 * Math.sin((k - 0.45) * 30) * (1 - k) * 1.8 : 0;
       }
       if (q.art === "krug") {
         const a = q.phase + t * 0.35 * (q.nr % 2 ? 1 : -1) * 0.6, rad = 0.2 + 0.34 * q.lage[0];
@@ -273,7 +283,7 @@ export function baueSzene(r) {
       stelle();
       const meine = lebt;
       tiere = wuermer.map((v) => {
-        const t = tierchen(v.s), q = { nr: v.nr, t, art: "kommt", phase: v.nr * 1.7, wild: 0, kichert: 0, lage: [Math.random(), (v.nr * 0.618) % 1],
+        const t = tierchen(v.s), q = { nr: v.nr, t, art: "kommt", phase: v.nr * 1.7, wild: 0, kichert: 0, hopst: 0, hell: 0, gross: 1, heim: null, lage: [Math.random(), (v.nr * 0.618) % 1],
           klein: 0.62 };
         t.leib.rotation.x = -0.6; // schaut zur Kamera hinauf
         w.szene.add(t.gruppe);
@@ -343,16 +353,42 @@ export function baueSzene(r) {
       );
     },
     spanne: (ecken, dauer) => faeden.spanne(ecken.map((p) => ort(...p, 0.07)), dauer),
-    /** Zuschnappen, Beutel zum Glas tragen, Tierchen hineinfallen lassen. beiJedem(i) bei jedem Tierchen im Glas */
-    async fange(ecken, nummern, beiSchnapp, beiJedem) {
+    /** Neben der Schnur ist kein Platz: Tierchen rücken hinein oder hinaus. liste: [{ nr, ort, gross }] */
+    async rutsche(liste, dauer) {
+      const meine = lebt;
+      await Promise.all(liste.map(({ nr, ort: o, gross }) => {
+        const q = tiere[nr], a = q.t.gruppe.position.toArray(), z = vor(...o, HOCH);
+        q.heim = a;
+        q.gross = gross;
+        return w.lauf(dauer, (k) => {
+          if (meine !== lebt) return;
+          q.t.gruppe.position.set(...a.map((x, i) => x + (z[i] - x) * k));
+          q.t.leib.scale.setScalar(1 + (gross - 1) * k);
+        }, KURVE.sanft);
+      }));
+    },
+    /** Die Tierchen im gespannten Netz leuchten auf. So sieht man vor dem Zuschnappen, wer drin ist */
+    leuchte(nummern) {
+      const meine = lebt;
+      for (const q of nummern.map((n) => tiere[n]))
+        void w.lauf(0.35, (k) => {
+          if (meine !== lebt || q.art !== "frei") return;
+          q.hell = k;
+          q.t.leib.scale.setScalar(q.gross * (1 + 0.06 * k + 0.1 * Math.sin(Math.PI * k)));
+        }, KURVE.raus);
+      for (const q of tiere)
+        if (q.art === "frei" && !nummern.includes(q.nr)) void w.lauf(0.35, (k) => meine === lebt && (q.hell = -k), KURVE.raus);
+    },
+    /** Zuschnappen, Beutel zum Glas tragen, Tierchen hineinfallen lassen. rand: saßen auf der Schnur, beiJedem(i) bei jedem im Glas */
+    async fange(ecken, nummern, rand, beiSchnapp, beiJedem) {
       const meine = lebt, m = mitteVon(ecken), M = ort(...m), da = nummern.map((n) => tiere[n]);
       await faeden.schnapp(void w.warte(0.15).then(() => {
         if (meine !== lebt) return;
         beiSchnapp();
         welle(M, FARBE.faden, 1.4 + 0.5 * Math.hypot(ecken[0][0] - ecken[2][0], ecken[0][1] - ecken[2][1]));
         for (const e of ecken) void w.funken(ort(...e, 0.1), [0xffefb8, 0xffd24d], { n: 5, tempo: 1.6, dauer: 0.5, groesse: 0.07, schwere: 4 });
-        for (const q of da) void w.lauf(0.3, (k) => q.t.leib.scale.set(1 + 0.35 * Math.sin(k * 9.4) * (1 - k),
-          1 - 0.35 * Math.sin(k * 9.4) * (1 - k), 1), KURVE.gerade);
+        for (const q of da) void w.lauf(0.3, (k) => q.t.leib.scale.set(q.gross * (1 + 0.3 * Math.sin(k * 9.4) * (1 - k)),
+          q.gross * (1 - 0.3 * Math.sin(k * 9.4) * (1 - k)), 1), KURVE.gerade);
       }));
       if (meine !== lebt) return;
       const G = krugOrt(), oben = [G[0], 2.75 * krug.scale.y, G[2]], R = 0.34 + 0.05 * Math.sqrt(da.length) * 1.6,
@@ -360,6 +396,15 @@ export function baueSzene(r) {
         inBeutel = da.map((_, i) => { const a = i * 2.4, d = da.length > 1 ? R * 0.5 : 0;
           return [Math.cos(a) * d, ((i % 3) - 1) * R * 0.25, Math.sin(a) * d]; });
       faeden.schnur([]);
+      for (const n of rand) tiere[n].hopst = 0.9;
+      // Die Schnur ist weg: Wer hinausgerückt war, kehrt auf seinen Gitterpunkt zurück
+      for (const q of tiere)
+        if (q.heim && q.art === "frei") {
+          const a = q.t.gruppe.position.toArray(), z = q.heim;
+          q.heim = null;
+          void w.lauf(0.45, (k) => meine === lebt && q.t.gruppe.position.set(...a.map((x, i) => x + (z[i] - x) * k)), KURVE.sanft);
+        }
+      for (const q of tiere) if (q.hell < 0) void w.lauf(0.4, (k) => meine === lebt && (q.hell = k - 1), KURVE.sanft);
       for (const p of pfaehle) void w.fahre(p.g, { ort: [p.g.position.x, -0.9, p.g.position.z] }, 0.3, KURVE.rein);
       const bahn = (k) => {
         const h = Math.min(1, k / 0.45), f = Math.max(0, (k - 0.36) / 0.64), g = f * f * (3 - 2 * f);
@@ -385,6 +430,8 @@ export function baueSzene(r) {
           q.t.gruppe.position.set(a.x + (G[0] - a.x) * Math.min(1, k * 1.8), a.y + (zy - a.y) * k, a.z + (G[2] - a.z) * Math.min(1, k * 1.8));
           if (k === 1) {
             q.art = "krug";
+            q.hell = 0;
+            q.t.leib.scale.setScalar(1);
             imKrug++;
             krugHell();
             beiJedem(i);

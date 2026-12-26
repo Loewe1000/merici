@@ -506,6 +506,17 @@ export function baueSzene(r) {
     traurig(etagen) {
       for (const g of gaeste) if (g.wo === "balkon") g.miene(etagen.includes(g.e) ? "traurig" : "froh");
     },
+    /** Schilder dieser Etagen hervorheben (offener Tipp) */
+    hebeHervor(etagen) {
+      for (const g of gaeste) g.tafel.el.classList.toggle("gemeint", etagen.includes(g.e));
+    },
+    /** Etage e für den Ring: der Gast dort, sonst die Zahl am Haus */
+    etage(e) {
+      if (gaeste.some((g) => g.e === e && g.wo === "balkon")) return this.rechteck(e);
+      const p = w.schirm([SCHACHT + LEISTE / 2, e + 0.5, 0]),
+        h = Math.max(20, w.massstab([0, e, 0]));
+      return { x: p.x - 0.9 * h, y: p.y - h / 2, b: 1.8 * h, h };
+    },
     rechteck(e) {
       // Kasten um den Gast auf Etage e in Pixeln, für den Ring der Einführung
       const g = gaeste.find((x) => x.e === e);

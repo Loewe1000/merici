@@ -23,7 +23,7 @@ export function baueHaken() {
   const platz = new THREE.Group(), st = new THREE.MeshBasicMaterial({ color: 0xfff3d6, transparent: true, opacity: 0.85, toneMapped: false });
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2, d = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.12, 4, 8), st);
-    d.position.set(Math.sin(a) * 0.46, -1.4 + Math.cos(a) * 0.46, 0.1);
+    d.position.set(Math.sin(a) * 0.46, -1.62 + Math.cos(a) * 0.46, 0.1);
     d.rotation.z = -a + Math.PI / 2;
     platz.add(d);
   }
@@ -36,6 +36,8 @@ export function baueHaken() {
     g, treffer,
     frei: (ja) => void (platz.visible = ja),
     ruck: () => void (schwung = 1),
+    /** Hier liegt der Ring einer Kelle im Haken */
+    mulde: () => [g.position.x + Math.sin(m.rotation.z) * 0.57, g.parent.position.y - 0.57, g.position.z + 0.16],
     bild(dt, t) {
       schwung *= Math.exp(-dt * 4);
       m.rotation.z = Math.sin(t * 16) * 0.08 * schwung;

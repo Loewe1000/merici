@@ -15,7 +15,7 @@ export async function starteSpiel(element, optionen) {
       schatten: 13,
       oeffnung: 26,
     }),
-    spiel = baueSpiel(r, baueSzene(r, w), w);
+    spiel = baueSpiel(r, baueSzene(r, w), w, optionen);
   if (import.meta.env.DEV) element.probe = spiel.probe;
   return {
     starte: spiel.starte,

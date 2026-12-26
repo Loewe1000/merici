@@ -4,7 +4,9 @@ import { FARBE, lichtfleck } from "./figuren.js";
 
 const MAX = 420,
   OBEN = new THREE.Vector3(0, 1, 0),
-  klemm = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  klemm = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+  HOCH = 1.5, // so hoch spannt sich das Netz über die Tiere
+  mulde = (u, v) => Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
 
 /** Bündel dünner Fäden in einem Netz (Instanzen) */
 function buendel(radius, farbe, deck = 1, max = MAX) {
@@ -39,7 +41,8 @@ function buendel(radius, farbe, deck = 1, max = MAX) {
   };
 }
 
-export function baueFaeden(w) {
+/** steil: Höhe und Verschiebung nach vorn heben sich im Bild auf (Blickrichtung) */
+export function baueFaeden(w, steil) {
   const g = new THREE.Group(),
     schnur = buendel(0.032, FARBE.faden, 1, 8),
     maschen = buendel(0.017, 0xffe39a),
@@ -60,6 +63,7 @@ export function baueFaeden(w) {
   w.szene.add(g);
 
   let ecken = [], // Weltpunkte A B C D
+    beule = 0, // so weit wölbt sich das Netz im Bild
     nu = 6,
     nv = 6;
   const p = new THREE.Vector3();
@@ -71,6 +75,12 @@ export function baueFaeden(w) {
       .addScaledVector(b, u * (1 - v))
       .addScaledVector(c, u * v)
       .addScaledVector(d, (1 - u) * v);
+  };
+  /** Anheben, ohne dass das Netz im Bild über seine Schnur hinausragt: Sonst läge es scheinbar über Igeln, die draußen schlafen */
+  const hebe = (q, u, v, k) => {
+    const h = (HOCH * mulde(u, v) + 0.15 * Math.min(1, 6 * mulde(u, v))) * k;
+    q.y += h;
+    q.z += h * steil - beule * mulde(u, v) * k;
   };
   /** knoten(u, v, p): verschiebt p. da(i + j): 0 bis 1, wie weit der Faden schon gezogen ist. ganz(p): fehlt hier der Faden? */
   function male(knoten, { da = () => 1, loch = () => false, dick = 1 } = {}) {
@@ -123,19 +133,22 @@ export function baueFaeden(w) {
       const l = (a, b) => ecken[a].distanceTo(ecken[b]);
       nu = klemm(Math.round(Math.max(l(0, 1), l(2, 3)) * 1.7), 3, 11);
       nv = klemm(Math.round(Math.max(l(1, 2), l(3, 0)) * 1.7), 3, 11);
+      const kreuz = (a, b, c) => Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)),
+        schmal = Math.min(...ecken.map((a, i) => Math.max(...ecken.map((c) => kreuz(a, ecken[(i + 1) % 4], c))) / a.distanceTo(ecken[(i + 1) % 4])));
+      beule = Math.min(0.5, schmal * 0.2);
       await w.lauf(dauer, (k) =>
-        male((u, v, q) => (q.y += (1.5 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) + 0.15) * k), { da: (s) => k * (nu + nv + 1) - s }),
+        male((u, v, q) => hebe(q, u, v, k), { da: (s) => k * (nu + nv + 1) - s }),
       );
     },
     /** Zuschnappen: fällt und federt nach */
     async schnapp() {
-      await w.lauf(0.16, (k) => male((u, v, q) => (q.y += (1.5 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) + 0.15) * (1 - k))), (t) => t * t);
+      await w.lauf(0.16, (k) => male((u, v, q) => hebe(q, u, v, 1 - k)), (t) => t * t);
       await w.lauf(
         0.34,
         (k) =>
           male((u, v, q) => {
             const r = Math.hypot(u - 0.5, v - 0.5);
-            q.y += Math.max(0, 0.42 * Math.cos(r * 9 - k * 11) * (1 - k) ** 2 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v));
+            q.y += Math.max(0, 0.42 * Math.cos(r * 9 - k * 11) * (1 - k) ** 2 * mulde(u, v));
           }, { dick: 1 + (1 - k) * 0.7 }),
         (t) => t,
       );

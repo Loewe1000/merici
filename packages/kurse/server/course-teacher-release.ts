@@ -10,6 +10,7 @@ import { HttpError } from "@schule/kern/server/errors.ts";
 import { requireAssignAccess } from "@app/server/access.ts";
 import { abgewaehltInKlasse, COURSE_TASKS, labCourseIds, CHAPTER_IDS, COURSE_IDS, TASK_IDS, coursesOpenByDefault, courseIdOf, draftTaskIds, type ReleaseScope } from "./course-access.ts";
 import { ensureCourseLabsTable } from "./course-schema.ts";
+import { hasCourseSettings, settingsOfClass } from "./course-settings.ts";
 import { CHAPTERS_OF_COURSE, MAX_RELEASE_KIDS, MAX_RELEASE_TARGETS, TASKS_OF_CHAPTER, requireDabei, requireMemberKid, tasksOfTarget } from "./course-teacher-catalog.ts";
 import { releasedByRows, type ClassCourseReleases, type CourseReleaseRow, type LabResult, type ReleaseResult } from "../src/shared/course-teacher.ts";
 
@@ -54,7 +55,7 @@ export function listReleases(db: Db, classId: string): CourseReleaseRow[] {
 
 export function classReleases(db: Db, config: Pick<Config, "coursesOpenByDefault" | "demoMode">, classId: string): ClassCourseReleases {
   const students = all<{ id: string; name: string }>(db, `SELECT u.id, u.name FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.class_id = ? AND m.role = 'student' ORDER BY u.name COLLATE NOCASE`, classId);
-  return { openByDefault: coursesOpenByDefault(db, config), demo: config.demoMode, releases: listReleases(db, classId), students, abgewaehlt: [...abgewaehltInKlasse(db, classId)], ...(labCourseIds().size > 0 ? labInfo(db, classId) : {}) };
+  return { openByDefault: coursesOpenByDefault(db, config), demo: config.demoMode, releases: listReleases(db, classId), students, abgewaehlt: [...abgewaehltInKlasse(db, classId)], ...(labCourseIds().size > 0 ? labInfo(db, classId) : {}), ...(hasCourseSettings() ? { settings: settingsOfClass(db, classId) } : {}) };
 }
 
 // ---------------------------------------------------------------------------

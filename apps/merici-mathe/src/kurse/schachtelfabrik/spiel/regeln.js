@@ -175,9 +175,10 @@ export const passtNoch = (bogen, frei) => stellen(bogen, frei).length > 0;
  * Höchste Punktzahl aus dem Rest: läuft Kästchen für Kästchen über den Bogen, die kurze Seite zuerst. Was davor liegt, ist entschieden,
  * es zählt nur, welche der nächsten 30 Kästchen schon vergeben sind. Mit frist (ms) gibt es nach Ablauf null zurück.
  * nur: Liste der erlaubten Netze. verschieden: jedes Netz zählt nur einmal, die Netze aus `schon` gar nicht mehr.
+ * genug: So viel reicht, dann hört die Suche bei „verschieden“ auf.
  * Ergebnis: { wert, plan: [{ nr, felder, wert }] }
  */
-export function bestwert(bogen, frei = bogen.pappe, { frist = Infinity, verschieden = false, schon = [], nur = null } = {}) {
+export function bestwert(bogen, frei = bogen.pappe, { frist = Infinity, verschieden = false, schon = [], nur = null, genug = Infinity } = {}) {
   const quer = bogen.breite >= bogen.hoehe,
     kurz = quer ? bogen.hoehe : bogen.breite,
     n = bogen.breite * bogen.hoehe,
@@ -242,7 +243,7 @@ export function bestwert(bogen, frei = bogen.pappe, { frist = Infinity, verschie
   try {
     const wert = suche(0, 0),
       plan = [];
-    if (verschieden) return { ...einmal(wert), schritte };
+    if (verschieden) return { ...(wert < genug && genug < Infinity ? { wert, plan: [] } : einmal(Math.min(wert, genug))), schritte };
     for (let p = 0, belegt = 0, rest = wert; rest > 0; p++, belegt >>>= 1) {
       const passt = (z) => !(z.maske & belegt) && z.s.wert + suche(p + 1, (belegt | z.maske) >>> 1) === rest,
         z = fest[p] || belegt & 1 ? null : da[p].find(passt);

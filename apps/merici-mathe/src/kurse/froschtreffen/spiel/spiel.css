@@ -1,0 +1,182 @@
+/* Kängurutreffen: rote Erde. Rot, Blau, Grün und Lila gehören den Kängurus, Petrol ist der nächste Schritt */
+:host {
+  --papier: #fff5e4; --kante: #dfc199; --text: #3b2417; --leise: #75563f; --druck: #f2dfc0;
+  --haupt: #17666d; --haupt-tief: #0f4d53;
+  --rot: #b92c1a; --blau: #1b5aa6; --gruen: #23703a; --lila: #743696; --emu: #4a3a34; --gold: #f6c445;
+}
+#blatt { background: #dc9a68; }
+.rot { --f: var(--rot); } .blau { --f: var(--blau); } .gruen { --f: var(--gruen); } .lila { --f: var(--lila); } .emu { --f: var(--emu); }
+
+#zaehler { gap: 1.1rem; }
+.stand { display: inline-flex; align-items: center; gap: 0.28rem; font-variant-numeric: tabular-nums; }
+.stand svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--leise); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    margin-right: 0.1rem; }
+.stand svg.kopf { fill: var(--leise); stroke: none; }
+.stand svg.voll { fill: #d21f4c; stroke: none; }
+.stand svg.voll path { fill: #4f8a3a; }
+.stand.voll { color: #1d6335; }
+.stand small { font-size: 0.86em; font-weight: 500; color: var(--leise); }
+.stand small::before { content: "von"; }
+
+#satz { min-height: 1.4em; display: grid; place-items: center; }
+#karte p { text-wrap: pretty; }
+
+/* Terme: die anderen links, der eigene mit Rädern in der Mitte */
+#feld { gap: 2.2rem; }
+#andere { display: grid; gap: 0.3rem; min-width: 13rem; }
+.zeile { display: flex; align-items: center; gap: 0.6rem; color: var(--f); }
+.kopf { width: 2rem; height: 2rem; flex: none; fill: var(--f); }
+#andere .zeile { min-height: 44px; padding: 0 0.7rem 0 0.4rem; border-radius: var(--rund); border: 1.5px solid transparent; text-align: left;
+    opacity: 1; }
+#andere .zeile:not(:disabled) { border-color: var(--kante); background: color-mix(in srgb, var(--papier) 40%, #fff); }
+#andere .zeile.offen { border-color: var(--f); }
+#andere .term { font-size: 1.75rem; line-height: 1; white-space: nowrap; }
+.aus { margin-left: auto; min-width: 1.6rem; }
+.haken { width: 1.6rem; height: 1.6rem; fill: none; stroke: var(--f); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+#mein { display: grid; justify-items: center; gap: 0.2rem; }
+#mein .kopf { width: 2.7rem; height: 2.7rem; margin-bottom: 1.5rem; }
+#mein .term { display: flex; align-items: center; font-size: 2.6rem; line-height: 1; }
+.mal { white-space: nowrap; padding: 0 0.1em 0 0.12em; }
+.rad { display: grid; justify-items: center; width: max(60px, 4.1rem); border: 1.5px solid var(--kante); border-radius: 0.9rem;
+  background: linear-gradient(#ecd3ab, #fffaf0 32%, #fffaf0 68%, #ecd3ab); }
+.rad button { width: 100%; height: 44px; display: grid; place-items: center; }
+.rad button:active { background: #dfc19966; }
+.rad svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.rad output { width: 100%; text-align: center; cursor: ns-resize; touch-action: none; padding: 0.02em 0; }
+#mein .term { padding-bottom: 1.5rem; }
+.rad { position: relative; }
+.rad small { position: absolute; top: calc(100% + 0.55rem); font: 500 1rem/1.2 Jost, sans-serif; color: var(--leise); }
+.rad.fest { overflow: visible; border-color: transparent; background: none; width: auto; min-width: 1.4em; }
+.rad.fest button { display: none; }
+#tun { display: grid; justify-items: center; gap: 0.35rem; min-width: 10.5rem; }
+#uhr { height: max(52px, 3.4rem); display: grid; grid-auto-flow: column; place-items: center; place-content: center; font-size: 2.5rem;
+    line-height: 1; }
+#tag { color: var(--leise); font-size: 1.05rem; white-space: nowrap; }
+.laeuft .rad button { opacity: 0.25; }
+
+/* Schilder am Weg */
+.am { position: absolute; left: 0; top: 0; font: 400 1.35rem/1 "Mathe", sans-serif; white-space: nowrap;
+    padding: 0.24rem 0.5rem 0.28rem;
+  border-radius: 0.5rem; background: #fffaf0; color: var(--f, var(--text)); border: 2px solid var(--f, var(--text)); }
+.am .br { font-size: 0.8em; }
+.am.gold { background: var(--gold); border-color: #a9791a; color: #3b2417; }
+.am.alt { display: none; }
+
+/* Was der offene Tipp meint: Felder am Weg und Terme im Bedienfeld */
+#gemeint i { position: absolute; box-sizing: border-box; border: 3px solid var(--haupt); border-radius: 0.35rem; outline: 2px solid var(--papier);
+    animation: hin 0.9s ease-in-out 2; }
+#andere .zeile.gemeint { border-color: var(--haupt); box-shadow: 0 0 0 1.5px var(--haupt); }
+
+/* Tafel mit der Gleichung */
+#tafel { --k: 1; position: absolute; z-index: 1; transform: translateX(-50%) scale(var(--k)); transform-origin: 50% 0; display: flex; gap: 0;
+    background: var(--papier); border: 1.5px solid var(--kante);
+  border-radius: 1rem; padding: 0.6rem 0.4rem; width: max-content; }
+.block { padding: 0 1.1rem; display: grid; justify-items: center; align-content: start; }
+.block + .block { border-left: 1.5px solid var(--kante); }
+.paar { font-size: 1.05rem; color: var(--leise); }
+.paar b { color: var(--f); }
+.gl { display: table; font-size: 1.5rem; line-height: 1.42; }
+.gl .z { display: table-row; }
+.gl .z span { white-space: nowrap; }
+.gl .z > span { display: table-cell; }
+.gl .l { text-align: right; }
+.gl .g { padding: 0 0.32em; }
+.gl .t { color: var(--leise); font-size: 0.86em; }
+.gl .t:not(:empty)::before { content: "|"; padding: 0 0.4em 0 0.9em; }
+.gl .t .op { margin: 0 0.06em; }
+.gl .letzte > .l, .gl .letzte > .g, .gl .letzte > .r { color: var(--f); }
+.reiter { display: flex; gap: 0.3rem; margin-bottom: 0.2rem; }
+.reiter button { pointer-events: auto; min-width: calc(64px / var(--k)); height: calc(45px / var(--k)); border: 1.5px solid var(--kante);
+    border-radius: 0.6rem; background: #fff; }
+.reiter button { font: inherit; font-size: calc(1.1rem / var(--k)); font-weight: 700; color: var(--f); }
+.reiter button[aria-pressed="true"] { border: 2.5px solid var(--f); }
+.fazit { font-weight: 700; color: var(--f); font-size: 1.1rem; }
+#tafel.innen { position: static; transform: none; zoom: var(--k); padding: 0; margin: 0.3rem auto 0; border: 0; }
+.innen .block { position: relative; padding: 0; }
+.innen .fazit { position: absolute; right: 0; bottom: 0.15rem; }
+.langsam .z, .langsam .fazit { animation: zeile 0.35s both; animation-delay: calc(var(--i, 4) * 0.45s); }
+@keyframes zeile { from { opacity: 0; } }
+
+/* Übersicht am kleinen Bildschirm */
+#leiste-weg { position: absolute; height: 34px; touch-action: none; z-index: 1; }
+.bahn { position: absolute; inset: 9px 0 11px; background: #fff5e4; border: 1.5px solid #c99f69; border-radius: 7px; }
+.bahn i { position: absolute; }
+.nass { top: 0; bottom: 0; background: #7cc5c4; }
+.beere { width: 6px; height: 6px; margin: 4px 0 0 -3px; border-radius: 50%; background: #d21f4c; }
+.fig { width: 10px; height: 10px; top: 0; margin: 1.5px 0 0 -5px; border-radius: 50%; background: var(--f); }
+.fenster { top: -4px; bottom: -4px; border: 2.5px solid var(--text); border-radius: 8px; }
+
+#ende { align-content: center; }
+#ende h2 { display: flex; align-items: center; gap: 0.8rem; }
+.sonnen { display: flex; gap: 0.15rem; }
+.sonne { width: 1.9rem; height: 1.9rem; fill: var(--gold); stroke: #a9791a; stroke-width: 1.8; stroke-linecap: round; }
+.sonne.leer { fill: none; stroke: var(--kante); }
+#ende .worte p + p { margin-top: 0.15rem; }
+
+@media (orientation: portrait) {
+  #satz { min-height: 2.7em; }
+}
+@media (orientation: portrait) and (min-width: 561px) {
+  #feld { gap: 1.2rem; }
+  #andere { min-width: 11rem; }
+  #andere .term { font-size: 1.5rem; }
+  #andere .kopf { width: 1.6rem; height: 1.6rem; }
+  .aus { min-width: 1.2rem; }
+  .haken { width: 1.3rem; height: 1.3rem; }
+  #tun { min-width: 9rem; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .stand small::before { content: "/"; }
+  .stand { gap: 0.1rem; }
+  .stand svg { width: 1.2rem; height: 1.2rem; margin-right: 0.04rem; }
+  .stand small { margin: 0 -0.02rem; }
+  #zaehler { gap: 0.5rem; font-size: 0.95rem; }
+  #andere { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; min-width: 0; }
+  #andere .zeile { padding: 0 0.45rem 0 0.25rem; gap: 0.3rem; flex: none; }
+  #andere .term { font-size: 1.32rem; }
+  #andere .kopf { width: 1.4rem; height: 1.4rem; }
+  /* Haken an der Ecke: Die Reihe bricht sonst um, wenn er dazukommt */
+  #andere .zeile { position: relative; }
+  .aus { position: absolute; right: -0.4rem; top: -0.6rem; min-width: 0; }
+  .haken { width: 1.15rem; height: 1.15rem; padding: 0.1rem; border-radius: 50%; background: var(--f); stroke: #fff; stroke-width: 4; }
+  #mein .kopf { width: 1.9rem; height: 1.9rem; }
+  #mein .term { font-size: 2.2rem; }
+  .zeile { gap: 0.35rem; }
+  .gl { font-size: 1.3rem; line-height: 1.34; }
+  .block { padding: 0 0.7rem; }
+  .paar, .fazit { font-size: 0.95rem; }
+  .am { font-size: 1.15rem; padding: 0.18rem 0.38rem 0.2rem; }
+  .am.fremd { display: none; } /* nur das Schild zur offenen Gleichung */
+}
+/* klein: Term und Los nebeneinander, die anderen Terme darüber */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #feld { flex-flow: row wrap; gap: 0.4rem 0.6rem; justify-content: center; align-content: center; }
+  #andere { width: 100%; min-height: 44px; }
+  #mein .kopf { width: 1.6rem; height: 1.6rem; margin-bottom: 1.4rem; }
+  #mein .term { font-size: 2rem; padding-bottom: 1.4rem; }
+  #mein .zeile { gap: 0.25rem; }
+  .rad { width: 54px; }
+  .rad small { font-size: 0.95rem; }
+  .mal .op { margin: 0 0.15em; }
+  #tun { min-width: 0; flex: 1; margin-bottom: 1.2rem; }
+  #tun .haupt, #uhr { min-width: 0; width: 100%; max-width: 9rem; padding: 0; }
+  #uhr { font-size: 1.7rem; }
+  #tag { font-size: 0.95rem; }
+  h1 { font-size: 1rem; letter-spacing: -0.01em; margin-right: 0.45rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #satz { min-height: 4em; line-height: 1.33; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 20.4rem; }
+  .rad { width: 50px; }
+  #mein .term { font-size: 1.8rem; }
+  #mein .kopf { width: 1.35rem; height: 1.35rem; }
+  #tag { font-size: 0.9rem; }
+  #satz { min-height: 3.75em; }
+  #pult { gap: 0.25rem; }
+  #andere { gap: 0 0.2rem; }
+  #andere .term { font-size: 1.22rem; }
+  #uhr { height: 48px; }
+  #ende { align-content: stretch; }
+}

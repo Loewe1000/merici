@@ -190,6 +190,8 @@ export function folge(frei, w) {
   const rest = frei - w;
   return rest < 0 ? "klemmt" : rest === 0 ? "zu" : rest < KLEINSTER ? "welkt" : "liegt";
 }
+/** Ein ausgerechneter Winkel steht ab jetzt am Teil */
+export const trageEin = (t, ecke) => (t.zeigt.includes(ecke) ? t : { ...t, zeigt: [...t.zeigt, ecke].sort(), gelernt: true });
 /** Zug ausführen. wer: "ich" | "rudi". Ein zu großes Teil bleibt in der Auslage, der Zug ist trotzdem vorbei */
 export function lege(p, wer, platz, ecke, b) {
   const t = p.auslage[platz],
@@ -200,7 +202,7 @@ export function lege(p, wer, platz, ecke, b) {
   p.zug++;
   p.gebraucht++;
   if (art === "klemmt") {
-    if (!t.zeigt.includes(ecke)) p.auslage[platz] = { ...t, zeigt: [...t.zeigt, ecke].sort(), gelernt: true };
+    p.auslage[platz] = trageEin(t, ecke);
     return { ...erg, frei: bl.frei };
   }
   p.auslage[platz] = null;

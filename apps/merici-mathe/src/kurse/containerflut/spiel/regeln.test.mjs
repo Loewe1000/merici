@@ -29,6 +29,8 @@ import {
   zufallslage,
   zugebaut,
 } from "./regeln.js";
+import { gilt, gutePlaetze, ortswort, tipp } from "./tipps.js";
+import { wuerfel } from "../../spielwerk/zufall.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
   FEST = LEVEL.filter((l) => !l.zufall),
@@ -187,4 +189,126 @@ test("Plan von oben: eine Zahl je Fläche gleicher Höhe", () => {
     [1, 1.5, 2],
     [3, 1.5, 0],
   ]);
+});
+/** Kind, das Stufe 3 folgt. Bis Paket `ab` legt es irgendwie */
+function folgt(lage, ab, w) {
+  let p = neuePartie(lage),
+    platz = { x: 0, z: 0 };
+  const verlauf = [];
+  let gefragt = false;
+  for (let heber = 2; !ergebnis(p);) {
+    const v = p.pakete[p.i],
+      { l, b } = vorgabe(v, p.raum);
+    if (keinPlatz(p)) {
+      p = anDenKai(p);
+      continue;
+    }
+    let f = { l, b };
+    const passe = () => (platz = { x: Math.min(platz.x, p.raum.l - f.l), z: Math.min(platz.z, p.raum.b - f.b) });
+    passe();
+    if (verlauf.length < ab) {
+      const z = w.wahl(plaetze(p.hoehen, p.raum, v).filter((q) => p.folieRest === null || oberflaeche(q) <= p.folieRest));
+      verlauf.push(p);
+      p = lege(p, z, z.x, z.z).partie;
+      continue;
+    }
+    gefragt = true;
+    for (let i = 0; ; i++) {
+      assert.ok(i < 5, "die Tipps drehen sich im Kreis");
+      const o = { verlauf, heber, sicht: lage.sicht ?? 3 },
+        zwei = tipp(p, f, platz, 2, o),
+        drei = tipp(p, f, platz, 3, o);
+      for (const t of [zwei, drei]) {
+        const text = t.text.replace(/<[^>]+>/g, "");
+        assert.ok(text.length <= 150 && !/[–—*!]|undefined|NaN|null| {2}/.test(text), text);
+      }
+      if (drei.art === "vorbei") return { p, aus: "vorbei" };
+      if (drei.art === "zurueck") {
+        assert.ok(heber-- > 0);
+        p = verlauf.pop();
+        ab = 0;
+        break;
+      }
+      if (drei.art === "kai") return { p, aus: "kai" };
+      if (drei.art === "gut") {
+        verlauf.push(p);
+        p = lege(p, { ...f, h: v / f.l / f.b }, platz.x, platz.z).partie;
+        assert.equal(schaffbar(p), true, "nach dem Tipp noch zu gewinnen");
+        break;
+      }
+      if (drei.art === "platz") platz = { x: drei.ort.x, z: drei.ort.z };
+      if (drei.art === "drehen") f = { l: f.b, b: f.l };
+      if (drei.art === "form") {
+        // verraten ist nur ein Maß, und zwar eines, das noch nicht stimmt
+        assert.deepEqual(drei.text.replace(/<[^>]+>/g, "").match(/\d+(?=\u202fm(?!³))/g), [String(v / f.l / f.b === drei.form.h ? drei.form.l : drei.form.h)]);
+        assert.ok(v / f.l / f.b !== drei.form.h || f.l !== drei.form.l, "sagt etwas Neues");
+        assert.ok(gutePlaetze(p).some((q) => q.h === drei.form.h));
+        f = { l: drei.form.l, b: drei.form.b };
+      }
+      passe();
+    }
+  }
+  return { p, aus: gefragt ? ergebnis(p) : "ohne Tipp" };
+}
+test("Tipps in Stufen: Wer Stufe 3 folgt, lädt jedes Schiff, auch nach Fehlern", () => {
+  const w = wuerfel(8),
+    zaehle = {};
+  for (const lage of [...FEST, ...Array.from({ length: 12 }, (_, i) => zufallslage(i * 53 + 2))]) {
+    assert.equal(folgt(lage, 0, w).aus, "geschafft", lage.id);
+    for (const ab of [1, 1, 2, 3]) {
+      const { aus } = folgt(lage, ab, w);
+      zaehle[aus] = (zaehle[aus] ?? 0) + 1;
+    }
+  }
+  assert.ok(!zaehle.verloren && zaehle.geschafft > zaehle.vorbei, JSON.stringify(zaehle));
+});
+test("Tipps in Stufen: In jeder Form und an jedem Platz steht ein ganzer Satz, Stufe 2 verrät nie den Zug", () => {
+  const w = wuerfel(21),
+    arten = new Set();
+  for (const lage of [...FEST, ...Array.from({ length: 15 }, (_, i) => zufallslage(i * 23 + 1)), zufallslage(368)])
+    for (let p = neuePartie(lage); !ergebnis(p);) {
+      if (keinPlatz(p)) {
+        p = anDenKai(p);
+        continue;
+      }
+      const alle = [];
+      for (let l = 1; l <= p.raum.l; l++)
+        for (let b = 1; b <= p.raum.b; b++) for (let x = 0; x + l <= p.raum.l; x++) for (let z = 0; z + b <= p.raum.b; z++) alle.push([{ l, b }, { x, z }]);
+      for (const [f, platz] of w.mische(alle).slice(0, 40)) {
+        const [zwei, drei] = [2, 3].map((n) => tipp(p, f, platz, n, { heber: 2, sicht: lage.sicht ?? 3 }));
+        for (const t of [zwei, drei]) {
+          const text = t.text.replace(/<[^>]+>/g, "");
+          assert.ok(text.length <= 150 && !/[–—*!]|undefined|NaN|null| {2}/.test(text), text);
+        }
+        arten.add(zwei.art);
+        if (["vorbei", "zurueck", "kai"].includes(zwei.art)) continue;
+        assert.notEqual(zwei.text, drei.text);
+        assert.ok(!/Lass das Paket ab|Schiebe|Mach das/.test(zwei.text));
+      }
+      const gut = gutePlaetze(p);
+      if (!gut.length) break;
+      const q = w.wahl(gut);
+      p = lege(p, q, q.x, q.z).partie;
+    }
+  assert.ok(["gut", "platz", "form"].every((a) => arten.has(a)));
+});
+test("Offener Tipp: bleibt, bis er befolgt ist, und geht zu, wenn er nicht mehr stimmt", () => {
+  const p = neuePartie(LAGE), // 12 m³
+    davor = { form: { l: 4, b: 3 }, platz: { x: 0, z: 0 }, h: 1 },
+    ort = { x: 0, z: 0 };
+  const form = { art: "form", form: { l: 3, b: 2, h: 2 } };
+  assert.ok(gilt(form, p, { l: 4, b: 2 }, ort, davor), "4 m mal 2 m ergibt keine 2 m Höhe");
+  assert.ok(!gilt(form, p, { l: 2, b: 3 }, ort, davor), "2 m hoch, wie verlangt");
+  const platz = { art: "platz", ort: { x: 0, z: 1 } },
+    da = { form: { l: 3, b: 2 }, platz: ort, h: 2 };
+  assert.ok(gilt(platz, p, da.form, ort, da) && !gilt(platz, p, da.form, { x: 0, z: 1 }, da) && !gilt(platz, p, { l: 2, b: 3 }, ort, da));
+  assert.ok(gilt({ art: "gut" }, p, da.form, ort, da) && !gilt({ art: "gut" }, p, { l: 2, b: 3 }, ort, da) && !gilt({ art: "gut" }, p, da.form, { x: 1, z: 0 }, da));
+  assert.ok(gilt({ art: "zurueck" }, p, { l: 1, b: 1 }, { x: 2, z: 1 }, da));
+});
+test("Ortsangaben: z wächst nach vorn, was den Raum überspannt, wird nicht genannt", () => {
+  const r = { l: 4, b: 3, h: 3 };
+  assert.equal(ortswort(r, { x: 0, z: 0, l: 2, b: 2 }), "nach hinten links");
+  assert.equal(ortswort(r, { x: 0, z: 2, l: 4, b: 1 }), "nach vorn");
+  assert.equal(ortswort(r, { x: 1, z: 0, l: 2, b: 1 }), "hinten in die Mitte");
+  assert.equal(ortswort(r, { x: 0, z: 0, l: 4, b: 3 }), "");
 });

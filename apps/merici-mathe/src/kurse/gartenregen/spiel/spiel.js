@@ -5,6 +5,7 @@ import {
   abstand, anfang, bestwert, BUCHSTABEN, einwand, giesse, musterzug, R_MAX, R_MIN, R_SCHRITT, richtung, rund, SCHRITT, summe, versatz,
     warumTrocken, zufallslage,
 } from "./regeln.js";
+import { rat } from "./tipps.js";
 
 const PFEIL = { minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>' };
@@ -22,12 +23,34 @@ const RAD = {
 
 export function baueSpiel(r, szene) {
   const { $, klang, melde } = r;
+  let gezeigt = null; // zuletzt geöffnete Stufe 3: { text, sprenger }
   let level = null, ort = {}, lage = null, zug = [], aktiv = 0, phase = "leer", lauf = 0, tag = 1, saat = 0, geoBenutzt = false, tage = [],
     partien = 0, laeufe = 0, schon = false, // je Garten: verlorene Partien, wie oft das Wasser lief, schon einmal geschafft
-    platz = "karte", vorGedreht = 0;
+    platz = "karte", vorGedreht = 0,
+    marken = []; // was der offene Tipp meint: Ringe um Blumen, Katzen, Hähne. Sie bleiben, bis das Wasser läuft oder es getan ist
   const sage = (html, meldung) => r.satz(`<span>${html}</span>`, meldung);
   const viele = () => lage.sprenger > 1;
   const name = (i) => (viele() ? `Sprenger ${BUCHSTABEN[i]}` : "Sprenger");
+
+  /** Tippstufen 2 und 3: Text zum jetzigen Stand, das Gemeinte bekommt im Garten einen Ring */
+  function tippe(stufe) {
+    if (phase === "ende" && tage.at(-1)?.geschafft) return "Dieser Garten ist geschafft.";
+    const t = rat(lage, zug, stufe, aktiv);
+    marken = t.marken;
+    if (t.hilft) aktiv = t.hilft.sprenger; // der genannte Sprenger ist gewählt, das Kind kann es gleich oder am nächsten Morgen tun
+    gezeigt = stufe === 3 ? { text: t.text, sprenger: aktiv } : null;
+    zeige(false);
+    return t.text;
+  }
+  /** Stufen ab der genannten. Der Rahmen zählt nur neu, wenn sich die Liste ändert, darum kommt erst eine leere */
+  function tippsAb(stufe) {
+    gezeigt = null;
+    const rest = { erklaerung: erklaere, mehr: [{ text: "Von vorn", tu: vonVorn }] };
+    r.hilfe(rest);
+    r.hilfe({ ...rest, tipp: [level.tipp, { text: () => tippe(2) }, { text: () => tippe(3) }].slice(stufe - 1) });
+  }
+  // Ist der letzte Tipp erledigt, beginnt der nächste wieder mit dem Blick auf die Lage
+  r.hoer($("hilfe"), "click", () => gezeigt && rat(lage, zug, 3, gezeigt.sprenger).text !== gezeigt.text && tippsAb(2));
 
   // ---- Partie ----
   function starte(neu, o = {}) {
@@ -38,20 +61,20 @@ export function baueSpiel(r, szene) {
     if (level.zufall) saat = neueSaat();
     r.karteZu();
     r.titel(level.name, ort.nummer);
-    r.hilfe({ tipp: level.tipp, erklaerung: erklaere, mehr: [{ text: "Von vorn", tu: vonVorn }] });
+    tippsAb(1);
     partie();
     if (ort.erklaeren) erklaere();
     else if (level.neu) (platz = "karte"), void r.karte(level.neu, { knopf: "Alles klar" });
   }
   const neuerGarten = () => ((partien = laeufe = 0), (schon = false), (platz = "karte"));
-  /** nochmal: Startstrahl, Radius und Hahn bleiben stehen, der Winkel wird neu geschätzt */
+  /** nochmal: Startstrahl, Radius, Hahn und die Ringe eines Tipps bleiben stehen, der Winkel wird neu geschätzt */
   function partie(nochmal = false) {
     lauf++;
     lage = level.zufall ? garten(saat) : level.lage;
     if (level.zufall && r.lies().offen) r.merke({ serie: 0, offen: false }); // mit trockenen Blumen weggegangen
     const neu = anfang(lage);
     zug = nochmal ? zug.map((z, i) => ({ ...z, winkel: neu[i].winkel })) : neu;
-    aktiv = 0;
+    if (!nochmal) (aktiv = 0), (marken = []);
     tag = 1;
     tage = [];
     geoBenutzt = false;
@@ -78,6 +101,8 @@ export function baueSpiel(r, szene) {
   function neueLage() {
     saat = neueSaat();
     neuerGarten();
+    r.karteZu();
+    tippsAb(1);
     partie();
   }
 
@@ -166,7 +191,6 @@ export function baueSpiel(r, szene) {
     $("feld").dataset.aktiv = aktiv;
     $("feld").classList.toggle("still", phase !== "planen");
     $("feld").classList.toggle("laeuft", phase === "wasser");
-    $("pult").style.minHeight = phase === "abend" ? $("pult").offsetHeight + "px" : ""; // Platz für den Bericht, ohne dass der Garten springt
     $("feld").classList.toggle("abend", phase === "abend");
     if ($("geo")) $("geo").disabled = geoBenutzt || phase !== "planen";
     $("los").textContent = phase === "abend" ? "Nächster Tag" : "Wasser an";
@@ -181,6 +205,12 @@ export function baueSpiel(r, szene) {
   function schilder() {
     if (!lage || phase === "leer") return;
     const h = [], punkt = (m, g, d) => szene.schirm([m[0] + Math.cos(g / 57.2958) * d, m[1] + Math.sin(g / 57.2958) * d]);
+    for (const q of marken) {
+      const [orte, d] = { blume: [lage.blumen, 0.5], katze: [lage.katzen, 0.62], hahn: [lage.anschluesse, 0.5] }[q.art], m = orte[q.i],
+        p = szene.schirm(m), g = 2 * Math.abs(szene.schirm([m[0] + d, m[1]]).x - p.x);
+      h.push(`<i class="marke ${q.art} ${q.s === undefined || !viele() ? "" : "s" + q.s}" style="left:${p.x}px;top:${p.y}px;width:${g}px">${
+        q.art === "hahn" ? `<b class="name an">${BUCHSTABEN[q.s]}</b>` : ""}</i>`);
+    }
     if (phase !== "wasser") for (const s of szene.spuren()) {
       const m = lage.anschluesse[s.z.an], p = punkt(m, s.z.start + s.z.winkel / 2, s.rb + 0.42);
       h.push(`<span class="mass s${s.i}${phase === "planen" ? " alt" : ""}" style="left:${p.x}px;top:${p.y}px">${s.z.winkel}°</span>`);
@@ -221,6 +251,7 @@ export function baueSpiel(r, szene) {
   function versetze(an) {
     if (phase !== "planen" || zug.some((z) => z.an === an)) return;
     zug[aktiv] = { ...zug[aktiv], an };
+    if (marken.some((m) => m.art === "hahn" && m.i === an)) marken = [];
     klang.klack();
     zeige();
   }
@@ -310,7 +341,8 @@ export function baueSpiel(r, szene) {
     const h = nah(lage.anschluesse, 30), b = nah(lage.blumen, 28), hahn = h && (!b || h.d <= b.d) ? h.i : -1,
       wer = hahn < 0 ? strahlBei(x, y) : zug.findIndex((z) => z.an === hahn);
     dreh = { id: e.pointerId, x, y, hahn, wer, blume: hahn < 0 && b ? b.i : -1, weit: 0 };
-    if (wer >= 0 && wer !== aktiv) waehle(wer), (dreh.blume = -1);
+    // Auf einer Blume meint ein Tipp den gewählten Sprenger, auch wenn dort der Strahl eines anderen endet. Erst Ziehen nimmt den anderen
+    if (wer >= 0 && dreh.blume < 0) waehle(wer);
     try { $("bild").setPointerCapture(e.pointerId); } catch {}
   });
   r.hoer($("bild"), "pointermove", (e) => {
@@ -318,6 +350,7 @@ export function baueSpiel(r, szene) {
     const o = $("bild").getBoundingClientRect(), d = Math.hypot(e.clientX - o.left - dreh.x, e.clientY - o.top - dreh.y);
     dreh.weit = Math.max(dreh.weit, d);
     if (dreh.weit < 8 || (dreh.hahn >= 0 && dreh.wer < 0)) return;
+    if (dreh.wer >= 0) waehle(dreh.wer);
     const p = szene.feldpunkt(e), m = lage.anschluesse[zug[aktiv].an];
     if (p && abstand(m, p) > 0.3) drehe(richtung(m, p));
   });
@@ -341,6 +374,7 @@ export function baueSpiel(r, szene) {
     laeufe++;
     if (level.zufall && !e.geschafft && !schon) r.merke({ offen: true });
     phase = "wasser";
+    marken = [];
     zieh = dreh = null;
     loslassen();
     klang.klack();
@@ -532,7 +566,10 @@ export function baueSpiel(r, szene) {
     if (!quer) return platz === "rad" ? { x: (B - Math.min(b, B - 16)) / 2, y: f.y + 4, b: Math.min(b, B - 16) } : { x, y: H - h - x, b: breit };
     if (H <= 500) return { x, y: platz === "rad" ? p.offsetTop : H - h - 8, b: breit };
     const s = ($("feld").querySelector(".heute") ?? $("satz")).getBoundingClientRect().bottom - $("blatt").getBoundingClientRect().top;
-    return { x: x + 12, y: platz === "rad" ? Math.max(s + 14, $("feld").getBoundingClientRect().top - h - 14) : s + 14, b: breit - 24 };
+    // eine hohe Karte rückt nach oben, damit die Winkel frei bleiben
+    const stell = $("feld").querySelector(".stell")?.getBoundingClientRect().top - $("blatt").getBoundingClientRect().top - h - 8,
+      hoch = $("feld").offsetHeight ? Math.max($("satz").offsetTop + p.offsetTop + $("satz").offsetHeight + 6, Math.min(s + 14, stell)) : s + 14;
+    return { x: x + 12, y: platz === "rad" ? Math.max(s + 14, $("feld").getBoundingClientRect().top - h - 14) : hoch, b: breit - 24 };
   });
   szene.beiFahrt(schilder);
   r.beiMass(() => {
@@ -549,6 +586,8 @@ export function baueSpiel(r, szene) {
       stand: () => ({ level: level?.id, phase, tag, tage: lage?.tage, aktiv, zug, summe: summe(zug), ziel: lage?.ziel, blumen: tage.at(-1)?.blumen,
         katzen: tage.at(-1)?.katzen, geoBenutzt, fuehrt: r.fuehrt() }),
       lage: () => lage,
+      marken: () => marken,
+      rat: (stufe) => rat(lage, zug, stufe, aktiv),
       raffer: (x) => szene.w.raffer(x),
       punkt: (x, y) => szene.schirm([x, y]),
       muster: () => musterzug(lage),

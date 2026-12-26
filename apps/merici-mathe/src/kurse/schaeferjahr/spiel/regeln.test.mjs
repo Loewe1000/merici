@@ -6,6 +6,7 @@ import {
   amZiel, anfang, ANTEILE, bedarf, besteFlaeche, bestes, bestesOhneRechnen, einwand, erreichbar, faustregel, grasflaeche, graszellen, kosten,
   luecken, MIN, muster, passt, planPaar, quadrate, rueckblick, rundweg, seiten, sommer, teileGras, zaunlaenge, zaunstuecke, zauntafel, zufallslage,
 } from "./regeln.js";
+import { gilt, rat, tipp, weidenPassen } from "./tipps.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level), FEST = LEVEL.filter((l) => l.lage), EINE = FEST.filter((l) => l.lage.arten.length === 1);
 const schaf = (preis = 4, gras = 4, ertrag = 3) => ({ art: "schaf", preis, gras, ertrag });
@@ -273,6 +274,90 @@ test("Rückblick nennt einen wahren Grund", () => {
   const lang = sommer(m, anfang(m), { weiden: [{ x: 0, y: 0, b: 5, h: 1 + 1 }], kauf: [2], zaun: 8 }).bilanz;
   assert.equal(rueckblick(m, [lang]).was, "vorrat");
   assert.equal(rueckblick(l, spielePlan(l, muster(l)).verlauf)?.was ?? "frei", "frei");
+});
+/** Kind, das Stufe 3 folgt: Weide wie gezeigt, Zaun und Tiere nach den Rechnungen im Tipp. Zählt, was es dabei selbst entscheiden muss */
+function folgt(lage, stand = anfang(lage)) {
+  const arten = [];
+  while (stand.nr <= lage.sommer) {
+    let zug = { weiden: stand.weiden, kauf: lage.arten.map(() => 0), zaun: 0 };
+    for (let i = 0; ; i++) {
+      assert.ok(i < 9, "Tipps drehen sich im Kreis");
+      const zwei = tipp(lage, stand, zug, 2), drei = tipp(lage, stand, zug, 3);
+      assert.equal(zwei.art, drei.art);
+      for (const t of [zwei, drei]) {
+        const text = t.text.replace(/<[^>]+>/g, "");
+        assert.ok(text.length < 175 && !/[—–*!]|undefined|NaN| {2}\S*undefined/.test(text), text);
+        assert.ok((text.match(/[.:](\s|$)/g) ?? []).length <= 3, "mehr als zwei Sätze: " + text);
+      }
+      if (zwei.art === "weide") assert.ok(!zwei.weide && drei.weide && passt(lage, [drei.weide]));
+      arten.push(drei.art);
+      if (drei.art === "vorbei") return { arten, stand };
+      if (drei.art === "gut") break;
+      const soll = rat(lage, stand, zug.weiden);
+      if (drei.art === "weide") zug = { ...zug, weiden: soll };
+      if (drei.art === "weide") assert.ok(weidenPassen(lage, stand, soll), "Stufe 3 zeigt eine Weide, die passt");
+      if (drei.art === "zaun") zug = { ...zug, zaun: Math.max(0, zaunlaenge(lage, zug.weiden) - stand.zaun) };
+      if (drei.art === "herde") {
+        const k = drei.knopf, platz = Math.floor(grasflaeche(lage, zug.weiden[k]) / bedarf(lage, k, stand.nr)), ohne = zug.kauf.map((n, j) => (j === k ? 0 : n));
+        const geld = Math.floor(kosten(lage, stand, { ...zug, kauf: ohne }).rest / lage.arten[k].preis);
+        zug = { ...zug, kauf: ohne.map((n, j) => (j === k ? Math.max(0, Math.min(platz - stand.tiere[k], geld)) : n)) };
+      }
+    }
+    assert.equal(einwand(lage, stand, zug), null);
+    stand = sommer(lage, stand, zug).stand;
+    assert.ok(stand.nr > lage.sommer || erreichbar(lage, stand), "nach dem Tipp noch zu gewinnen");
+  }
+  return { arten, stand };
+}
+test("Tipps in Stufen: Wer Stufe 3 folgt und rechnet, gewinnt jedes Level, auch nach einem schwachen Anfang", () => {
+  const lagen = [...FEST.map((l) => l.lage), ...Array.from({ length: 25 }, (_, i) => zufallslage(i * 131 + 9))];
+  for (const [nr, lage] of lagen.entries()) {
+    const { stand, arten } = folgt(lage);
+    assert.ok(amZiel(lage, stand.tiere), `${nr}: ${stand.tiere} von ${lage.ziel}`);
+    assert.ok(arten.includes("weide") && arten.includes("herde"), "Weide und Herde bleiben zwei Schritte");
+    // erster Sommer mit einem einzigen Tier auf der Anfangsweide
+    const zug = { weiden: lage.weiden, kauf: lage.arten.map((_, i) => (i ? 0 : 1)), zaun: zaunlaenge(lage, lage.weiden) };
+    const spaeter = sommer(lage, anfang(lage), zug).stand, e = folgt(lage, spaeter);
+    assert.equal(e.arten[0] === "vorbei", !erreichbar(lage, spaeter));
+    if (e.arten[0] !== "vorbei") assert.ok(amZiel(lage, e.stand.tiere), `${nr} nach schwachem Anfang: ${e.stand.tiere}`);
+  }
+});
+test("Tipps: hoffnungsloser Stand, zu viel Zaun, zu viele Tiere, zwei Herden", () => {
+  const l = LEVEL.find((q) => q.id === "schaefer-4").lage, st = { ...anfang(l), nr: 4, geld: 3 };
+  assert.equal(tipp(l, st, { weiden: l.weiden, kauf: [0], zaun: 0 }, 3).art, "vorbei");
+  const gut = rat(l, anfang(l), l.weiden), f = zaunlaenge(l, gut), platz = Math.floor(grasflaeche(l, gut[0]) / 5);
+  assert.match(tipp(l, anfang(l), { weiden: gut, kauf: [0], zaun: f + 1 }, 2).text, /mehr Zaun/);
+  assert.match(tipp(l, anfang(l), { weiden: gut, kauf: [platz + 1], zaun: f }, 2).text, /reicht nicht/);
+  const z = LEVEL.find((q) => q.id === "schaefer-7").lage, eins = tipp(z, { ...anfang(z), nr: 3, geld: 44, zaun: 20, tiere: [1, 1] },
+    { weiden: z.weiden, kauf: [0, 0], zaun: 0 }, 3);
+  assert.ok(eins.weide && !Array.isArray(eins.weide), "nur eine der beiden Weiden");
+});
+test("Tipps: Getrennte Weiden sollen zusammenrücken, solange das Zaun spart", () => {
+  const z = LEVEL.find((q) => q.id === "schaefer-7").lage, st = anfang(z), zug = { weiden: z.weiden, kauf: [0, 0], zaun: 0 };
+  const zwei = tipp(z, st, zug, 2), drei = tipp(z, st, zug, 3);
+  assert.equal(zwei.art, "weide");
+  assert.match(zwei.text, /zusammen/);
+  assert.match(drei.text, /direkt daneben/);
+  const soll = rat(z, st, z.weiden);
+  assert.ok(zaunlaenge(z, soll) < zaunlaenge(z, [soll[0]]) + zaunlaenge(z, [soll[1]]) && weidenPassen(z, st, soll));
+});
+test("Tipps: Bleibt viel Geld übrig, geht es ums Sparen, und Stufe 2 sagt nicht dasselbe wie Stufe 3", () => {
+  const l = LEVEL.find((q) => q.id === "schaefer-7").lage, st = { ...anfang(l), nr: 2, geld: 30, zaun: 16, tiere: [2, 2] };
+  const zug = { weiden: rat(l, { ...st, nr: 1, geld: 48, zaun: 0, tiere: [0, 0] }, l.weiden), kauf: [0, 0], zaun: 0 };
+  assert.equal(tipp(l, st, zug, 3).art, "gut");
+  assert.match(tipp(l, st, zug, 3).text, /^Spare die übrigen/);
+  assert.match(tipp(l, st, zug, 2).text, /für den nächsten Sommer sparst/);
+});
+test("Offener Tipp: bleibt, bis er befolgt ist, und geht zu, wenn er nicht mehr stimmt", () => {
+  const l = LEVEL.find((q) => q.id === "schaefer-4").lage, st = anfang(l), leer = { weiden: l.weiden, kauf: [0], zaun: 0 };
+  const w3 = tipp(l, st, leer, 3), da = { ...leer, weiden: [w3.weide] }, f = zaunlaenge(l, da.weiden);
+  assert.ok(gilt(w3, l, st, leer, 3) && gilt(w3, l, st, { ...leer, kauf: [1] }, 3) && !gilt(w3, l, st, da, 3), "bis die Weide steht");
+  const z3 = tipp(l, st, da, 3);
+  assert.equal(z3.art, "zaun");
+  assert.ok(gilt(z3, l, st, { ...da, zaun: f - 1 }, 3) && !gilt(z3, l, st, { ...da, zaun: f }, 3), "bis der Zaun reicht");
+  const mit = { ...da, zaun: f }, h3 = tipp(l, st, mit, 3), platz = Math.floor(grasflaeche(l, w3.weide) / 5);
+  assert.equal(h3.art, "herde");
+  assert.ok(gilt(h3, l, st, { ...mit, kauf: [1] }, 3) && !gilt(h3, l, st, { ...mit, kauf: [platz] }, 3), "bis die Weide voll ist");
 });
 test("Texte: kurz, ohne Gedankenstrich und Sternchen, ids fest", () => {
   assert.deepEqual(LEVEL.map((l) => l.id), [...Array.from({ length: 8 }, (_, i) => `schaefer-${i + 1}`), "schaefer-zufall"]);

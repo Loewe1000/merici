@@ -2,6 +2,7 @@
 import { neueSaat } from "../../spielwerk/zufall.js";
 import { bruchTeil, gruppe, teil } from "./kreide.js";
 import * as R from "./regeln.js";
+import { krugnamen, rat, tipp } from "./tipps.js";
 import { kelleHtml, liter, mitBruch, nennerUeber, satz, verloren as warum } from "./worte.js";
 
 const KRUG = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -20,7 +21,9 @@ export function baueSpiel(r, szene) {
     phase = "leer", // spielt, gewonnen, verloren
     nr = 0, // Laufnummer: Abläufe eines alten Abends hören auf
     reihe = 0, // volle Krüge nacheinander
-    zuletzt = -1e9; // Zeit des letzten Zugs gegen Doppeltipps
+    zuletzt = -1e9, // Zeit des letzten Zugs gegen Doppeltipps
+    beraten = -1, // so viele Züge waren gemacht, als zuletzt ein berechneter Tipp aufging
+    offen = null; // offener Tipp der Stufe 2 oder 3: schreibt seinen Text neu, wenn die Krüge nach dem Drehen anders stehen
 
   // ---------- Abend ----------
   function starte(l, o = {}) {
@@ -48,7 +51,7 @@ export function baueSpiel(r, szene) {
     p.kruege.forEach((_, i) => szene.schreibe(i, tafel([])));
     const text = level.zufall ? `Mach ${p.ziel} Krüge genau voll, bevor die ${p.folge.length} Kellen aufgebraucht sind.` : level.text;
     r.satz(text);
-    r.hilfe({ tipp: mitBruch(level.tipp), erklaerung: () => void fuehrung(), mehr: [{ text: "Neu beginnen", tu: () => beginne() }] });
+    tippsAb(1);
     male();
     if (einfuehrung) return void fuehrung();
     const gesehen = r.lies().gesehen ?? [];
@@ -57,6 +60,35 @@ export function baueSpiel(r, szene) {
       void r.karte(level.neu, { knopf: "Los" });
     }
   }
+
+  // ---------- Tipps ----------
+  /** Stufe 2 oder 3 zum jetzigen Stand, das Gemeinte bekommt einen Ring */
+  function stufe(n) {
+    let t = null;
+    const stufe = {
+      text() {
+        beraten = p.zuege.length;
+        offen = () => ($("karte").querySelector("p").innerHTML = stufe.text());
+        t = phase === "verloren" ? { text: "Diese Partie ist vorbei. Beginne neu und öffne den Tipp dann noch einmal.", ziel: null }
+          : tipp(p, n, krugnamen(szene.orte()), quelle);
+        return t.text;
+      },
+      // Erst die richtige Kelle wählen, dann den Krug
+      ziel: () => (t && t.ziel !== null && phase === "spielt" ? szene.rechteck(t.von && t.von !== quelle ? t.von : t.ziel) : null),
+      zu: () => (offen = null),
+    };
+    return stufe;
+  }
+  /** Stufen ab der genannten. Der Rahmen zählt nur neu, wenn sich die Liste ändert, darum kommt erst eine leere */
+  function tippsAb(n) {
+    beraten = -1;
+    const rest = { erklaerung: () => void fuehrung(), mehr: [{ text: "Neu beginnen", tu: () => beginne() }] };
+    r.hilfe(rest);
+    r.hilfe({ ...rest, tipp: [mitBruch(level.tipp), stufe(2), stufe(3)].slice(n - 1) });
+  }
+  // Nach dem nächsten Zug beginnt der Tipp wieder mit dem Blick auf die Lage
+  r.hoer($("hilfe"), "click", () => beraten >= 0 && beraten !== p.zuege.length && tippsAb(2));
+
   function male() {
     r.zaehler(`<span class="paar" role="text" aria-label="${p.voll} von ${p.ziel} Krügen voll">${KRUG}${p.voll} von ${p.ziel}</span>` +
       `<span class="paar" role="text" aria-label="noch ${R.rest(p)} Kellen">${KELLE}${R.rest(p)}</span>`);
@@ -142,12 +174,14 @@ export function baueSpiel(r, szene) {
     klang.tipp();
     szene.waehle(was);
     r.satz(was === "haken" ? satz.vomHaken(p.haken) : satz.vonSchiene(R.dran(p)), true);
+    if (offen) r.ende(null); // misst neu: Der Ring rückt von der Kelle zum Krug
   }
 
   // ---------- Ende ----------
   const kellenWort = (n) => (n === 1 ? "eine Kelle" : `${n} Kellen`);
   async function gewonnen(meine) {
     $("blatt").classList.remove("giesst");
+    r.karteZu();
     szene.feier();
     klang.jubel();
     melde.geschafft?.();
@@ -256,7 +290,7 @@ export function baueSpiel(r, szene) {
   let breite = 0;
   r.beiMass(() => {
     const b = $("blatt").clientWidth;
-    if (b !== breite) $("pult").style.minHeight = "";
+    if (b !== breite) $("pult").style.minHeight = "", offen?.();
     breite = b;
   });
   r.hoer($("bild"), "pointerdown", (e) => {
@@ -324,6 +358,11 @@ export function baueSpiel(r, szene) {
       if (z.haken) return haenge();
       if (z.vomHaken !== (quelle === "haken")) waehle(z.vomHaken ? "haken" : "kelle");
       await giesse(z.krug);
+    },
+    /** tut, was Tippstufe 3 rät */
+    async schritt() {
+      const { zug: z } = rat(p);
+      if (z) await probe.spiele(z);
     },
     async loese(schritte = 99) {
       const meine = nr;

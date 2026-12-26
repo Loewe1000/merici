@@ -7,7 +7,7 @@ import { baueSzene } from "./szene.js";
 export async function starteSpiel(element, optionen) {
   const r = await baueRahmen(element, optionen, css);
   const szene = baueSzene(r),
-    spiel = baueSpiel(r, szene);
+    spiel = baueSpiel(r, szene, optionen);
   if (import.meta.env.DEV) element.probe = spiel.probe;
   return {
     starte: spiel.starte,

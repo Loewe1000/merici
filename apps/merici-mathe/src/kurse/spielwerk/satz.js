@@ -1,4 +1,4 @@
-// Formelsatz ohne Bibliothek: Variablen kursiv, Ziffern gerade, echte Brüche, schmale Lücke in großen Zahlen. Schrift: KaTeX („Mathe“).
+// Formelsatz ohne Bibliothek: Variablen kursiv, Ziffern gerade, echte Brüche, schmale Lücke in großen Zahlen. Schrift: „Mathe“ (Fira Math).
 export const MINUS = "−";
 const LUECKE = "\u202f";
 export const v = (b) => `<i class="v">${b}</i>`;

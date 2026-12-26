@@ -2,9 +2,10 @@
 import * as THREE from "three";
 import { baueWelt, KURVE } from "../../spielwerk/welt.js";
 import { ente, otterboot } from "./figuren.js";
-import { berge, FARBEN, himmel, kanalbau, masse, wolke } from "./modelle.js";
+import { berge, FARBEN, himmel, kanalbau, laenge, masse, wolke } from "./modelle.js";
 
 const BLASEN = 200;
+const FLUG = 2.7; // Sekunden für die Fahrt zur nächsten Schleuse
 
 export function baueSzene(r) {
   const w = baueWelt(r, {
@@ -12,7 +13,7 @@ export function baueSzene(r) {
     umgebung: 0.36,
     oeffnung: 24,
     schatten: 15,
-    nebel: { farbe: 0xf3dcc0, von: 1.5, bis: 8, relativ: true },
+    nebel: { farbe: 0xcfe4e4, von: 1.35, bis: 4.2, relativ: true },
     sonne: { farbe: 0xffe2b8, staerke: 2.6, ort: [-9, 17, 13] },
     licht: { oben: 0xe6f1ff, unten: 0x9a8468, staerke: 1.0 },
   });
@@ -49,6 +50,12 @@ export function baueSzene(r) {
   let k = null, // Kanal
     m = masse(false),
     bau = null,
+    alt = null, // die verlassene Schleuse, während das Land vor der neuen versinkt
+    danach = [], // die nächsten Schleusen [{ k, saat, mehr }]: Man sieht sie am Ende des Kanals. mehr: dahinter kommt noch eine
+    mehr = false,
+    flug = false,
+    weit = 36, // Abstand der Schleusen, wächst mit dem Abstand der Kamera
+    klar = 0, // Morgendunst: 0 verbirgt die nächste Schleuse, solange man hier rechnet, 1 gibt den Blick frei
     saat = 1,
     hoehen = [], // dm
     wellen = [], // je Becken { a: Ausschlag, t: Zeit, seite }
@@ -56,13 +63,12 @@ export function baueSzene(r) {
     linienWerte = [],
     fuge = null, // gestrichelte Linie auf der gemeinsamen Höhe
     zufluss = null, // { x, richtung, staerke }
-    unterwegs = null, // das Boot fährt: { x, y, z, dreh } statt zu schwimmen
+    unterwegs = null, // das Boot fährt: { x, z, dreh } in der Schleuse, statt nur zu schwimmen
     naechste = 0,
     tor = 0, // Flügel des Torhauses, 0 zu, 1 offen
-    enten = [],
     luft = 0; // Pixel, die oben für die Erklärkarte frei bleiben
   /** Welche Bauform füllt die freie Fläche besser: breite oder schmale, hohe Becken? */
-  const hochkant = () => {
+  const hochkant = (k) => {
     const f = r.frei(),
       einheiten = k.h.reduce((a, _, i) => a + (k.breit?.[i] ?? 1), 0),
       [quer, hoch] = [false, true].map((x) => {
@@ -73,37 +79,64 @@ export function baueSzene(r) {
     return hoch > quer;
   };
 
-  function stelleKanal(neu, neueSaat) {
-    k = neu;
-    saat = neueSaat;
-    if (bau) w.entsorge(bau.gruppe);
-    m = masse(hochkant());
-    bau = kanalbau(k, m, saat);
-    w.szene.add(bau.gruppe);
-    linien = fuge = null;
-    zufluss = null;
-    kulisse.position.y = m.H - 6.8;
-    otter.gruppe.scale.setScalar(m.B * 0.36);
-    enten = [];
+  /** Eine Schleuse mit Ente. dann: die Schleusen dahinter, sie hängen am Ende des Kanals */
+  function baue({ k, saat, mehr }, dann, tiefe = 0) {
+    const m = masse(hochkant(k)),
+      n = dann[0],
+      b = kanalbau(k, m, saat, n ? masse(hochkant(n.k)).B * (n.k.breit?.[n.k.boot] ?? 1) : mehr ? m.B : null, weit);
+    Object.assign(b, { k, m, saat, enten: [] });
     const frei = k.h.findIndex((h, i) => i !== k.boot && h === Math.max(...k.h.filter((_, j) => j !== k.boot)));
     if (!w.ruhig && frei >= 0) {
       const e = ente();
       e.scale.setScalar(m.B * 0.3);
-      bau.gruppe.add(e);
-      enten.push({ e, i: frei });
+      b.gruppe.add(e);
+      b.enten.push({ e, i: frei });
     }
+    b.becken.forEach((q, i) => q.wasser.setze(() => k.h[i] * m.D));
+    b.haus.wasserstand(k.h[k.boot] * m.D);
+    if (tiefe) b.zone.visible = false;
+    if (tiefe > 1) b.lauf.gruppe.visible = false; // ganz hinten endet das Land
+    b.nach = n && tiefe < 2 ? baue(n, dann.slice(1), tiefe + 1) : null;
+    if (b.nach) (b.gruppe.add(b.nach.gruppe), haengeAn(b, k.ziel.h * m.D));
+    return b;
+  }
+  /** Wasser im Kanal hinter dem Tor auf y, die nächste Schleuse liegt so hoch, dass ihr Boot dort schwimmt */
+  function haengeAn(b, y) {
+    b.lauf.wasserstand(y);
+    const n = b.nach;
+    if (n) n.gruppe.position.set(b.becken[b.k.boot].mitte + b.lauf.versatz - n.becken[n.k.boot].mitte, y - n.k.h[n.k.boot] * n.m.D, -weit);
+  }
+  function stelleKanal(neu, neueSaat) {
+    k = neu;
+    saat = neueSaat;
+    if (bau) w.entsorge(bau.gruppe);
+    m = masse(hochkant(k));
+    blick();
+    weit = abstand();
+    kulisse.scale.setScalar((1.4 * weit) / 36);
+    kulisse.position.z = (-16 * weit) / 36;
+    uebernimm(baue({ k, saat, mehr }, danach));
+    w.szene.add(bau.gruppe);
     if (linienWerte.length) zeichneLinien();
     bau.haus.oeffne(tor);
   }
-  function blick() {
-    if (!bau) return;
-    const x = bau.lang / 2 + 0.55;
-    w.zeige({ min: [-x, -0.3, -1.2], max: [x, m.H + 1.95, 1.2], richtung: [0, 0.2, 1], rand: [6 + luft, 10, 6, 10] });
+  function uebernimm(neu) {
+    bau = neu;
+    m = bau.m;
+    linien = fuge = null;
+    zufluss = null;
+    kulisse.position.y = m.H - (13 * weit) / 36;
+    otter.gruppe.scale.setScalar(m.B * 0.36);
+  }
+  const abstand = () => Math.max(36, Math.round(w.kamera.position.z * 1.3));
+  function blick(dauer = 0, zu = { k, m }) {
+    const x = laenge(zu.k, zu.m) / 2 + 0.55;
+    void w.zeige({ min: [-x, -0.3, -1.2], max: [x, zu.m.H + 1.95, 1.2], richtung: [0, 0.2, 1], rand: [6 + luft, 10, 6, 10] }, dauer);
   }
   function passeAn() {
-    if (!bau) return;
-    if (m.B !== masse(hochkant()).B) stelleKanal(k, saat);
+    if (!bau || flug) return;
     blick();
+    if (m.B !== masse(hochkant(k)).B || Math.abs(abstand() / weit - 1) > 0.25) stelleKanal(k, saat);
   }
   r.beiMass(passeAn);
 
@@ -119,6 +152,7 @@ export function baueSzene(r) {
   w.jeBild((dt, zeit) => {
     wolken.forEach((n, i) => (n.position.x += dt * 0.12 * (i + 1)) > 44 && (n.position.x = -44));
     otter.jeBild(dt, zeit);
+    w.szene.fog.far = w.szene.fog.near * (1.85 + 1.3 * klar);
     if (bau) {
       hoehen.forEach((_, i) => {
         if (wellen[i]) wellen[i].t += dt;
@@ -130,14 +164,15 @@ export function baueSzene(r) {
         y0 = flaeche(k.boot, 0.5 - l),
         y1 = flaeche(k.boot, 0.5 + l);
       if (unterwegs) {
-        otter.gruppe.position.set(g.x + b.mitte + unterwegs.x, y0 + unterwegs.y, unterwegs.z);
+        otter.gruppe.position.set(g.x + b.mitte + unterwegs.x, g.y + hoehen[k.boot] * m.D + Math.sin(zeit * 3) * 0.02, g.z + unterwegs.z);
         otter.gruppe.rotation.set(0, unterwegs.dreh, 0);
       } else {
-        otter.gruppe.position.set(g.x + b.mitte, (y0 + y1) / 2, 0.1);
+        otter.gruppe.position.set(g.x + b.mitte, g.y + (y0 + y1) / 2, g.z + 0.1);
         otter.gruppe.rotation.set(0, 0, Math.max(-0.3, Math.min(0.3, Math.atan2(y1 - y0, 2 * l * b.b))));
       }
       bau.haus.wasserstand(hoehen[k.boot] * m.D);
-      for (const { e, i } of enten) {
+      bau.lauf.jeBild(zeit);
+      for (const { e, i } of bau.enten) {
         const u = 0.5 + Math.sin(zeit * 0.35) * 0.22;
         e.position.set(bau.becken[i].x0 + u * bau.becken[i].b, flaeche(i, u) - 0.02, -0.2);
         e.rotation.y = Math.cos(zeit * 0.35) > 0 ? 0 : Math.PI;
@@ -211,38 +246,103 @@ export function baueSzene(r) {
   const s = {
     w,
     otter,
-    /** neuer Kanal, sofort da */
-    kanal(neu, neueSaat) {
+    /** neuer Kanal { k, saat, mehr }, sofort da. dann: die Schleusen dahinter */
+    kanal(neu, dann = []) {
+      mehr = neu.mehr;
       unterwegs = null;
+      flug = false;
+      klar = 0;
+      if (alt) w.entsorge(alt.gruppe);
+      alt = null;
+      danach = dann;
       tor = 0;
       linienWerte = [];
-      hoehen = [...neu.h];
+      hoehen = [...neu.k.h];
       wellen = [];
-      stelleKanal(neu, neueSaat);
+      stelleKanal(neu.k, neu.saat);
       otter.stimmung("ruhig");
       otter.schau(0, 0);
+      otter.fahrt(0);
       blick();
     },
-    /** Kanal gleitet von rechts herein, der alte nach links hinaus; das Boot kommt aus dem Tor */
-    async weiter(neu, neueSaat) {
-      const alt = bau,
-        weg = alt.lang / 2 + 20;
-      bau = null;
-      otter.gruppe.visible = false;
-      const von = kulisse.position.x;
-      await w.lauf(0.55, (t) => ((alt.gruppe.position.x = -weg * t), (kulisse.position.x = von - 1.5 * t)), KURVE.rein);
-      w.entsorge(alt.gruppe);
-      s.kanal(neu, neueSaat);
-      tor = 1;
-      bau.haus.oeffne(1);
-      unterwegs = { x: 0, y: 0, z: -3.2, dreh: -Math.PI / 2 };
-      const da = bau;
-      da.gruppe.position.x = 26;
-      await w.lauf(0.6, (t) => ((da.gruppe.position.x = 26 * (1 - t)), (kulisse.position.x = von - 1.5 - 1.5 * t)), KURVE.raus);
-      otter.gruppe.visible = true;
-      await w.lauf(0.75, (t) => ((unterwegs.z = -3.2 + 3.3 * t), (unterwegs.dreh = (-Math.PI / 2) * (1 - Math.max(0, t - 0.55) / 0.45))), KURVE.raus);
+    /**
+     * Tor hinten auf, das Boot fährt den Kanal entlang, die Kamera fliegt hinterher. Die Schleuse am Ende (danach[0]) wird die neue,
+     * dann versinkt das Land davor und gibt den Blick in ihre Becken frei. dann: was hinter ihr kommt
+     */
+    async weiter(dann) {
+      const neu = danach[0];
+      if (w.ruhig) {
+        bau.haus.lampe(true);
+        await w.lauf(0.35, (x) => bau.haus.oeffne(x));
+        return s.kanal(neu, dann);
+      }
+      flug = true;
+      bau.haus.lampe(true);
+      otter.stimmung("froh");
+      haengeAn(bau, hoehen[k.boot] * m.D);
+      bau.zone.visible = false;
+      unterwegs = { x: 0, z: 0.1, dreh: 0 };
+      await Promise.all([
+        w.lauf(0.4, (x) => (bau.haus.oeffne((tor = x)), (klar = x))),
+        w.lauf(0.35, (x) => (unterwegs.dreh = (Math.PI / 2) * x), KURVE.sanft, 0.15),
+      ]);
+      const da = bau,
+        n = da.nach,
+        ziel = n.gruppe.position.clone(),
+        ab = da.becken[k.boot].mitte,
+        berg = kulisse.position.y,
+        gross = [m.B * 0.36, n.m.B * 0.36],
+        zeitAnteil = (t, a, b) => KURVE.sanft(Math.max(0, Math.min(1, (t - a) / (b - a))));
+      blick(FLUG, n);
+      await w.lauf(
+        FLUG,
+        (t) => {
+          const e = zeitAnteil(t, 0.17, 1), // Kamera
+            b = zeitAnteil(t, 0, 0.84), // Boot
+            hoch = 6.2 * Math.sin(Math.PI * zeitAnteil(t, 0.04, 1) ** 1.25),
+            z = 0.1 - weit * b,
+            p = da.lauf.bahn(z),
+            an = zeitAnteil(t, 0.8, 0.95);
+          da.gruppe.position.set(-ziel.x * e, -ziel.y * e - hoch, -ziel.z * e);
+          kulisse.position.y = berg - hoch;
+          unterwegs.z = z;
+          unterwegs.x = p.x - ab;
+          unterwegs.dreh = p.dreh * (1 - an);
+          otter.fahrt(Math.min(1, b * 12) * (1 - zeitAnteil(t, 0.7, 0.84)));
+          otter.gruppe.scale.setScalar(gross[0] + (gross[1] - gross[0]) * b);
+        },
+        KURVE.gerade,
+      );
+      // angekommen: die neue Schleuse steht jetzt in der Mitte der Welt
+      w.szene.attach(n.gruppe);
+      n.gruppe.position.set(0, 0, 0);
+      da.nach = null;
+      alt = da;
+      ({ k, saat, mehr } = neu);
+      danach = dann;
+      tor = 0;
+      linienWerte = [];
+      hoehen = [...k.h];
+      wellen = [];
       unterwegs = null;
-      await w.lauf(0.25, (t) => bau.haus.oeffne((tor = 1 - t)));
+      uebernimm(n);
+      otter.stimmung("ruhig");
+      n.lauf.gruppe.visible = true;
+      n.zone.visible = true;
+      const y = da.gruppe.position.y;
+      await w.lauf(0.45, (t) => ((da.gruppe.position.y = y - 13 * t), (klar = 1 - t)), KURVE.rein);
+      w.entsorge(da.gruppe);
+      alt = null;
+      if (n.nach) n.nach.lauf.gruppe.visible = true;
+      else if (dann[0]) ((n.nach = baue(dann[0], dann.slice(1), 1)), n.gruppe.add(n.nach.gruppe), haengeAn(n, k.ziel.h * m.D));
+      if (dann[1] && n.nach && !n.nach.nach) {
+        const q = n.nach;
+        q.nach = baue(dann[1], [], 2);
+        q.gruppe.add(q.nach.gruppe);
+        haengeAn(q, q.k.ziel.h * q.m.D);
+      }
+      flug = false;
+      passeAn();
     },
     /** Höhen ohne Umweg setzen (nach einem Lauf zurück auf den Anfang) */
     async zurueck(ziel, dauer = 0.6) {
@@ -286,39 +386,39 @@ export function baueSzene(r) {
       fuge = null;
       if (f) w.entsorge(f);
     },
-    /** kurzes Zucken beim Antippen */
-    ruettle: (t) => void w.lauf(0.22, (x) => bau?.tore[t]?.heb(0.16 * Math.sin(Math.PI * x)), KURVE.gerade),
     /** Merklinien des letzten Laufs: [{ i: Becken, h: dm }] */
     linien(liste) {
       linienWerte = liste;
       zeichneLinien();
     },
-    /** Tor hinten auf, das Boot fährt hinaus */
-    async hinaus() {
-      bau.haus.lampe(true);
-      otter.stimmung("froh");
-      await w.lauf(0.35, (x) => bau.haus.oeffne((tor = x)));
-      unterwegs = { x: 0, y: 0, z: 0.1, dreh: 0 };
-      await w.lauf(0.3, (x) => (unterwegs.dreh = (Math.PI / 2) * x));
-      bau.zone.visible = false;
-      await w.lauf(0.6, (x) => (unterwegs.z = 0.1 - 3.6 * x), KURVE.rein);
-      otter.gruppe.visible = false;
-      await w.lauf(0.2, (x) => bau.haus.oeffne((tor = 1 - x)));
-    },
-    /** letzte Schleuse geschafft: das Boot bleibt im Bild und jubelt */
+    /** letzte Schleuse geschafft: das Boot jubelt und fährt hinaus auf den See. Kommt noch etwas (danach), bleibt es liegen */
     async jubel() {
       bau.haus.lampe(true);
       otter.stimmung("froh");
       otter.schau(0, 0.2);
       const b = bau.becken[k.boot];
+      haengeAn(bau, hoehen[k.boot] * m.D);
       void w.funken([b.mitte, m.H + 0.6, 0.9], [0xf6cf62, 0xe0624f, 0x4cc274, 0x4aa8c8, 0xffffff], { n: 60, tempo: 5, dauer: 1.6, groesse: 0.16 });
       await w.lauf(0.4, (x) => bau.haus.oeffne((tor = x)));
+      if (!bau.lauf.see) return;
+      const da = bau;
+      da.zone.visible = false;
+      unterwegs = { x: 0, z: 0.1, dreh: 0 };
+      await w.lauf(0.4, (x) => (unterwegs.dreh = (Math.PI / 2) * x));
+      await w.lauf(5, (x) => {
+        const p = da.lauf.bahn((unterwegs.z = 0.1 - 17 * x));
+        unterwegs.x = p.x - b.mitte;
+        unterwegs.dreh = p.dreh;
+        otter.fahrt(Math.min(1, x * 8) * (1 - x));
+      });
     },
     /** zurück aus einem abgebrochenen Ablauf */
     ruhe() {
       unterwegs = null;
       zufluss = null;
-      otter.gruppe.visible = true;
+      flug = false;
+      klar = 0;
+      otter.fahrt(0);
       if (fuge) w.entsorge(fuge);
       fuge = null;
       bau?.tore.forEach((t) => t.heb(0));

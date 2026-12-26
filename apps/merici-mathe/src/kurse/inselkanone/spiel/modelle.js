@@ -447,10 +447,11 @@ export function flamme(g = 1) {
 // ---------- Boje, Schiff, Boot ----------
 export function bojeGeo(farbe) {
   const b = new Bau();
-  b.rolle(0.3, 0.36, 0.26, farbe, { p: [0, 0.05, 0], n: 14 })
-    .rolle(0.2, 0.3, 0.3, CREME, { p: [0, 0.32, 0], n: 14 })
-    .rolle(0.1, 0.2, 0.26, farbe, { p: [0, 0.6, 0], n: 14 })
-    .kugel(0.12, GOLD, { p: [0, 0.8, 0], n: 10, m: 8 });
+  b.kugel(0.36, farbe, { p: [0, 0.06, 0], s: [1, 0.72, 1], n: 18, m: 10 }) // Schwimmkörper, unten im Wasser
+    .rolle(0.365, 0.365, 0.1, CREME, { p: [0, 0.07, 0], n: 18 })
+    .rolle(0.15, 0.27, 0.16, CREME, { p: [0, 0.33, 0], n: 14 })
+    .rolle(0.035, 0.035, 0.34, "#4a525e", { p: [0, 0.6, 0], n: 8 })
+    .kugel(0.12, GOLD, { p: [0, 0.8, 0], n: 12, m: 8 });
   return b.netz();
 }
 const SCHAEDEL = [

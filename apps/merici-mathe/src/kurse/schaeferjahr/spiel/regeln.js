@@ -161,7 +161,7 @@ export function sommer(lage, stand, zug) {
 export const amZiel = (lage, tiere) => lage.ziel.every((z, i) => tiere[i] >= z);
 
 // ---- Löser ----
-function* rechtecke(lage) {
+export function* rechtecke(lage) {
   for (let y = 0; y < lage.h; y++)
     for (let x = 0; x < lage.b; x++) for (let h = MIN; y + h <= lage.h; h++) for (let b = MIN; x + b <= lage.b; b++) yield { x, y, b, h };
 }

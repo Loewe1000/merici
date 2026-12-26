@@ -19,6 +19,8 @@ import { courseTeacherApi } from "./api";
 import { COURSE_GUESTS, COURSE_SEQUENCE, teacherCatalog } from "@app/src/ui/course-catalog.app";
 import { coverage, courseTree, type Coverage, type TeacherCatalog, type TreeChapter, type TreeWorld } from "./tree";
 import { LaborSchalter } from "./LaborSchalter";
+import { KursEinstellungen } from "./KursEinstellungen";
+import { merkeVorschauWerte } from "../vorschauWerte";
 import { EntwurfBadge, EntwurfLeiste } from "@schule/kern/src/ui/EntwurfUi";
 import { CourseReleaseDialog, type ReleaseTarget } from "./CourseReleaseDialog";
 import { CourseHomeworkDialog, type HomeworkLevel, type HomeworkSource } from "./CourseHomeworkDialog";
@@ -147,6 +149,8 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
     );
   }
 
+  /** „Ausprobieren“: Rückweg merken und zeigen, was für die gewählte Klasse festgelegt ist */
+  const probiere = () => { merkeHerkunft(worldId, classId); merkeVorschauWerte(rel?.settings); };
   const choosePreset = (id: string | null) => {
     setPreset(id);
     navigate(href.teacherCourses(id), { replace: true });
@@ -247,7 +251,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
           {state && free && !fehlt && <Stand cov="all" text="frei" />}
           {kids > 0 && <span className="kids-badge">Freigegeben für {kidsText(kids)}</span>}
         </span>
-        {level.task.playable && <a className="button secondary small tc-try tc-act tc-level-go" href={href.kursLevel(id)} aria-label={`${level.task.title}: ausprobieren`} title="Ausprobieren" onClick={() => merkeHerkunft(worldId, classId)}><Play size={18} aria-hidden="true" /><span className="tc-act-text">Ausprobieren</span></a>}
+        {level.task.playable && <a className="button secondary small tc-try tc-act tc-level-go" href={href.kursLevel(id)} aria-label={`${level.task.title}: ausprobieren`} title="Ausprobieren" onClick={probiere}><Play size={18} aria-hidden="true" /><span className="tc-act-text">Ausprobieren</span></a>}
       </li>
     );
   };
@@ -295,7 +299,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const tryLink = (item: TreeWorld, auf: "bild" | "kopf") => (
     item.playable ? (
       <a className={"button small tc-try tc-act " + (auf === "bild" ? "tc-try-bild secondary" : "secondary")} href={href.kurseWelt(item.id)} aria-label={`${item.title}: ausprobieren wie die Kinder`} title="Ausprobieren wie die Kinder"
-        onClick={() => merkeHerkunft(worldId, classId)}>
+        onClick={probiere}>
         <Play size={18} aria-hidden="true" /><span className="tc-act-text">Ausprobieren</span>
       </a>
     ) : null
@@ -340,6 +344,11 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
               <p className="tc-labor"><LaborSchalter classId={classId} courseId={world.id} courseTitle={world.title} on={!!rel.labs?.includes(world.id)} openForAll={!!(rel.openByDefault || rel.demo)}
                 onChanged={(result, message) => { setRelData((old) => (old && old.classId === classId ? { classId, data: { ...old.data, labCourses: result.labCourses, labs: result.labs } } : old)); setNotice(message); }}
                 onError={setRelError} /></p>
+            )}
+            {/* mit Klasse erst, wenn ihr Stand da ist; meldet der Server keine Einstellungen (alter Stand), fehlt die Auswahl */}
+            {(!classId || rel?.settings) && (
+              <KursEinstellungen key={`${classId} ${world.id}`} klasse={presetClass} courseId={world.id} einstellungen={world.einstellungen} werte={rel?.settings?.[world.id] ?? {}}
+                onChanged={(settings) => setRelData((old) => (old && old.classId === classId ? { classId, data: { ...old.data, settings } } : old))} />
             )}
           </div>
         </section>

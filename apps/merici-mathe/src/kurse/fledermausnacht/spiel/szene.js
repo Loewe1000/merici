@@ -4,14 +4,17 @@ import { Bau } from "../../spielwerk/bau.js";
 import { KURVE } from "../../spielwerk/welt.js";
 import { wuerfel } from "../../spielwerk/zufall.js";
 import { eule, falter, frieda, kind, scheinBild } from "./figuren.js";
-import { astbaum, bau, baumkrone, hoehle } from "./orte.js";
+import { lage } from "./lage.js";
+import { bau, baumkrone, hoehle, laubnest } from "./orte.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
   PI = Math.PI,
   SCHWEBE = 1.15, // Flughöhe
   DAHEIM = 0.72, // vor der Höhle tiefer, damit man die Kinder sieht
-  WEIT = { beere: 0.05, heu: 1.3, zelt: 1.25, kirche: 1.15, laterne: 1.1, teich: 1.25 }, // Abstand des Bauwerks vom Platz
-  GROSS = 0.86; // Größe von Frieda
+  GROSS = 0.86, // Größe von Frieda
+  LIEGT = 0.5, // Höhe im Laubnest
+  SCHLAFLAGE = [-0.8, 0.16], // zurückgelehnt, Kopf etwas schief
+  NEIGUNG = Math.asin(0.75); // Blick von schräg oben
 
 export function baueSzene(r, w) {
   const { szene } = w,
@@ -88,90 +91,82 @@ export function baueSzene(r, w) {
   });
 
   // ---------- Karte ----------
-  let kopf = 1; // hochkant liegt die Höhle immer oben, sonst stünde sie vor ihrem Platz: gespiegelte Karten dafür drehen
-  const ort3 = (o) => (hoch ? V(o.z - 5, 0, (o.x - 8) * kopf) : V(o.x - 8, 0, o.z - 5));
-  const masse = () => (hoch ? { b: 5, t: 8 } : { b: 8, t: 5 });
+  let rand = { b: 8, t: 5 }; // halbe Breite und Tiefe der Lichtung
+  const masse = () => rand;
   function istHoch() {
     const q = r.frei();
     return q.b / q.h < 1.05;
   }
-  function kurve(a, b, bogen) {
-    const d = b.clone().sub(a),
-      n = V(-d.z, 0, d.x).normalize(),
-      s = hoch ? -bogen * kopf : bogen;
-    return new THREE.CatmullRomCurve3([
-      a,
-      a.clone().addScaledVector(d, 0.3).addScaledVector(n, s),
-      a.clone().addScaledVector(d, 0.5).addScaledVector(n, s * 0.15),
-      a.clone().addScaledVector(d, 0.72).addScaledVector(n, -s * 0.7),
-      b,
-    ]);
+  /**
+   * Punkt der Karte (lage.js) auf dem Boden. Die Karte liegt so gestreckt, dass sie aus dem Blick der Kamera fast unverzerrt aussieht:
+   * Gleich lange Wege sind auch auf dem Bildschirm gleich lang, vorn wie hinten, quer wie längs.
+   */
+  function boden(q) {
+    const fern = !hoch ? 40 : r.$("blatt").clientWidth > 560 ? 78 : 92, // ungefährer Abstand der Kamera
+      z = (q.y * fern) / (fern * Math.sin(NEIGUNG) + q.y * Math.cos(NEIGUNG));
+    return V((q.x * (fern - z * Math.cos(NEIGUNG))) / fern, 0, z);
+  }
+  /** Lage der Karte, so flach, wie es das Fenster braucht, aber nur, soweit dann noch alles nebeneinander Platz hat */
+  function passend(k) {
+    const frei = r.frei(),
+      erste = lage(k, hoch),
+      breit = 2 * Math.max(...erste.orte.map((o) => Math.abs(o.x))) + 3,
+      tief = 2 * Math.max(...erste.orte.map((o) => Math.abs(o.y))),
+      noetig = Math.max(hoch ? 0.85 : 0.92, (((frei.h - 44) * breit) / frei.b - 1.9) / tief);
+    for (let flach = noetig; flach < 0.99; flach += 0.03) {
+      const plan = lage(k, hoch, flach);
+      if (plan.enge < 0.6) return plan;
+    }
+    return erste;
   }
   function band(k, breite, y, farbe, deck = 1) {
-    const N = 48,
+    const N = 90,
       pos = [],
-      idx = [];
+      oben = [],
+      idx = [],
+      // In engen Kehren klappt der innere Rand um: Jedes Dreieck zeigt trotzdem nach oben
+      dreieck = (a, b, c) => {
+        const [ax, az, bx, bz, cx, cz] = [a, b, c].flatMap((i) => [pos[i * 3], pos[i * 3 + 2]]);
+        idx.push(a, ...((bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0 ? [b, c] : [c, b]));
+      };
     for (let i = 0; i <= N; i++) {
       const t = i / N,
         p = k.getPointAt(t),
         q = k.getTangentAt(t),
         x = -q.z,
         z = q.x,
-        h = (breite / 2) * (1 + 0.12 * Math.sin(i * 1.7));
+        h = (breite / 2) * (1 + 0.09 * Math.sin(i * 0.7));
       pos.push(p.x + x * h, y, p.z + z * h, p.x - x * h, y, p.z - z * h);
-      if (i) idx.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1);
+      oben.push(0, 1, 0, 0, 1, 0);
+      if (i) dreieck(i * 2 - 2, i * 2, i * 2 - 1), dreieck(i * 2 - 1, i * 2, i * 2 + 1);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(oben, 3));
     g.setIndex(idx);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: farbe, roughness: 1, side: THREE.DoubleSide, transparent: deck < 1,
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: farbe, roughness: 1, transparent: deck < 1,
       opacity: deck }));
     m.receiveShadow = true;
     return m;
   }
-  /** größte Lücke zwischen den abgehenden Wegen: dort steht das Bauwerk */
-  function luecke(i) {
-    const p = orte[i].p,
-      a = wege.filter((x) => x.von === i || x.nach === i).map((x) => {
-        const q = x.kurve.getPointAt(x.von === i ? 0.22 : 0.78);
-        return Math.atan2(q.z - p.z, q.x - p.x);
-      });
-    // Die Höhle ist groß: Wege und Plätze dahinter wären nicht zu sehen
-    const hinten = i ? [] : [...wege.flatMap((x) => x.kurve.getSpacedPoints(26)), ...orte.slice(1).flatMap((o) => Array(6).fill(o.p))],
-      verdeckt = (x, y) => hinten.filter((q) => Math.abs(q.x - x) < 1.55 && q.z > y - 2.1 && q.z < y + 0.35).length;
-    let best = { wert: -99 };
-    for (let k = 0; k < 48; k++) {
-      const v = (k / 48) * PI * 2 - PI,
-        frei = Math.min(...a.map((x) => Math.abs(Math.atan2(Math.sin(x - v), Math.cos(x - v))))),
-        m = masse(),
-        q = [p.x + Math.cos(v) * 1.15, p.z + Math.sin(v) * 1.15],
-        raus = Math.max(0, Math.abs(q[0]) - m.b - 0.2) + Math.max(0, Math.abs(q[1]) - m.t + 0.1),
-        wert = Math.min(frei, i ? 1.25 : 1.5) - Math.sin(v) * (i ? 0.5 : 0.25) - raus * 1.4
-          - 0.15 * verdeckt(p.x + Math.cos(v) * 1.3, p.z + Math.sin(v) * 1.3); // lieber hinter dem Platz als davor
-      if (wert > best.wert) best = { wert, v };
-    }
-    return best.v;
-  }
   function baue(k, saat = 1) {
     karte = k;
     hoch = istHoch();
-    kopf = k.orte[0].x > 9 ? -1 : 1;
     raeumeKarte();
     welt = new THREE.Group();
     szene.add(welt);
+    const plan = passend(k);
+    orte = k.orte.map((o, i) => ({ ...o, p: boden(plan.orte[i]), falter: [] }));
+    wege = k.wege.map((x, i) => ({ ...x, kurve: new THREE.CatmullRomCurve3(plan.wege[i].punkte.map(boden)) }));
+    rand = { b: Math.max(...orte.map((o) => Math.abs(o.p.x))) + 1.7, t: Math.max(...orte.map((o) => Math.abs(o.p.z))) + 1 };
     const z = wuerfel(saat * 31 + 5),
       m = masse();
-    orte = k.orte.map((o) => ({ ...o, p: ort3(o), falter: [] }));
-    wege = k.wege.map((x) => ({ ...x, kurve: kurve(orte[x.von].p, orte[x.nach].p, x.bogen) }));
     const linien = wege.map((x) => x.kurve.getSpacedPoints(26));
     // Plätze
     orte.forEach((o, i) => {
-      const v = luecke(i),
-        haus = i === 0 ? hoehle() : bau(o.platz),
-        weit = i === 0 ? 1.3 : (WEIT[o.platz] ?? 1.05);
-      haus.position.set(o.p.x + Math.cos(v) * weit, 0, o.p.z + Math.sin(v) * weit * (i === 0 ? 1 : 0.9));
-      haus.scale.setScalar(i === 0 ? 0.92 : 0.94);
+      const haus = i === 0 ? hoehle() : bau(o.platz);
+      haus.position.copy(boden(plan.orte[i].haus));
+      haus.scale.setScalar(0.88);
       haus.rotation.y = Math.max(-0.35, Math.min(0.35, -(haus.position.x - o.p.x) * 0.3));
       if (!i) haus.rotation.x = -0.32; // Eingang etwas nach oben, zum Betrachter
       welt.add(haus);
@@ -377,16 +372,14 @@ export function baueSzene(r, w) {
 
   // ---------- Blick ----------
   function sicht() {
-    const q = r.frei(),
-      m = masse(),
-      s = Math.max(0.7, Math.min(0.9, ((m.b * 2 + 1) / (q.b / q.h) - 1.4) / (m.t * 2 + 1.3))),
-      a = Math.asin(s);
-    const xs = orte.flatMap((o) => [o.p.x, o.haus.position.x]),
-      zs = orte.flatMap((o) => [o.p.z, o.haus.position.z]);
+    const wegpunkte = wege.flatMap((x) => x.kurve.getSpacedPoints(12)),
+      xs = orte.flatMap((o, i) => [o.p.x, ...(i ? [o.haus.position.x] : [-0.4, 0.4].map((x) => o.haus.position.x + x))]), // die Höhle ist breiter
+      zs = orte.flatMap((o) => [o.p.z, o.haus.position.z]),
+      weit = (f, liste, luft, achse) => f(...liste.map((x) => x + luft), ...wegpunkte.map((p) => p[achse] + luft * 0.4));
     void w.zeige({
-      min: [Math.min(...xs) - 1.15, 0, Math.min(...zs) - 1.5],
-      max: [Math.max(...xs) + 1.15, 0.4, Math.max(...zs) + 0.85],
-      richtung: [0, Math.sin(a), Math.cos(a)],
+      min: [weit(Math.min, xs, -1.1, "x"), 0, weit(Math.min, zs, -1.4, "z")],
+      max: [weit(Math.max, xs, 1.1, "x"), 0.4, weit(Math.max, zs, 0.8, "z")],
+      richtung: [0, Math.sin(NEIGUNG), Math.cos(NEIGUNG)],
       rand: [r.$("blatt").clientHeight < 500 ? 4 : Math.max(40, r.$("blatt").clientHeight * 0.07 - 17), 4, 4, 4],
     });
     // Mond in die Lücke zwischen den Kopfzeilen
@@ -497,7 +490,7 @@ export function baueSzene(r, w) {
         for (const c of kreise) k += schneidet(q, c) * 1.6;
         for (const c of haeuser) k += schneidet(q, c) * 0.6;
         for (const c of motten) if (c) k += schneidet(q, c, 1) * 6;
-        for (const o of dinge) if (o !== d && o.da) k += schneidet(q, o.da, 3) * 14;
+        for (const o of dinge) if (o !== d && o.da) k += schneidet(q, o.da, 8) * 14;
         bahnen.forEach((l, j) => {
           if (j !== d.i) for (const p of l) if (p.x > q.x - 2 && p.x < q.x + q.b + 2 && p.y > q.y - 2 && p.y < q.y + q.h + 2) k += 60;
         });
@@ -523,6 +516,7 @@ export function baueSzene(r, w) {
         wert = (k) => k.i * 4 + dinge.reduce((s, d) => s + schneidet(k, d.da, 1), 0),
         z = q.reduce((a, k) => (wert(k) < wert(a) ? k : a));
       o.anzahl.style.transform = `translate(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px)`;
+      if (klein && karte.orte[orte.indexOf(o)].falter > 1) hindernisse.schilder.push(z);
     });
     for (const d of dinge) d.e.style.transform = `translate(${d.da.x.toFixed(1)}px, ${d.da.y.toFixed(1)}px)`;
     const g = Math.max(46, Math.min(1.7 * px, 110));
@@ -595,6 +589,8 @@ export function baueSzene(r, w) {
       x.spur.geometry.setDrawRange(0, Infinity);
       x.schild.classList.toggle("geflogen", an);
     },
+    /** Schild des Wegs hervorheben, der gerade zu rechnen ist, −1: keins */
+    dran: (i) => wege.forEach((x, j) => x.schild.classList.toggle("dran", i === j)),
     /** liste: [{ ort, weg, name }] anfliegbare Plätze */
     erreichbar(liste) {
       orte.forEach((o, i) => (o.ring.visible = liste.some((x) => x.ort === i)));
@@ -712,7 +708,7 @@ export function baueSzene(r, w) {
       const { kinder, haus } = orte[0],
         p = haus.position;
       kinder.forEach((g) => g.userData.auf(true));
-      await w.fahre(f, { ort: [p.x + (p.x > orte[0].p.x + 0.3 ? -1.75 : 1.75), 1.9, p.z + 0.3] }, 0.35);
+      await w.fahre(f, { ort: nebenHoehle() }, 0.35);
       f.userData.blick(p.x > f.position.x ? 0.9 : -0.9, 0.3);
       const jede = Math.min(0.17, 1.6 / Math.max(1, anzahl));
       await Promise.all(
@@ -750,32 +746,38 @@ export function baueSzene(r, w) {
       const p = orte[0].haus.position;
       void w.funken([p.x, 2, p.z + 0.6], [0xffd778, 0xfff1c2, 0xf4a08e, 0x2fb0a6], { n: 46, tempo: 4.5, dauer: 1.5, groesse: 0.15, schwere: 6 });
       orte[0].kinder.forEach((g) => g.userData.auf(true));
-      void w.lauf(1.4, (k) => (f.position.y = 1.9 + Math.abs(Math.sin(k * PI * 3)) * 0.45 * (1 - k)));
+      const h = f.position.y;
+      void w.lauf(1.4, (k) => (f.position.y = h + Math.abs(Math.sin(k * PI * 3)) * 0.45 * (1 - k)));
     },
-    /** Kraft zu Ende: gähnt, hängt sich an den nächsten Baum und schläft ein */
+    /** Kraft zu Ende: gähnt, sinkt ins Laub am Wegrand, wickelt sich in die Flügel und schläft ein */
     async schlafe() {
+      const h = f.position.y;
       f.userData.miene("gaehnt");
       f.userData.muede(1.2);
-      tempo = 5;
-      await w.lauf(0.7, (k) => (f.position.y = SCHWEBE - 0.35 * k + Math.sin(k * 12) * 0.06));
-      const ziel = pflanzeBaum(f.position);
+      tempo = 6;
+      await w.lauf(0.8, (k) => ((f.position.y = h - 0.25 * k + Math.sin(k * 11) * 0.07), (f.rotation.x = -0.25 * Math.sin(k * PI))));
+      const von = f.position.clone(),
+        ziel = machLager(f.position);
+      ziel.y = LIEGT;
+      await w.lauf(0.75, (k) => {
+        f.position.lerpVectors(von, ziel, k);
+        f.position.y += Math.sin(k * PI) * 0.35;
+        f.rotation.x = SCHLAFLAGE[0] * k * k;
+        schlaf.nest.scale.setScalar(Math.min(1, k * 1.6));
+      }, KURVE.sanft);
       f.userData.augenZu(true);
-      await w.lauf(0.55, ((v) => (k) => {
-        f.position.set(v.x + (ziel[0] - v.x) * k, v.y + (ziel[1] - v.y) * k + Math.sin(k * PI) * 0.5, v.z + (ziel[2] - v.z) * k);
-        f.rotation.z = PI * k;
-        f.userData.huelle = Math.max(0, k * 2 - 1);
-      })(f.position.clone()));
+      await w.lauf(0.6, (k) => ((f.userData.huelle = k), (f.rotation.z = SCHLAFLAGE[1] * k)));
       schlummere();
     },
     /** dasselbe ohne Bewegung: Weg i ab Ort von, so weit kam sie */
-    haenge(i, von, teil) {
+    liege(i, von, teil) {
       const x = wege[i],
         vor = x.von === von,
         n = x.spur.geometry.index.count,
         m = Math.round((n * teil) / 6) * 6;
       if (x.einmal) x.spur.geometry.setDrawRange(vor ? 0 : n - m, m);
-      f.position.set(...pflanzeBaum(x.kurve.getPointAt(vor ? teil : 1 - teil)));
-      f.rotation.z = PI;
+      f.position.copy(machLager(x.kurve.getPointAt(vor ? teil : 1 - teil))).setY(LIEGT);
+      f.rotation.set(SCHLAFLAGE[0], 0, SCHLAFLAGE[1]);
       f.userData.augenZu(true);
       schlummere();
     },
@@ -789,7 +791,7 @@ export function baueSzene(r, w) {
         zeigeAnzahl(o, 0);
         o.falter.forEach((x, k) => alle.push({ x, o, n, erster: !k, ziel: stelle(o, k, n) }));
       });
-      const von = V(f.position.x, f.position.y + 0.6, f.position.z + 0.2);
+      const von = V(f.position.x - 0.6, f.position.y + 0.1, f.position.z + 0.3);
       await Promise.all(
         alle.map(({ x, o, n, erster, ziel }, k) => {
           x.unterwegs = true;
@@ -817,6 +819,7 @@ export function baueSzene(r, w) {
       );
       f.userData.fang(0);
     },
+    ganz: () => sicht(),
     /** Rechtecke in Pixeln der Bühne für die Einführung */
     flaeche: (i) => ((b) => ((m) => ({ x: m.e, y: m.f, b: b.offsetWidth, h: b.offsetHeight }))(new DOMMatrix(b.style.transform)))(knopf[i]),
     knopf: (i) => knopf[i],
@@ -824,6 +827,15 @@ export function baueSzene(r, w) {
     hoch: () => hoch,
     nah: (n = 1.6) => w.zeige({ min: [f.position.x - n, f.position.y - n, f.position.z], max: [f.position.x + n, f.position.y + n, f.position.z],
       richtung: [0, 0.5, 1] }),
+    /** Nur für Prüfungen: Länge jedes Wegs auf dem Bildschirm */
+    wegmass: () => wege.map((x) => ({ d: x.d, px: x.kurve.getSpacedPoints(80).map((p) => w.schirm(p))
+      .reduce((s, p, i, l) => (i ? s + Math.hypot(p.x - l[i - 1].x, p.y - l[i - 1].y) : 0), 0) })),
+    /** Nur für Prüfungen: Anteil von Friedas Gesicht hinter Schildern */
+    verdeckt() {
+      const p = w.schirm(f.position),
+        g = f.scale.x * w.massstab([0, 0, 0]) * 0.5;
+      return hindernisse.schilder.reduce((s, x) => s + schneidet({ x: p.x - g, y: p.y - g, b: 2 * g, h: 2 * g }, x), 0) / (4 * g * g);
+    },
     /** Nur für Prüfungen: Rechtecke aller Schilder und Plätze */
     kaesten: () => ({
       schilder: [...schilder.querySelectorAll(".schild")].map((e) => ((q) => ({ x: q.x, y: q.y, b: q.width, h: q.height,
@@ -833,50 +845,66 @@ export function baueSzene(r, w) {
     }),
     beende: raeumeKarte,
   };
+  /** Platz zum Füttern neben der Höhle, an dem kein Schild vor ihr liegt und sie die Kinder nicht verdeckt */
+  function nebenHoehle() {
+    const p = orte[0].haus.position,
+      px = w.massstab([0, 0, 0]),
+      g = f.scale.x * px,
+      feld = r.frei(),
+      innen = p.x > orte[0].p.x + 0.3 ? -1 : 1;
+    let best = null;
+    for (const seite of [innen, -innen])
+      for (const weit of [1.75, 2, 2.3])
+        for (const hoehe of [1.9, 2.3, 1.5, 1.1]) {
+          const q = [p.x + seite * weit, hoehe, p.z + 0.3],
+            c = w.schirm(q),
+            figur = { x: c.x - g * 0.8, y: c.y - g * 1.05, b: g * 1.6, h: g * 1.9 },
+            deckt = hindernisse.schilder.reduce((s, x) => s + schneidet(figur, x), 0) / (px * px),
+            hinaus = Math.max(0, feld.x + 4 - figur.x) + Math.max(0, figur.x + figur.b - feld.x - feld.b + 4) + Math.max(0, feld.y - 8 - figur.y),
+            wert = deckt * 12 + (hinaus / px) * 4 + (seite === innen ? 0 : 0.5) + (weit - 1.75) + Math.abs(hoehe - 1.9) * 0.6;
+          if (!best || wert < best.wert) best = { wert, q };
+        }
+    return best.q;
+  }
   /**
-   * Baum zum Einschlafen, so nah wie möglich am Ende der Spur, ohne Plätze, Falter und Schilder zu verdecken.
-   * Gibt die Stelle zurück, an der Frieda hängt.
+   * Laubnest am Wegrand, so nah wie möglich am Ende der Spur, ohne Plätze, Falter und Schilder zu verdecken.
+   * Büsche, die davor oder darin stünden, verschwinden so lange. Gibt die Stelle zurück.
    */
-  function pflanzeBaum(p) {
+  function machLager(p) {
     const m = masse(),
       px = w.massstab([0, 0, 0]),
       g = f.scale.x * px,
       linien = wege.flatMap((x) => x.kurve.getSpacedPoints(26)),
-      fern = (x, z) => Math.min(...linien.map((q) => Math.hypot(q.x - x, q.z - z))),
-      { schilder: tafeln, falter: motten, plaetze, haeuser } = hindernisse;
+      { schilder: tafeln, falter: motten, plaetze } = hindernisse,
+      haeuser = hindernisse.haeuser.map((x) => ({ ...x, y: x.y - 0.4 * px, h: x.h + 0.4 * px })); // samt Dach und Windmühlenflügeln
     let best = null;
-    for (const seite of [1, -1])
-      for (let dx = -2.6; dx <= 2.6; dx += 0.2)
-        for (let dz = -2; dz <= 1.6; dz += 0.2) {
-          const h = V(p.x + dx, 1.52, p.z + dz),
-            x = h.x - seite * 0.95,
-            z = h.z - 0.35;
-          if (Math.abs(h.x) > m.b + 0.4 || Math.abs(x) > m.b + 0.6 || z < -m.t + 0.4 || z > m.t) continue;
-          const a = w.schirm([h.x, 1.0, h.z]),
-            c = w.schirm([x, 2.5, z]),
-            figur = { x: a.x - g * 0.62, y: a.y - g * 0.75, b: g * 1.24, h: g * 1.5 },
-            krone = { x: c.x - px * 0.85, y: c.y - px * 0.75, b: px * 1.7, h: px * 1.3 },
-            deckt = (liste, k) => liste.reduce((s, q) => s + schneidet(figur, q) * k + schneidet(krone, q) * k, 0) / (px * px);
-          const wert = Math.hypot(dx, dz) * 1.5 + Math.max(0, 0.45 - fern(x, z)) * 4 + deckt(tafeln, 6) + deckt(motten, 4) + deckt(plaetze, 1.5)
-            + deckt(haeuser, 1);
-          if (!best || wert < best.wert) best = { wert, seite, x, z, h };
-        }
-    const { seite, x, z, h } = best,
-      ast = astbaum(),
+    for (let i = 0; i < 260; i++) {
+      const a = i * 2.4,
+        r = 0.17 * Math.sqrt(i),
+        q = V(p.x + Math.cos(a) * r, 0, p.z + Math.sin(a) * r);
+      if (Math.abs(q.x) > m.b - 0.4 || Math.abs(q.z) > m.t - 0.2) continue;
+      const c = w.schirm([q.x, 0.45, q.z]),
+        figur = { x: c.x - g * 0.85, y: c.y - g * 1.05, b: g * 1.7, h: g * 1.75 },
+        deckt = (liste, k) => liste.reduce((s, x) => s + schneidet(figur, x) * k, 0) / (px * px),
+        amWeg = Math.min(...linien.map((x) => Math.hypot(x.x - q.x, x.z - q.z))),
+        wert = r + Math.max(0, 0.7 - amWeg) * 0.8 + deckt(tafeln, 12) + deckt(motten, 9) + deckt(plaetze, 4) + deckt(haeuser, 9);
+      if (!best || wert < best.wert) best = { wert, q };
+    }
+    const { q } = best,
+      nest = laubnest(),
       weg = new THREE.Matrix4().makeScale(0, 0, 0),
-      // Bäume, in denen er stünde oder die Frieda verdecken
-      gefaellt = welt.userData.baeume.filter((b) => Math.hypot(b.x - x, b.y - z) < 0.8
-        || (Math.abs(b.x - h.x) < 0.9 && b.y > z - 0.2 && b.y < z + 1.9));
+      gefaellt = welt.userData.baeume.filter((b) =>
+        Math.hypot(b.x - q.x, b.y - q.z) < 1 || (Math.abs(b.x - q.x) < 1 && b.y > q.z && b.y < q.z + 2.1));
     for (const b of gefaellt) b.inst.setMatrixAt(b.i, weg), (b.inst.instanceMatrix.needsUpdate = true);
-    ast.position.set(x, 0, z);
-    ast.scale.x = seite;
-    welt.add(ast);
-    schlaf = { ast, gefaellt };
-    return h.toArray();
+    nest.position.copy(q);
+    welt.add(nest);
+    schlaf = { nest, gefaellt };
+    return q.clone();
   }
   function schlummere() {
     f.userData.huelle = 1;
-    f.userData.miene("froh");
+    f.userData.miene("schlaeft");
+    f.userData.beutel.visible = false;
     tempo = 1.4;
     kopfZiel = 3.0; // die Eule dreht den Kopf ganz herum
     schnarche();
@@ -891,10 +919,10 @@ export function baueSzene(r, w) {
         e.textContent = "z";
         e.style.opacity = "0";
         schilder.prepend(e); // unter den Schildern
-        const p = w.schirm([f.position.x + 0.3, f.position.y - 0.2, f.position.z]);
+        const p = w.schirm([f.position.x + 0.45, f.position.y + 0.5, f.position.z]);
         void w
           .lauf(1.6, (k) => {
-            e.style.transform = `translate(${p.x + 14 + k * 26 + Math.sin(k * 7) * 6}px, ${p.y - k * 60}px) scale(${0.7 + k * 0.7})`;
+            e.style.transform = `translate(${p.x + k * 30 + Math.sin(k * 7) * 6}px, ${p.y - 20 - k * 60}px) scale(${0.7 + k * 0.7})`;
             e.style.opacity = String(Math.min(1, k * 5, (1 - k) * 2.5));
           }, KURVE.gerade)
           .then(() => e.remove());
@@ -906,11 +934,12 @@ export function baueSzene(r, w) {
     for (const e of schilder.querySelectorAll(".schnarch")) e.remove();
     f.userData.augenZu(false);
     f.userData.huelle = 0;
-    f.rotation.z = 0;
+    f.userData.beutel.visible = true;
+    f.rotation.set(0, 0, 0);
     if (!schlaf) return;
-    const { ast, gefaellt } = schlaf;
+    const { nest, gefaellt } = schlaf;
     schlaf = null;
-    w.entsorge(ast);
+    w.entsorge(nest);
     const o = new THREE.Object3D();
     for (const b of gefaellt) {
       o.position.set(b.x, 0, b.y);

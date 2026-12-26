@@ -100,6 +100,62 @@ export function baueSzene(r) {
   mattenteil.receiveShadow = mattenteil.castShadow = true;
   szene.add(mattenteil);
 
+  // ---- Leuchttisch (ab Kapitel 2 anstelle der Matte): Rahmen, leuchtende Scheibe, Schalter mit Kabel ----
+  const scheibenbild = leinwand(1024, 1024, (g, b) => {
+    const z = b / M,
+      X = (x) => (x - 4.5 + m2) * z,
+      Y = (y) => (4.5 - y + m2) * z,
+      v = g.createRadialGradient(b / 2, b / 2, b * 0.2, b / 2, b / 2, b * 0.74);
+    v.addColorStop(0, "#f4fdff");
+    v.addColorStop(0.7, "#dff3f6");
+    v.addColorStop(1, "#b9dde4");
+    g.fillStyle = v;
+    g.fillRect(0, 0, b, b);
+    g.strokeStyle = "#5f93a040";
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 9; i++) {
+      g.beginPath();
+      g.moveTo(X(i + 0.5), Y(0.5));
+      g.lineTo(X(i + 0.5), Y(8.5));
+      g.moveTo(X(0.5), Y(i + 0.5));
+      g.lineTo(X(8.5), Y(i + 0.5));
+      g.stroke();
+    }
+    g.fillStyle = "#24505c";
+    g.font = `700 ${0.42 * z}px Jost`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (let i = 1; i <= 8; i++) (g.fillText(i, X(i), Y(0.12) + 0.03 * z), g.fillText(i, X(0.12), Y(i) + 0.03 * z));
+  });
+  const leuchttisch = new THREE.Group(),
+    glas = new THREE.MeshBasicMaterial({ map: scheibenbild, toneMapped: false }),
+    platte = new THREE.Mesh(mg, [glas, matt(0x9fc3ca, 0.6)]);
+  platte.rotation.x = -Math.PI / 2;
+  platte.position.y = -0.12;
+  leuchttisch.add(platte);
+  {
+    const b = new Bau(),
+      R = m2 + 0.2;
+    for (const s of [-1, 1]) {
+      b.kasten(0.44, 0.34, 2 * R + 0.44, 0x4a4f63, { p: [s * R, -0.02, 0] });
+      b.kasten(2 * R, 0.34, 0.44, 0x4a4f63, { p: [0, -0.02, s * R] });
+    }
+    // Schalter am Rahmen, von ihm führt das Kabel über den Tisch nach hinten
+    b.kasten(0.3, 0.12, 0.7, 0xe9e4d6, { p: [R, 0.18, -3.4] });
+    b.kasten(0.2, 0.1, 0.3, 0xe0793a, { p: [R, 0.26, -3.55] });
+    let von = [R + 0.2, -0.06, -4.6];
+    for (let i = 1; i <= 14; i++) {
+      const bis = [R + 0.2 + i * 0.42, -0.06, -4.6 - Math.sin(i * 0.36) * 1.1 - i * 0.22];
+      b.stange(von, bis, 0.07, 0x3a3f50, { n: 8 });
+      von = bis;
+    }
+    const n = b.netz();
+    n.castShadow = n.receiveShadow = true;
+    leuchttisch.add(n);
+  }
+  leuchttisch.visible = false;
+  szene.add(leuchttisch);
+
   // ---- Kram auf dem Tisch ----
   {
     const b = new Bau();
@@ -364,7 +420,10 @@ export function baueSzene(r) {
       scheine.clear();
       blatt.position.set(0, 0, 0);
       blatt.rotation.set(0, 0, 0);
-      papier.leuchte(0);
+      papier.leuchte(blattbild.licht ? 0.6 : 0);
+      mattenteil.visible = !blattbild.licht;
+      leuchttisch.visible = !!blattbild.licht;
+      papier.durchlicht(blattbild.licht ? 1 : 0);
       papier.male(blattbild);
       papier.liege(pack);
       locher.jubel(false);
@@ -463,7 +522,7 @@ export function baueSzene(r) {
         scheine.add(s);
       }
       scheine.visible = true;
-      await w.lauf(0.4, (q) => papier.leuchte(q));
+      await w.lauf(0.4, papier.leuchte);
     },
     amFenster: () => amFenster,
     /** Breite für eine Erklärkarte links vom Blatt freihalten */

@@ -1,0 +1,336 @@
+/* Hubwerk: Ziegel, Messing, flaschengrüne Tafel. Koralle = erste Schiene, Blau = zweite, Grau = fest vorgegeben */
+:host {
+  --papier: #fbf3e0;
+  --kante: #d9c394;
+  --text: #2c2822;
+  --leise: #655a47;
+  --druck: #efdfb9;
+  --haupt: #2b5e4f;
+  --haupt-tief: #1f473b;
+  --s0: #b3411f;
+  --s1: #1c659a;
+  --fest: #75726a;
+}
+#blatt {
+  background: #3b2620;
+}
+#satz .mathe,
+#karte .mathe,
+#ende .mathe {
+  font-size: 1.04em;
+}
+#satz .br,
+#karte .br {
+  font-size: 0.8em;
+}
+.paar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: 0.35rem;
+}
+.paar svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--s0);
+}
+.paar + .paar svg {
+  fill: var(--leise);
+}
+#auswahl {
+  width: max-content;
+}
+#auswahl button {
+  white-space: nowrap;
+}
+
+/* Terme mit Stellern */
+#feld {
+  gap: 1.6rem;
+}
+#terme {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 2.2rem;
+}
+.term {
+  display: flex;
+  align-items: center;
+  font-size: 1.9rem;
+  line-height: 1;
+  white-space: nowrap;
+  gap: 0.24em;
+}
+.term .v {
+  padding: 0;
+}
+.term .zu {
+  margin-left: -0.16em;
+  letter-spacing: 0.02em;
+}
+.term .fest {
+  color: var(--fest);
+}
+.term .br {
+  display: flex;
+  margin: 0;
+  font-size: 0.72em;
+}
+.term.grau {
+  color: var(--fest);
+}
+.steller {
+  display: grid;
+  justify-items: center;
+  margin: 0 -0.05em;
+}
+.steller button {
+  position: relative;
+  width: 3.3rem;
+  height: 1.95rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--kante);
+  background: #fffaf0;
+  color: inherit;
+  touch-action: none;
+}
+.steller button::before {
+  content: "";
+  position: absolute;
+  width: max(100%, 46px);
+  height: 46px;
+}
+.steller button:first-child::before {
+  bottom: -2px;
+}
+.steller button:last-child::before {
+  top: -2px;
+}
+.steller button:active {
+  background: var(--druck);
+}
+.steller button[aria-disabled="true"] {
+  opacity: 0.35;
+}
+.steller svg {
+  width: 1.4rem;
+  height: 0.7rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.steller output {
+  height: 2.9rem;
+  min-width: 1.9em;
+  display: grid;
+  place-items: center;
+}
+.s0 .steller,
+.s0 .name {
+  color: var(--s0);
+}
+.s1 .steller,
+.s1 .name {
+  color: var(--s1);
+}
+.faehrt .steller button {
+  opacity: 0.35;
+}
+.steller.still,
+#los.still {
+  opacity: 0.4;
+}
+.faehrt #los {
+  opacity: 0.45;
+}
+.zwei .term {
+  font-size: 1.55rem;
+}
+.zwei .steller button {
+  width: 2.9rem;
+}
+.zwei .steller output {
+  height: 2.6rem;
+}
+#los {
+  flex: none;
+}
+
+/* auf Tafel und Ziegeln braucht der Ring einen hellen Saum */
+#ring {
+  box-shadow:
+    0 0 0 2.5px var(--papier),
+    inset 0 0 0 2.5px var(--papier);
+}
+
+/* Schilder über der Tafel */
+#mass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#mass path {
+  fill: none;
+  stroke: #fff4d8;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#mass .hof {
+  stroke: #1b3a32;
+  stroke-width: 6;
+  opacity: 0.75;
+}
+#mass .mitte {
+  stroke-dasharray: 9 7;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+#mass .umriss path {
+  stroke: #ffd9c9;
+  stroke-dasharray: 7 5;
+}
+#mass .umriss .hof {
+  stroke: #1b3a32;
+  stroke-dasharray: none;
+}
+#mass text {
+  font:
+    1.15rem "Mathe",
+    sans-serif;
+  fill: #fff4d8;
+  paint-order: stroke;
+  stroke: #1b3a32;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+#ort,
+#luecke,
+#hammer {
+  position: absolute;
+  white-space: nowrap;
+  font-family: "Mathe", sans-serif;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: 0.5rem;
+  color: var(--text);
+}
+#ort {
+  transform: translate(-50%, -100%);
+  padding: 0.25rem 0.6rem;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+#luecke {
+  transform: translateY(-50%);
+  padding: 0.1rem 0.5rem;
+  font-size: 1.25rem;
+  color: #a3230f;
+}
+#hammer {
+  transform: translate(-50%, -100%);
+  padding: 0.2rem 0.7rem;
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+#hammer .br {
+  font-size: 0.7em;
+}
+
+.von {
+  font-style: normal;
+}
+
+@media (orientation: portrait) {
+  .zwei {
+    flex-direction: column;
+  }
+}
+@media (orientation: portrait) and (min-width: 561px) {
+  .term,
+  .zwei .term {
+    font-size: 1.75rem;
+  }
+}
+/* Handy: enger Term, bei zwei Schienen stehen die Steller nur am gewählten Term */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .term,
+  .zwei .term {
+    font-size: 1.14rem;
+    gap: 0.16em;
+    min-height: 40px;
+  }
+  .zwei {
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .steller button,
+  .zwei .steller button {
+    width: 42px;
+    height: 34px;
+  }
+  .steller output,
+  .zwei .steller output {
+    height: 34px;
+    min-width: 1.4em;
+    font-size: 1.15em;
+  }
+  .zwei .term:not(.auf) .steller button {
+    display: none;
+  }
+  .zwei .term:not(.auf) .steller output {
+    min-width: 0;
+  }
+  #feld {
+    flex-direction: column;
+    gap: 0.4rem;
+    justify-content: space-between;
+  }
+  #los {
+    width: 100%;
+    height: 48px;
+  }
+  #hammer {
+    font-size: 1.05rem;
+    padding: 0.1rem 0.5rem;
+  }
+  #mass text {
+    font-size: 0.95rem;
+  }
+  h1 {
+    font-size: 1.05rem;
+  }
+  #zaehler {
+    gap: 0.1rem;
+  }
+  #zaehler:not(:empty) {
+    padding-left: 0.5rem;
+  }
+  .paar {
+    gap: 0.2rem;
+    margin-right: 0.25rem;
+  }
+  .paar svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .von {
+    font-size: 0;
+  }
+  .von::after {
+    content: "/";
+    font-size: 0.95rem;
+    margin: 0 0.1rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host {
+    --seite: 22.6rem;
+  }
+}

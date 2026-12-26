@@ -7,6 +7,7 @@ const FELL = 0xc06a35,
   BAUCH = 0xf6cf98,
   ROSA = 0xf4a08e,
   HAUT = 0x6e3547,
+  DECKE = 0x8c4459,
   KNOCHEN = 0x8d4a55,
   DUNKEL = 0x2a1720,
   WEISS = 0xfffdf6,
@@ -67,6 +68,48 @@ function ohr(knick) {
 }
 const bogenmund = (b, r, d, y, z, weit = 0.7) => b.ring(r, d, DUNKEL, { p: [0, y, z], r: [0.25, 0, PI + weit / 2], bogen: PI - weit, n: 16, m: 6 });
 
+/** Körper unter der Decke: Halbmesser in Höhe y */
+const umfang = (y) => 0.63 * Math.sqrt(Math.max(0.12, 1 - ((y + 0.04) / 0.68) ** 2));
+/**
+ * Ein Flügel als Decke: liegt vom Rücken über die Seite bis vorn über die Mitte, oben Arm und Daumen, unten Bögen zwischen den Fingerknochen.
+ * v = −1 links, 1 rechts. Winkel 0 ist vorn.
+ */
+function flugdecke(v, dick) {
+  const b = new Bau(),
+    N = 36,
+    M = 9,
+    von = 3.1,
+    bis = -0.42,
+    knochen = [0.02, 0.36, 0.68, 1],
+    punkt = (i, j, mehr = 0) => {
+      const s = i / N,
+        a = bis + (von - bis) * s,
+        vorn = Math.exp(-((a / 0.75) ** 2)),
+        oben = 0.08 - 0.42 * vorn - (a < 0 ? 0.1 * (a / bis) : 0),
+        k = knochen.findIndex((x) => x >= s),
+        f = k > 0 ? (s - knochen[k - 1]) / (knochen[k] - knochen[k - 1]) : 0,
+        unten = -0.66 + 0.07 * Math.sin(Math.PI * f) * (1 - vorn) - 0.13 * vorn, // vorn bis unter den Bauch
+        y = oben + (unten - oben) * (j / M),
+        R = umfang(y) + dick + mehr + 0.03 * Math.sin(Math.PI * f);
+      return [v * Math.sin(a) * R, y, Math.cos(a) * R];
+    },
+    dreiecke = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+    const [p, q, r2, t] = [punkt(i, j), punkt(i + 1, j), punkt(i + 1, j + 1), punkt(i, j + 1)];
+    dreiecke.push(...(v > 0 ? [[p, r2, q], [p, t, r2]] : [[p, q, r2], [p, r2, t]]));
+  }
+  b.dreiecke(dreiecke, DECKE);
+  const { position: ort, normal } = b.teile[0].attributes; // weich gerundet statt Facetten
+  for (let i = 0; i < ort.count; i++) normal.setXYZ(i, ...V3(ort.getX(i), ort.getY(i) * 0.8, ort.getZ(i)).normalize().toArray());
+  for (let i = 0; i < N; i++) b.stange(punkt(i, 0, 0.01), punkt(i + 1, 0, 0.01), 0.036, FELL_TIEF, { n: 7 });
+  for (const s of knochen.slice(0, 3)) {
+    const i = Math.round(s * N);
+    for (let j = 0; j < (s > 0.5 ? M - 3 : M); j++) b.stange(punkt(i, j, 0.008), punkt(i, j + 1, 0.008), 0.026 - j * 0.0014, 0xb5677a, { r2: 0.0246 - j * 0.0014, n: 6 });
+  }
+  if (dick > 0.05) b.kugel(0.046, FELL_TIEF, { p: punkt(0, 0, 0.01), n: 12, m: 10 }); // rundes Ende des äußeren Arms
+  return b.netz().geometry;
+}
+
 /** Frieda: Gruppe mit userData.regel(…) für Miene, Müdigkeit und Beutel und userData.schlag(zeit, tempo) für die Flügel */
 export function frieda() {
   const g = new THREE.Group(),
@@ -98,7 +141,12 @@ export function frieda() {
       a, [0, 0, 0.142], { schatten: false },
     );
     const lid = teil(new Bau().dazu(new THREE.SphereGeometry(0.212, 26, 14, 0, PI * 2, 0, PI / 2), 0xa9552a), a, [0, 0, 0], { schatten: false });
-    return { p, lid };
+    // Beim Schlafen: rundes Lid in Fellfarbe mit einem ruhigen Bogen
+    const ruht = teil(new Bau().kugel(0.178, 0xc9743c, { n: 22, m: 16, oben: 0xd4824a })
+      .ring(0.105, 0.024, DUNKEL, { p: [0, 0.02, 0.152], r: [-0.12, 0, PI + 0.25], bogen: PI - 0.5, n: 20, m: 7 }),
+    a, [0, 0, 0], { schatten: false });
+    ruht.visible = false;
+    return { v, p, lid, ruht, offen: a.children.filter((x) => x !== ruht) };
   });
   // Münder zum Umschalten
   const mund = {
@@ -108,10 +156,12 @@ export function frieda() {
       .kugel(0.075, ROSA, { p: [0, -0.25, 0.63], s: [1.1, 0.6, 0.4] })
       .dazu(new THREE.ConeGeometry(0.028, 0.07, 8), WEISS, { p: [0.055, -0.145, 0.66], r: [PI, 0, 0] })),
     bang: teil(new Bau().ring(0.085, 0.018, DUNKEL, { p: [0, -0.27, 0.6], r: [0.2, 0, 0.25], bogen: PI - 0.5, n: 14, m: 6 })),
-    gaehnt: teil(new Bau().kugel(0.12, 0x7c2536, { p: [0, -0.2, 0.585], s: [0.85, 1.25, 0.5], n: 18, m: 12 })),
+    schlaeft: teil(bogenmund(new Bau(), 0.055, 0.015, -0.155, 0.645, 0.9)),
+    gaehnt: teil(new Bau().kugel(0.14, 0x7c2536, { p: [0, -0.23, 0.585], s: [0.9, 1.3, 0.5], n: 18, m: 12 })
+      .kugel(0.085, ROSA, { p: [0, -0.31, 0.62], s: [1, 0.7, 0.4] })),
   };
   // Schal, damit man sie überall erkennt
-  teil(new Bau().ring(0.45, 0.09, SCHAL, { p: [0, -0.4, 0.02], r: [PI / 2, 0, 0], n: 30, m: 10 }));
+  const schal = teil(new Bau().ring(0.45, 0.09, SCHAL, { p: [0, -0.4, 0.02], r: [PI / 2, 0, 0], n: 30, m: 10 }));
   const zipfel = teil(
     new Bau().kasten(0.19, 0.42, 0.05, SCHAL, { p: [0, -0.21, 0] }).kasten(0.195, 0.07, 0.056, 0xf7efd9, { p: [0, -0.3, 0] })
       .kasten(0.195, 0.05, 0.056, 0xf7efd9, { p: [0, -0.17, 0] }),
@@ -119,9 +169,16 @@ export function frieda() {
   );
   zipfel.rotation.z = -0.35;
   // Füße
-  teil(new Bau().kugel(0.085, HAUT, { p: [-0.17, -0.6, 0.1], s: [1, 0.7, 1.2], n: 10, m: 8 })
+  const fuesse = teil(new Bau().kugel(0.085, HAUT, { p: [-0.17, -0.6, 0.1], s: [1, 0.7, 1.2], n: 10, m: 8 })
     .kugel(0.085, HAUT, { p: [0.17, -0.6, 0.1], s: [1, 0.7, 1.2], n: 10, m: 8 }));
   // Flügel
+  const decke = [-1, 1].map((v) => {
+    const m = new THREE.Mesh(flugdecke(v, v > 0 ? 0.075 : 0.035), stoffBeidseitig);
+    m.castShadow = true;
+    m.visible = false;
+    leib.add(m);
+    return { m, v };
+  });
   const fluegel = [-1, 1].map((v) => {
     const a = new THREE.Group(),
       h = new THREE.Group();
@@ -174,8 +231,8 @@ export function frieda() {
   };
   zeige();
   g.userData = {
-    leib, beutel, zipfel, ohren, fluegel,
-    /** miene: froh, satt, bang, gaehnt */
+    leib, beutel, zipfel, ohren, fluegel, fuesse,
+    /** miene: froh, satt, bang, gaehnt, schlaeft */
     miene(n) {
       miene = n;
       zeige();
@@ -199,11 +256,21 @@ export function frieda() {
     lebe(dt, zeit, tempo) {
       if ((naechstes -= dt) < 0) [blinzel, naechstes] = [0.16, 1.6 + Math.random() * 3];
       blinzel = Math.max(0, blinzel - dt);
+      for (const a of augen) (a.ruht.visible = zu), a.offen.forEach((x) => (x.visible = !zu));
       const lid = zu ? 1 : blinzel > 0 ? 1 : muede * 0.62;
-      for (const a of augen) a.lid.rotation.x = -1.2 + lid * 1.9;
+      // müde: außen tiefer
+      for (const a of augen) a.lid.rotation.set(-1.2 + lid * 1.9, 0, -a.v * 0.42 * Math.min(1, muede) * (blinzel > 0 ? 0 : 1));
       const s = Math.sin(zeit * tempo),
-        k = g.userData.huelle;
+        k = Math.min(1, g.userData.huelle * 2), // erst klappen die Flügel an, dann legen sie sich um den Bauch
+        um = Math.max(0, g.userData.huelle * 2 - 1);
+      for (const { m, v } of decke) {
+        m.visible = um > 0;
+        m.rotation.y = v * (1 - um) * 2.1;
+      }
+      fuesse.position.set(0, -0.15 * um, 0.17 * um); // gucken unter der Decke hervor
+      for (const x of [schal, zipfel]) x.visible = um < 1;
       for (const { a, h, v } of fluegel) {
+        a.visible = um < 0.25;
         a.rotation.z = v * ((0.12 + s * 0.62) * (1 - k) - 0.35 * k);
         a.rotation.y = v * (0.15 * (1 - k) - 0.95 * k);
         a.position.z = -0.12 + 0.3 * k;
@@ -213,7 +280,10 @@ export function frieda() {
       leib.position.y = -s * 0.07 * (1 - k);
       zipfel.rotation.x = Math.sin(zeit * 3) * 0.12 + 0.1;
       beutel.rotation.z = Math.sin(zeit * 2.3) * 0.08;
-      ohren.forEach((o, i) => (o.rotation.x = Math.sin(zeit * 1.7 + i) * 0.05 - muede * 0.25));
+      ohren.forEach((o, i) => {
+        o.rotation.x = Math.sin(zeit * 1.7 + i) * 0.05 * (1 - um) - muede * 0.25;
+        o.rotation.z = (i ? -1 : 1) * (0.38 + 0.5 * um); // im Schlaf hängen sie zur Seite
+      });
     },
   };
   g.userData.fang(0);
@@ -235,7 +305,8 @@ export function kind(schal) {
   }
   b.ring(0.42, 0.08, schal, { p: [0, -0.3, 0.02], r: [PI / 2, 0, 0], n: 22, m: 8 });
   const m = b.netz(),
-    zu = bogenmund(new Bau(), 0.09, 0.02, -0.1, 0.63).netz(),
+    // Kopfüber gelesen: Der Bogen ist umgedreht, damit er im Bild lächelt
+    zu = new Bau().ring(0.09, 0.02, DUNKEL, { p: [0, -0.24, 0.6], r: [0.25, 0, 0.35], bogen: PI - 0.7, n: 16, m: 6 }).netz(),
     auf = new Bau().kugel(0.15, 0x7c2536, { p: [0, -0.22, 0.56], s: [1, 1, 0.5], n: 14, m: 10 })
       .kugel(0.08, ROSA, { p: [0, -0.27, 0.62], s: [1.1, 0.6, 0.4] }).netz(),
     k = new THREE.Group();

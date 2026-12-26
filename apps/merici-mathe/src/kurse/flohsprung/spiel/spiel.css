@@ -5,6 +5,7 @@
   --zahl: 1.55rem;
 }
 #blatt { background: #e9b7a2; }
+#auswahl { width: max-content; } /* „Gemischte Zahlen zeigen“ bleibt am Handy in einer Zeile */
 
 #zaehler { gap: 1.1rem; }
 .stand { display: inline-flex; align-items: center; gap: 0.28rem; font-variant-numeric: tabular-nums; }
@@ -35,7 +36,7 @@
 .zeile.z::after { content: ""; position: absolute; left: 50%; bottom: -1.5px; width: 3.4rem; height: 3px; margin-left: -1.7rem;
   background: currentColor; border-radius: 2px; }
 .zeile.n { padding-top: 0.22rem; }
-.zeile output { font: 400 2.35rem/1 "Mathe", "Latin Modern Math", "Times New Roman", serif; text-align: center; cursor: ew-resize;
+.zeile output { font: 400 2.35rem/1 "Mathe", sans-serif; text-align: center; cursor: ew-resize;
   touch-action: none; padding: 0.15rem 0; }
 :host { --dreh: max(46px, 3rem); }
 .dreh { width: var(--dreh); height: max(44px, 2.8rem); display: grid; place-items: center; border-radius: var(--rund);
@@ -54,7 +55,7 @@
 .stiel.rot { stroke: var(--rot); }
 .stiel.blau { stroke: var(--blau); }
 .zahl, .lande, .marke { position: absolute; left: 0; top: 0; white-space: nowrap; }
-.zahl { font: 400 var(--zahl)/1.15 "Mathe", "Latin Modern Math", serif; background: #fff9ec; color: var(--text); border: 1.5px solid #c9a981;
+.zahl { font: 400 var(--zahl)/1.15 "Mathe", sans-serif; background: #fff9ec; color: var(--text); border: 1.5px solid #c9a981;
   border-radius: 0.45rem; padding: 0.12rem 0.42rem; display: grid; grid-auto-flow: column; align-items: center;
   min-height: calc(var(--zahl) * 1.95); box-shadow: 0 2px 5px #4a2a3030; transition: background 0.25s, color 0.25s, border-color 0.25s; }
 .fliegt .zahl { transition: transform 0.6s ease-in-out; }
@@ -63,10 +64,11 @@
 .zahl.rot { background: var(--rot); border-color: #8d2114; color: #fff; }
 .zahl.blau { background: var(--blau); border-color: #163f77; color: #fff; }
 .zahl.fehlt { border-color: var(--text); border-width: 2.5px; padding: calc(0.12rem - 1px) calc(0.42rem - 1px); }
+.zahl.gemeint { outline: 3px solid var(--haupt); outline-offset: 1px; }
 .zahl.getroffen { outline: 3px solid #f3c54b; }
 .periode { border-top: 0.06em solid; line-height: 0.9; padding-top: 0.02em; }
 .marke { font: 700 1.05rem/1.2 Jost, sans-serif; color: var(--text); background: #f6dcb4e0; border-radius: 0.5rem; padding: 0 0.42rem; }
-.lande { font: 400 calc(var(--zahl) * 0.94)/1 "Mathe", "Latin Modern Math", serif; padding: 0.08rem 0.1rem; border-radius: 0.3rem;
+.lande { font: 400 calc(var(--zahl) * 0.94)/1 "Mathe", sans-serif; padding: 0.08rem 0.1rem; border-radius: 0.3rem;
   background: #fff8eedd; transition: opacity 0.3s; }
 .lande .br { font-size: 0.82em; margin: 0; }
 .lande.wichtig { outline: 2px solid; background: #fff; z-index: 1; }
@@ -113,4 +115,12 @@
   #los { width: 100%; margin: 0; }
   #zaehler { gap: 0.5rem; }
 }
+/* Tipp am Handy nach einem Versuch: passt zwischen Schilder und Weiten */
+#karte.flach { padding: 0.15rem 0.8rem; }
+#blatt:has(#karte.flach:not([hidden])) #satz { opacity: 0; } /* er liegt darunter, sonst schaut er oben hervor */
+#karte.flach p { font-size: 1rem; line-height: 1.3; margin: 0; }
+#karte.flach footer { gap: 0.4rem; }
+#karte.flach #skip { white-space: nowrap; }
+#karte.flach .haupt { padding-inline: 0.8rem; }
+#karte.flach .br { margin-block: -0.3em; }
 @media (max-width: 370px) { h1 { font-size: 0.86rem; } }

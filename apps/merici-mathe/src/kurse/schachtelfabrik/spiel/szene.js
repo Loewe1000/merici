@@ -140,7 +140,8 @@ export function baueSzene(r) {
     feiert = false,
     druck = null, // Netz auf dem Leuchttisch
     kreisel = null, // Schachtel, die sich langsam dreht
-    punkte = null;
+    punkte = null,
+    platzUnten = false; // die Erklärkarte liegt unten auf der Bühne
   const zellForm = new THREE.BoxGeometry(1, D, 1);
   {
     // Deckfläche als eigene Gruppe ans Ende
@@ -211,7 +212,7 @@ export function baueSzene(r) {
     const B = bogen.breite / 2 + 0.45,
       H = bogen.hoehe / 2 + 0.45,
       [fx, fz] = lage.falt;
-    if (lage.kompakt && name === "bogen") return { min: [-B, 0, -H], max: [B, 0.1, H], richtung: [0, 1.7, 1], rand: [6, 10, punkte ? 52 : 8, 10] };
+    if (lage.kompakt && name === "bogen") return { min: [-B, 0, -H], max: [B, 0.1, H], richtung: [0, 1.7, 1], rand: [6, 10, platzUnten ? 52 : 8, 10] };
     const { z } = lage.band,
       M = Math.max(B, 3.95);
     if (name === "ende") {
@@ -271,12 +272,13 @@ export function baueSzene(r) {
     szene.add(marke);
   }
 
-  /** Punkte auf den Kästchen, über die das Kind in der Einführung fahren soll */
-  function hinweis(felder) {
+  /** Punkte auf den gemeinten Kästchen (Einführung, Tipp). unten: Auf kleinen Bildschirmen macht die Bühne Platz für die Erklärkarte */
+  function hinweis(felder, unten = true) {
+    platzUnten = unten && felder.length > 0;
     if (punkte) w.entsorge(punkte);
     else if (!felder.length) return;
     punkte = null;
-    if (!felder.length) return void (lage.kompakt && stelle(0.2));
+    if (!felder.length) return void (lage.kompakt && unten && stelle(0.2));
     const b = new Bau();
     for (const i of felder) {
       const [x, z] = mitte(i);
@@ -284,7 +286,7 @@ export function baueSzene(r) {
     }
     punkte = b.netz({ schatten: false });
     szene.add(punkte);
-    if (lage.kompakt) void stelle(0);
+    if (lage.kompakt && unten) void stelle(0);
   }
 
   /** Zeigt am Ort des Ausschnitts, was aus jedem Kästchen wurde. arten: je Feld { paar, griff }, { fehler } oder null */

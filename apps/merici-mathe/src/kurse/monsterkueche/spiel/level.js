@@ -28,9 +28,9 @@ export const KAPITEL = [
         tipp: "132 hat die Quersumme 6. Darum ist 132 durch 3 teilbar, aber nicht durch 9.",
       },
       {
-        id: "monster-4", name: "Drei Gäste", gaeste: ["knurps", "moppel", "fips"], regeln: ["2", "3", "4", "5", "9", "10"], portionen: 10,
+        id: "monster-4", name: "Drei Gäste", gaeste: ["knurps", "moppel", "fips"], regeln: ["2", "3", "4", "5", "9", "10"], portionen: 11,
         stellen: 3,
-        text: "Drei Gäste, drei verschiedene Regeln, 10 Portionen. Neu ist die Regel „durch 4“.",
+        text: "Drei Gäste, drei verschiedene Regeln, 11 Portionen. Neu ist die Regel „durch 4“.",
         tipp: "Für die Teilbarkeit durch 4 zählen nur die letzten zwei Ziffern.",
       },
     ],
@@ -50,9 +50,9 @@ export const KAPITEL = [
         tipp: "180 passt zu allen fünf Regeln und verrät nichts. Suche Zahlen, die nur zu einigen passen.",
       },
       {
-        id: "monster-7", name: "Knappe Küche", gaeste: ["zott", "fips", "muff"], regeln: ["2", "3", "4", "5", "6", "9", "10"], portionen: 10,
+        id: "monster-7", name: "Knappe Küche", gaeste: ["zott", "fips", "muff"], regeln: ["2", "3", "4", "5", "6", "9", "10"], portionen: 11,
         stellen: 3,
-        text: "Sieben Regeln, drei Gäste, 10 Portionen. Überlege vor jedem Wurf, was er dir verrät.",
+        text: "Sieben Regeln, drei Gäste, 11 Portionen. Überlege vor jedem Wurf, was er dir verrät.",
         tipp: "Am besten passt deine Zahl zu etwa der Hälfte der Regeln, die noch übrig sind.",
       },
     ],
@@ -69,8 +69,8 @@ export const KAPITEL = [
       },
       {
         id: "monster-9", name: "Acht Regeln", gaeste: ["bolle", "knurps", "wusch"], regeln: ["2", "4", "2-4", "2-3", "3", "6", "9", "3-9"],
-        portionen: 11, stellen: 3,
-        text: "Acht Regeln stehen zur Wahl. Mach drei Gäste mit 11 Portionen satt.",
+        portionen: 12, stellen: 3,
+        text: "Acht Regeln stehen zur Wahl. Mach drei Gäste mit 12 Portionen satt.",
         tipp: "Wirf zuerst eine Zahl, die durch 2 teilbar ist, aber nicht durch 3. Oder umgekehrt.",
       },
       {

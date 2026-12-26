@@ -1,0 +1,95 @@
+/* Nachtgarten und Leuchtboden: ruhiges Petrol, helles Papier */
+:host { --papier: #f6faf4; --kante: #b9d0c8; --text: #1c3237; --leise: #47636a; --druck: #dcebe4; --haupt: #1f6f7d; --haupt-tief: #165561; }
+#blatt { background: #1d4a44; }
+#pult { gap: 0.45rem; }
+#feld { gap: 1rem; justify-content: space-between; }
+#tasten { display: flex; gap: 0.6rem; flex: none; }
+#tasten svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Merkzettel und Skizze behalten immer dieselbe Höhe */
+#tafel { flex: 1; min-width: 0; height: 3rem; display: flex; align-items: center; gap: 1.4rem; overflow: hidden; }
+#zettel { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+#zettel .leise { color: var(--leise); font-size: 1rem; }
+#notizen { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; height: 2.1rem; overflow: hidden; min-width: 0; }
+#notizen span:not(.mathe) { flex: none; height: 2.1rem; }
+#notizen > span { display: inline-flex; align-items: center; padding: 0 0.7rem; border-radius: 0.4rem; background: #fff3c9; }
+#skizze { flex: none; display: flex; align-items: center; gap: 0.45rem; height: 2.95rem; }
+#skizze .q { display: grid; place-items: center; background: #bfe3da; border: 1.5px solid #4c8f86; font-size: 0.95rem; line-height: 1; min-width: 0; }
+
+/* Formeln machen eine Zeile nicht höher, sonst wächst das Bedienfeld */
+#satz .mathe { line-height: 0; }
+
+/* Wurzel mit Dach */
+.wz { white-space: nowrap; }
+.wz::before { content: "√"; }
+.wd { border-top: 0.075em solid; padding: 0 0.06em 0 0.03em; margin-left: -0.02em; }
+
+/* Schilder über der Bühne */
+#schilder span[class], #schilder .mass { position: absolute; left: 0; top: 0; }
+#schilder span span[class] { position: static; }
+.flaeche { font: 700 1.65rem/1 "Mathe", sans-serif; color: #17222b; display: flex; flex-direction: column; align-items: center; }
+.flaeche { will-change: transform; }
+.flaeche .mathe { font-weight: 700; }
+.flaeche small { font-size: 0.8rem; font-weight: 400; margin-top: 0.05rem; }
+#schilder .klein { font-size: 1.45rem; }
+.klein small { display: none; }
+.flaeche small sup, .breite sup { font-size: 0.7em; }
+.breite, .tafel { padding: 0.12rem 0.45rem; border-radius: 0.4rem; font-size: 1.3rem; line-height: 1.25; white-space: nowrap; }
+.breite { background: #fff6dc; color: #2b2410; border: 1.5px solid #f2a044; }
+.breite.eng-jetzt { background: #d8463a; border-color: #d8463a; color: #fff; }
+.breite.weg { opacity: 0; }
+.tafel { background: #17343c; color: #eaf6f2; font-size: 1.15rem; border: 1.5px solid #6d9aa3; }
+.tafel.platte.an { background: #1f7a4d; border-color: #7fe0ae; }
+.tafel.leer { background: #3d565c; color: #dfeae7; border-color: #5f7d84; }
+.mass { height: 0; color: #17222b; }
+.mass i { position: absolute; left: 0; right: 0; top: 0.3rem; height: 0.55rem; border: solid #17343c; border-width: 0 2px 2px; }
+.mass b { position: absolute; left: 50%; top: 0.95rem; transform: translateX(-50%); }
+.mass b { font-size: 1.2rem; line-height: 1.2; padding: 0 0.35rem; border-radius: 0.3rem; background: #fff; }
+.mass b { white-space: nowrap; }
+
+/* Die Erklärkarte deckt das Bedienfeld genau zu, das Labor bleibt frei */
+#karte { display: flex; flex-direction: column; justify-content: space-between; box-shadow: none; }
+#ring { border-color: #ffd23f; border-width: 4px; }
+
+/* wenig Platz unter dem Schleim: Die Zahl unterbricht die Maßlinie, das Gesicht bleibt frei */
+.mass.innen b { top: 0.13rem; }
+/* gar kein Platz: Linie an die Kante, Zahl links neben den Mund */
+.mass.eng i { top: 0; height: 0.45rem; }
+.mass.eng b { top: -0.5rem; left: auto; right: 62%; transform: none; }
+
+#zaehler { gap: 0.9rem; }
+#zaehler small { font-size: 1em; }
+.zug, .plopps { display: inline-flex; align-items: center; gap: 0.35rem; }
+.plopps span { display: inline-flex; gap: 0.3rem; }
+.plopps i { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 2px solid #a8473f; }
+.plopps i.an { background: #d8463a; border-color: #d8463a; }
+
+@media (orientation: portrait) and (max-width: 900px) {
+  #feld { flex-direction: column; align-items: stretch; gap: 0.4rem; }
+  #tafel { flex: none; justify-content: center; }
+  #tasten { justify-content: center; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .zug, .plopps { flex-direction: column; gap: 0; line-height: 1.1; }
+  #zaehler { gap: 0.6rem; }
+  h1 { font-size: 1rem; }
+  #skip { white-space: nowrap; font-size: 1rem; }
+  #zaehler small { font-size: 0.72rem; font-weight: 500; }
+  .plopps i { width: 0.75rem; height: 0.75rem; }
+  .flaeche small, .mass b, .tafel .wort { display: none; }
+  .flaeche { font-size: 1.05rem; }
+  #schilder .klein { font-size: 1.05rem; }
+  .breite { font-size: 0.92rem; padding: 0 0.2rem; border-width: 1px; }
+  .tafel { font-size: 0.9rem; padding: 0 0.3rem; }
+  .mitskizze #zettel .leise { display: none; }
+  #tafel { gap: 0.9rem; }
+  #tafel { justify-content: center; }
+  #tasten .taste { padding: 0 0.8rem; font-size: 1rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #feld { flex-direction: column; align-items: stretch; justify-content: flex-end; }
+  #tafel { flex: none; flex-direction: column; justify-content: flex-end; gap: 0.6rem; height: 10rem; }
+  .mitskizze #zettel .leise { display: block; }
+  #zettel { flex-direction: column; gap: 0.3rem; }
+  #notizen { max-height: 4.6rem; height: auto; justify-content: center; }
+}

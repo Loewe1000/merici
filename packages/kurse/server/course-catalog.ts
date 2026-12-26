@@ -3,6 +3,8 @@
 // dort wird `catalog` exportiert). Die Paketdateien gehen nur über diese Schnittstelle; die Objekte selbst reicht der Anbieter
 // unverändert durch (Merici Informatik: die Task- und Chapter-Objekte), damit ihre Fingerabdrücke und JSON-Formen gleich bleiben.
 
+import type { KursEinstellung } from "../src/shared/kurs-einstellung.ts";
+
 /** Was das Paket von einem Level braucht. */
 export interface CourseLevel {
   id: string;
@@ -52,6 +54,8 @@ export interface CourseCatalog<L extends CourseLevel = CourseLevel, C extends Co
   entwurf?: { courses?: ReadonlySet<string>; chapters?: ReadonlySet<string> };
   /** Optional: Kurse mit „Freiem Experimentieren“ (Labor); die Lehrkraft schaltet es je Klasse frei (Tabelle course_labs). Ohne: keine Labor-Freigabe. */
   labCourses?: ReadonlySet<string>;
+  /** Optional: Einstellungen je Kurs-ID, die die Lehrkraft für eine Klasse festlegen kann (Tabelle course_settings). Ohne: keine. */
+  settings?: ReadonlyMap<string, readonly KursEinstellung[]>;
   /** Kurs-ID eines Kapitels: darauf beziehen sich Freigaben vom Typ „course“. */
   courseOfChapter(chapter: C): string;
   /** Welt (Karte der Lehrkraft-Seite) eines Kapitels und ihr Titel. */

@@ -21,6 +21,7 @@ import {
 } from "./regeln.js";
 import { baueSkala } from "./skala.js";
 import { mit, rechnungHtml, schoen } from "./text.js";
+import { tipp } from "./tipps.js";
 
 const GLOCKE =
   '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -107,8 +108,58 @@ export function baueSpiel(r, b, w) {
   function waehle(nr) {
     gewaehlt = nr;
     b.waehle(nr);
-    b.zeigeRampen(nr === null ? {} : { links: true, rechts: true });
+    zeigePfeile();
   }
+  /** Pfeile auf den Rampen. Solange ein Tipp offen ist, der die gewählte Kiste meint, nur auf seine Seiten */
+  function zeigePfeile() {
+    const { z, seiten } = gemeint ?? {},
+      p = platzVon(gewaehlt);
+    let auf = gewaehlt === null ? (seiten ?? []) : SEITEN;
+    if (z && gewaehlt !== null && SEITEN.some((s) => z[s] === p)) auf = SEITEN.filter((s) => z[s] === p);
+    b.zeigeRampen(Object.fromEntries(auf.map((s) => [s, true])));
+  }
+
+  /** Tipp zum jetzigen Stand (tipps.js). Solange die Karte offen ist, zeigen Pfeile auf die gemeinten Seiten */
+  let gemeint = null;
+  const stufe = (nummer) => ({
+    text() {
+      gemeint = null;
+      if (probelauf) return "Spiele erst deine Fahrt weiter und öffne den Tipp dann noch einmal.";
+      if (phase === "laeuft") return "Warte, bis alle an ihrem Platz sind, und öffne den Tipp dann noch einmal.";
+      if (phase !== "warten") return "Diese Fahrt ist vorbei. Beginne neu und öffne den Tipp dann noch einmal.";
+      gemeint = tipp(lage, st, nummer, verlauf, fest);
+      const z = gemeint.z;
+      if (z && SEITEN.every((s) => (z[s] ?? null) === rampe[s])) gemeint = { knopf: "los", text: "Dein Zug auf den Rampen passt und führt weiter. Lass einsteigen." };
+      zeigePfeile();
+      return gemeint.text;
+    },
+    ziel() {
+      if (!gemeint) return null;
+      if (gemeint.knopf) return r.$(gemeint.knopf);
+      const f = (gemeint.kisten ?? []).map((nr) => b.flaeche(nr)).filter(Boolean);
+      if (!f.length) return null;
+      const x = Math.min(...f.map((q) => q.x)),
+        y = Math.min(...f.map((q) => q.y));
+      return { x, y, b: Math.max(...f.map((q) => q.x + q.b)) - x, h: Math.max(...f.map((q) => q.y + q.h)) - y };
+    },
+    zu() {
+      gemeint = null;
+      zeigePfeile();
+    },
+  });
+  // Stufe 1 gilt für das ganze Level. Nach jedem Zug beginnt der Tipp deshalb wieder beim Blick auf die Lage
+  let gelesen = false, // Stufe 1 dieses Levels
+    vonVorn = true;
+  function neueTipps() {
+    vonVorn = true;
+    r.hilfe({}); // der Rahmen vergisst damit, wie weit die Stufen schon offen waren
+    r.hilfe({ tipp: [schoenerTipp(level.tipp), stufe(2), stufe(3)], erklaerung: () => void erklaere() });
+  }
+  r.hoer(r.$("tipp"), "click", () => {
+    if (vonVorn && gelesen) r.$("skip").click();
+    vonVorn = false;
+    gelesen = true;
+  });
 
   // ---- Züge
   const platzVon = (nr) => st.steg.indexOf(nr);
@@ -141,6 +192,7 @@ export function baueSpiel(r, b, w) {
     if (phase !== "warten" || los.disabled) return;
     const z = { ...rampe };
     if (verboten(lage, st, z)) return;
+    if (gemeint) r.karteZu(); // der Tipp galt für den Stand davor
     const m = lauf,
       davor = st,
       e = einsteigen(lage, st, z);
@@ -152,6 +204,7 @@ export function baueSpiel(r, b, w) {
     zeigePult();
     st = e.stand;
     verlauf.push(st);
+    neueTipps();
     r.klang.wusch();
     await Promise.all(
       SEITEN.filter((s) => z[s] !== null).map((s) => b.setze(davor.steg[z[s]], { art: "bord", s, i: st[s].length - 1 }, { dauer: 0.5, bogen: 1.5 })),
@@ -256,6 +309,7 @@ export function baueSpiel(r, b, w) {
       r.satz(`${da} Tippe noch einmal, um trotzdem abzulegen.`, true);
       return;
     }
+    if (gemeint) r.karteZu();
     const m = lauf;
     phase = "laeuft";
     for (const s of SEITEN) if (rampe[s] !== null) void b.setze(st.steg[rampe[s]], { art: "steg", p: rampe[s] });
@@ -315,6 +369,8 @@ export function baueSpiel(r, b, w) {
   }
   function leg(stand, bisher = [stand]) {
     lauf++;
+    if (!r.fuehrt()) r.karteZu(); // ein offener Tipp galt für die Fahrt davor
+    neueTipps();
     st = stand;
     verlauf = bisher;
     rampe = { links: null, rechts: null };
@@ -335,8 +391,7 @@ export function baueSpiel(r, b, w) {
   /** Erklärung oder Tipp schließen. Eine laufende Erklärung merkt an der Laufnummer, dass sie vorbei ist. */
   function karteZu() {
     lauf++;
-    if (r.fuehrt()) r.$("skip").click();
-    r.$("karte").hidden = r.$("ring").hidden = true;
+    r.karteZu();
   }
 
   // ---- Einführung: immer mit der ersten Schlange
@@ -476,7 +531,7 @@ export function baueSpiel(r, b, w) {
       level = l;
       ort = o;
       versuche = 0;
-      r.hilfe({ tipp: schoenerTipp(l.tipp), erklaerung: () => void erklaere() });
+      gelesen = false;
       beginne(l.zufall ? neueSaat() : 1);
       if (o.erklaeren) void erklaere();
     },

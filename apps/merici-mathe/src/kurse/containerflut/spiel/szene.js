@@ -612,6 +612,15 @@ export function baueSzene(r) {
         [x1, y1] = ["x", "y"].map((a) => Math.max(...q.map((e) => e[a])));
       return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 };
     },
+    /** Quader im Laderaum { l, b, h, x, z, y } von vorn gesehen, für den Ring um den gemeinten Platz */
+    platzRechteck(k) {
+      const q = [];
+      for (const x of [k.x, k.x + k.l])
+        for (const y of [k.y, k.y + k.h]) for (const z of [k.z, k.z + k.b]) q.push(w.schirm(imSchiff(x - raum.l / 2, y, z - raum.b / 2)));
+      const [x0, y0] = ["x", "y"].map((a) => Math.min(...q.map((e) => e[a]))),
+        [x1, y1] = ["x", "y"].map((a) => Math.max(...q.map((e) => e[a])));
+      return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 };
+    },
     /** Was liegt unter dem Zeiger? { x, z } im Laderaum (auch Kommazahlen) oder null. ebene: Höhe zum Weiterziehen */
     unter(e) {
       treffer.scale.set(raum.l, raum.h, raum.b);

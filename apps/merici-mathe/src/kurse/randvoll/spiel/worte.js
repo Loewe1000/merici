@@ -58,7 +58,7 @@ export const satz = {
 };
 const krugwort = (n) => (n === 1 ? "ein Krug" : `${wort(n)} Krüge`);
 /** Der Zug, nach dem das Ziel nicht mehr zu schaffen war */
-function gekippt(p) {
+export function gekippt(p) {
   const z = p.zuege[p.tot - 1], neu = liter(kelleHtml(z.kellen.at(-1))), vor = z.kellen.slice(0, -1);
   if (z.art === "haken") return `Zu schaffen war es, bis ${neu} an den Haken kam.`;
   if (!vor.length) return `Zu schaffen war es, bis ${neu} in einen leeren Krug kam.`;

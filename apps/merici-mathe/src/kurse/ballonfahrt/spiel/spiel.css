@@ -1,0 +1,137 @@
+:host {
+  --papier: #fdf7e8;
+  --kante: #dcc49c;
+  --text: #33291f;
+  --leise: #66563f;
+  --druck: #f2e2c0;
+  --haupt: #1f6673;
+  --haupt-tief: #164d57;
+  --plan: #1c5a9c;
+  --rot: #c8321f;
+}
+#blatt { background: #f0c090; }
+#satz { min-height: 1.35em; }
+#satz .mathe, #karte .mathe { font-size: 1.1em; line-height: 1; }
+#feld { gap: 1.1rem; }
+
+/* Graph */
+#graph { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#graph .fang { pointer-events: auto; touch-action: none; cursor: crosshair; }
+#graph.zu .fang { cursor: default; }
+.bogen { fill: #fffcf3; stroke: #d9bf94; stroke-width: 1.5; filter: drop-shadow(0 5px 8px #5a35152e); }
+.duenn { stroke: #f0a58a; stroke-width: 0.6; opacity: 0.42; fill: none; }
+.mittel { stroke: #ec9478; stroke-width: 0.8; opacity: 0.55; fill: none; }
+.dick { stroke: #e27f62; stroke-width: 1.2; opacity: 0.75; fill: none; }
+.achse { stroke: var(--text); stroke-width: 2.2; fill: none; }
+.spitze { fill: var(--text); }
+.ax { font: 700 1.12rem Jost, system-ui, sans-serif; fill: var(--text); }
+.ax.an { fill: var(--plan); font-size: 1.45rem; }
+.name { font: 500 1.05rem Jost, system-ui, sans-serif; fill: var(--leise); paint-order: stroke; stroke: #fffcf3; stroke-width: 5px; stroke-linejoin: round; }
+.linie { stroke: var(--plan); stroke-width: 4.5; stroke-linecap: round; fill: none; }
+.linie.steil { stroke: var(--rot); stroke-dasharray: 3 9; }
+.punkt { fill: var(--plan); stroke: #fff; stroke-width: 2.5; }
+.fest { fill: #7d6d55; stroke: #fff; stroke-width: 2; }
+.hof { fill: #1c5a9c2e; }
+.ort { font: 1.2rem "Mathe", sans-serif; fill: var(--plan); paint-order: stroke; stroke: #fffcf3; stroke-width: 5px; stroke-linejoin: round; }
+.hilf path { stroke: var(--plan); stroke-width: 1.8; stroke-dasharray: 5 5; fill: none; }
+.blase rect { fill: var(--plan); }
+.blase text { font: 1.4rem "Mathe", sans-serif; fill: #fff; }
+.alt { stroke: #6d5c47; stroke-width: 3.5; stroke-dasharray: 0.1 8; stroke-linecap: round; fill: none; opacity: 0.75; }
+.stern { fill: #f2b632; stroke: #9a6a0c; stroke-width: 1.4; stroke-linejoin: round; }
+.wo { fill: #c8321f26; stroke: var(--rot); stroke-width: 2; }
+.knapp { fill: #f2b63233; stroke: #b5700f; stroke-width: 2.5; }
+.kreuz { stroke: var(--rot); stroke-width: 4; stroke-linecap: round; fill: none; }
+.faden { stroke: #a8620a; stroke-width: 2.5; stroke-dasharray: 1 7; stroke-linecap: round; fill: none; }
+.gefahren { stroke: #e2932a; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.schein { fill: #f2b63255; }
+.licht { fill: #fff3c4; stroke: #b5700f; stroke-width: 2.5; }
+.eng .ax { font-size: 14.5px; }
+.eng .ax.an { font-size: 18px; }
+.eng .name { font-size: 14px; }
+.eng .linie { stroke-width: 3.6; }
+.eng .punkt { stroke-width: 2; }
+.eng .blase text { font-size: 19px; }
+.eng .achse { stroke-width: 1.8; }
+.eng .gefahren { stroke-width: 4.5; }
+.eng .schein { r: 11px; }
+.eng .licht { r: 5px; }
+
+/* Uhrrad */
+#rad { flex: 1 1 24rem; max-width: 34rem; min-width: 0; display: flex; gap: 0.5rem; align-items: center; }
+#rad .taste { flex: none; padding: 0; width: max(48px, 3rem); height: max(52px, 3.4rem); }
+#rad .taste svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.band {
+  position: relative; flex: 1; min-width: 0; height: max(52px, 3.4rem); border-radius: var(--rund); overflow: hidden; cursor: grab; touch-action: none;
+  background: linear-gradient(90deg, #d8bf92, #f6e8c9 28%, #fbf1d8 50%, #f6e8c9 72%, #d8bf92); border: 1.5px solid var(--kante);
+}
+.band:focus-visible { outline: 3px solid #1d5fb4; outline-offset: 2px; }
+.band svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.band text { font: 700 1.25rem Jost, system-ui, sans-serif; fill: #6f5d41; }
+.band path { stroke: #a58f69; stroke-width: 2; }
+.band b {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 4.2rem; margin-left: -2.1rem; display: grid; place-items: center; white-space: nowrap;
+  background: var(--papier); border-inline: 2.5px solid var(--haupt); font: 700 1.6rem/1 Jost, system-ui, sans-serif;
+}
+#rad.zu .band { cursor: default; }
+
+#tun { flex: none; display: flex; align-items: center; gap: 0.7rem; }
+#frei { display: grid; gap: 0.1rem; color: var(--leise); white-space: nowrap; min-width: 8.6rem; text-align: right; line-height: 1.2; }
+#frei b { color: var(--text); font-weight: 700; }
+#loeschen { width: max(48px, 3rem); height: max(52px, 3.4rem); padding: 0; }
+#loeschen svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#los { min-width: 8.6rem; }
+
+/* Wertetabelle */
+#tabelle { flex: none; border-collapse: collapse; font-size: 1.1rem; line-height: 1; background: #fffcf3; }
+#tabelle .wer { padding: 0 0.6rem 0 0.45rem; background: #fffcf3; line-height: 1.05; }
+#tabelle .wer div { display: flex; align-items: center; gap: 0.4rem; }
+#tabelle .wer svg { flex: none; width: 2.1rem; height: 2.1rem; }
+#tabelle th { font-weight: 500; text-align: left; padding: 0.35rem 0.6rem; background: #e7e4dc; white-space: nowrap; }
+#tabelle td { min-width: 2rem; padding: 0.35rem 0.3rem; text-align: center; font-weight: 700; }
+#tabelle th, #tabelle td { border: 1.5px solid #b9ab92; }
+.mit { gap: 0.9rem; }
+.mit #frei { min-width: 7.6rem; }
+
+#ende { gap: 0.15rem 1.2rem; }
+#karte.klein p { font-size: 1rem; line-height: 1.32; }
+
+/* Zähler */
+#zaehler i { font-style: normal; }
+#zaehler svg { width: 1.45rem; height: 1.45rem; }
+#zaehler .st { fill: #f2b632; stroke: #9a6a0c; stroke-width: 1.4; stroke-linejoin: round; }
+#zaehler .ms { fill: #c9c3b6; margin-left: 0.4rem; }
+#zaehler .ms g { fill: #fff; }
+#zaehler .ms.da { fill: #1f6673; }
+
+@media (orientation: portrait) {
+  #satz { min-height: 2.7em; display: block; align-content: center; }
+  #feld { flex-wrap: wrap; gap: 0.7rem; }
+  #rad { flex-basis: 100%; max-width: none; }
+  #tun { flex: 1 1 100%; }
+  #frei { flex: 1; text-align: left; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #zaehler i { font-size: 0; }
+  #zaehler i::before { content: "/"; font-size: 1rem; }
+  #pult { gap: 0.35rem; }
+  #satz { min-height: 4.05em; font-size: 1rem; line-height: 1.35; }
+  #feld { gap: 0.45rem; }
+  #tabelle { width: 100%; font-size: 1rem; }
+  .lehrt #satz { min-height: 9.6em; }
+  #tabelle th, #tabelle td { padding: 0.22rem 0.3rem; }
+  #tabelle td { min-width: 1.5rem; }
+  #ende .worte { font-size: 1.05rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #satz { min-height: 6.25em; display: block; align-content: center; }
+  #feld { justify-content: flex-end; }
+  #rad { flex: none; width: 100%; }
+  #rad .taste, .band, #loeschen, #los { height: 46px; }
+  #tun { width: 100%; }
+  #frei, .mit #frei { flex: 1; min-width: 0; text-align: left; }
+  #los { min-width: 6.6rem; }
+  #tabelle { width: 100%; font-size: 0.95rem; }
+  #tabelle th, #tabelle td { padding: 0.15rem 0.25rem; }
+  #tabelle td { min-width: 1.35rem; }
+  #tabelle .wer { padding: 0 0.3rem 0 0.2rem; }
+}

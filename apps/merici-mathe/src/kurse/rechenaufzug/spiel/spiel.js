@@ -13,11 +13,11 @@ import {
   sackgasse,
   schreibe,
   seiten,
-  standtipp,
   vorhersage,
   zahlwort,
   zufallslage,
 } from "./regeln.js";
+import { tipp } from "./tipps.js";
 
 const FELD = `
   <ol id="buch" aria-label="Fahrten"></ol>
@@ -83,24 +83,83 @@ export function baueSpiel(r, s) {
   const an = (n) => n === nr;
 
   function setzePhase(p) {
+    if (gemeint) r.karteZu(); // der Tipp galt für den Stand davor
     phase = p;
+    neuAufTipp = null;
     $("feld").dataset.phase = p;
     eingabe.sperre(p !== "bauen");
     $("los").disabled = p !== "bauen";
     if (p !== "bauen") tafel.hidden = true;
   }
+  let neuAufTipp = null; // diese Fahrt soll laut Tipp neu gelegt werden, ihr Knopf steht bis zur nächsten Phase da
   /** Ohne Fahrtenbuch (hochkant, Handy): bei leerer Zeile lässt sich die letzte Fahrt zurücknehmen */
   function zeigeZuvor() {
-    const da = !probe && fahrten.length > 0 && !eingabe.term().length;
+    const da = !probe && fahrten.length > 0 && (neuAufTipp !== null || !eingabe.term().length);
     $("zuvor").hidden = !da;
-    $("zuvor").textContent = `Fahrt ${fahrten.length} neu`;
+    $("zuvor").textContent = `Fahrt ${(neuAufTipp ?? fahrten.length - 1) + 1} neu`;
     $("unten").classList.toggle("mitzuvor", da);
   }
-  /** Tipp passend zum Stand */
+  const sichtbar = (e) => (e && e.offsetWidth && getComputedStyle(e).visibility !== "hidden" ? e : null);
+  /** Knopf, mit dem sich Fahrt i jetzt neu legen lässt. In der Phase nach der Fahrt wird dafür „Von vorn“ umbenannt */
+  function knopfFuer(i) {
+    if (phase === "verloren") return $("naechste");
+    neuAufTipp = i;
+    if (phase === "da") {
+      if (i) $("vonvorn").textContent = `Fahrt ${i + 1} neu`;
+      return $("vonvorn");
+    }
+    zeigeZuvor();
+    return sichtbar($("zuvor")) ?? $("buch").querySelector(`[data-fahrt="${i}"]`);
+  }
+  /** Tipp zum jetzigen Stand (tipps.js). Solange die Karte offen ist, sind die gemeinten Gäste am Haus hervorgehoben */
+  let gemeint = null;
+  const stufe = (nummer) => ({
+    text() {
+      gemeint = null;
+      if (phase === "fahrt") return "Der Aufzug fährt gerade. Öffne den Tipp danach noch einmal.";
+      if (!["bauen", "da", "verloren"].includes(phase)) return "Alle Gäste sitzen im Bus.";
+      gemeint = tipp(lage, fahrten.map((f) => f.mit), nummer, phase === "bauen" ? eingabe.term() : []);
+      s.hebeHervor(gemeint.gaeste);
+      if (gemeint.neu === undefined || nummer < 3) return gemeint.text;
+      const k = (gemeint.knopf = knopfFuer(gemeint.neu));
+      return `${gemeint.warum} ${k.dataset.fahrt ? `Tippe auf die Zeile von Fahrt ${gemeint.neu + 1}, dann legst du sie neu.` : `Tippe auf „${k.textContent}“.`}`;
+    },
+    ziel() {
+      if (!gemeint) return null;
+      const { neu, knopf, halt, gaeste } = gemeint;
+      if (knopf) return sichtbar(typeof knopf === "string" ? $(knopf) : knopf);
+      if (neu !== undefined) return null;
+      if (halt !== undefined) return s.etage(halt);
+      return gaeste.length === 1 ? s.rechteck(gaeste[0]) : null;
+    },
+    zu() {
+      gemeint = null;
+      s.hebeHervor([]);
+    },
+  });
+  // Am Handy liegt der Blick auf die Lage unten auf den Tasten, sonst verdeckt er die Gäste, um die es geht
+  r.karteOrt(() => {
+    if (!gemeint?.gaeste.length || gemeint.knopf || gemeint.halt !== undefined || !s.klein()) return null;
+    const p = $("pult").getBoundingClientRect(),
+      o = $("blatt").getBoundingClientRect(),
+      breit = p.width - 12;
+    $("karte").style.width = breit + "px"; // die Höhe hängt an der Breite
+    return { x: p.left - o.left + 6, y: p.bottom - o.top - $("karte").offsetHeight - 6, b: breit };
+  });
+  // Stufe 1 gilt für das ganze Level. Nach jeder Fahrt beginnt der Tipp deshalb wieder beim Blick auf die Lage
+  let gelesen = false, // Stufe 1 dieses Levels
+    vonVorn = true;
+  r.hoer($("tipp"), "click", () => {
+    if (vonVorn && gelesen) $("skip").click();
+    vonVorn = false;
+    gelesen = true;
+  });
+  function neueTipps() {
+    vonVorn = true;
+    r.hilfe({}); // der Rahmen vergisst damit, wie weit die Stufen schon offen waren
+  }
   function hilfe() {
-    let tipp = probe ? null : level.tipp;
-    if (tipp && phase !== "verloren" && (fahrten.length || level.zufall)) tipp = standtipp(lage, wartend, lage.fahrten - fahrten.length) || tipp;
-    r.hilfe({ tipp, erklaerung: () => einfuehren() });
+    r.hilfe({ tipp: probe ? null : [level.tipp, stufe(2), stufe(3)], erklaerung: () => einfuehren() });
     kuerknopf.hidden = probe || !(level.kuer || r.lies().kuer);
   }
   function aufgabe() {
@@ -149,6 +208,7 @@ export function baueSpiel(r, s) {
     aufgabe();
     buch();
     zeigeZuvor();
+    neueTipps();
     hilfe();
   }
   /** Ein schon verdienter Koffer darf nach dem Zurücknehmen noch einmal verdient werden */
@@ -314,7 +374,9 @@ export function baueSpiel(r, s) {
     $("satz").classList.toggle("lang", text.length > 70); // am Handy kleiner, damit das Bedienfeld gleich hoch bleibt
     $("naechste").textContent = knopf;
     $("vonvorn").hidden = !vonvorn;
+    $("vonvorn").textContent = "Von vorn";
     buch();
+    neueTipps();
     hilfe();
     $("naechste").focus({ preventScroll: true });
   }
@@ -482,21 +544,21 @@ export function baueSpiel(r, s) {
   });
 
   // Haltestellen am Haus antippen: aufsetzen, schieben, loslassen
-  let tipp = null;
+  let finger = null;
   r.hoer($("bild"), "pointerdown", (e) => {
     if (phase !== "bauen" || probe) return;
     const et = s.etageBei(e);
     if (et === null) return;
     if (s.klein()) return tafel.hidden ? zeigeTafel() : void (tafel.hidden = true);
-    tipp = e.pointerId;
+    finger = e.pointerId;
     s.zeigeFinger(et);
   });
   r.hoer(window, "pointermove", (e) => {
-    if (e.pointerId === tipp) s.zeigeFinger(s.etageBei(e));
+    if (e.pointerId === finger) s.zeigeFinger(s.etageBei(e));
   });
   const los = (e) => {
-    if (e.pointerId !== tipp) return;
-    tipp = null;
+    if (e.pointerId !== finger) return;
+    finger = null;
     s.zeigeFinger(null);
     const et = e.type === "pointerup" && phase === "bauen" ? s.etageBei(e) : null;
     if (et !== null) markiere(et);
@@ -541,7 +603,8 @@ export function baueSpiel(r, s) {
   );
   r.hoer($("zuvor"), "click", () => {
     klang.tipp();
-    zurueckZu(fahrten.length - 1);
+    if (neuAufTipp === null) zurueckZu(fahrten.length - 1);
+    else zurueckZu(neuAufTipp, { leer: true });
   });
   r.hoer($("buch"), "click", (e) => {
     const b = e.target.closest("[data-fahrt]");
@@ -554,7 +617,8 @@ export function baueSpiel(r, s) {
   r.hoer($("vonvorn"), "click", () => {
     klang.tipp();
     if (phase === "da") (melde.versuch?.(), versuche++);
-    neuePartie(false);
+    if (neuAufTipp) zurueckZu(neuAufTipp, { leer: true });
+    else neuePartie(false);
   });
   r.hoer(window, "keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || phase !== "bauen") return;
@@ -568,11 +632,11 @@ export function baueSpiel(r, s) {
     starte(l, o = {}) {
       nr++;
       r.ende(null);
-      if (r.fuehrt()) $("skip").click(); // offene Einführung schließen
-      $("karte").hidden = $("ring").hidden = true;
+      r.karteZu(); // offene Einführung oder Tipp
       level = l;
       ort = o;
       probe = false;
+      gelesen = false;
       s.platzOben(false);
       wuerfleLage();
       r.titel(l.name, o.nummer);

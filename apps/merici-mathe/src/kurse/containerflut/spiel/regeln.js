@@ -172,10 +172,10 @@ export function luecken(p, nurZu = false) {
  * Löser: füllt von der Partie p aus den Rest mit möglichst wenig Folie, höchstens `rest` bleibt leer.
  * Gibt { zuege: [{ l, b, h, x, z } | null (an den Kai)], folie } oder null. Vollständige Suche mit Gedächtnis.
  * Bricht sie an der Grenze ab, ist das Ergebnis undefined: nicht bekannt.
+ * merk: Gedächtnis für mehrere Fragen zu derselben Fracht (gleicher Raum, gleiche Pakete, gleicher rest)
  */
-export function loese(p, { grenze = 400000 } = {}) {
-  const merk = new Map(),
-    { raum, pakete, rest } = p;
+export function loese(p, { grenze = 400000, merk = new Map() } = {}) {
+  const { raum, pakete, rest } = p;
   let knoten = 0;
   const spiegel = (a) => {
     // gespiegelte Lagen sind gleich schwer: eine davon genügt
@@ -234,9 +234,9 @@ export function loese(p, { grenze = 400000 } = {}) {
 }
 
 /** Ist das Ziel von hier aus noch zu erreichen? null = zu lange gesucht, nicht bekannt */
-export function schaffbar(p) {
+export function schaffbar(p, merk) {
   if (sicherLeer(p) > p.rest) return false;
-  const s = loese(p);
+  const s = loese(p, { merk });
   return s === undefined ? null : !!s && (p.folieRest === null || s.folie <= p.folieRest);
 }
 /** Stände nacheinander (vor jedem Zug und am Ende): Nach wie vielen Zügen war das Ziel nicht mehr zu erreichen? null = nicht bekannt */

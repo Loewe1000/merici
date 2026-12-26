@@ -68,19 +68,20 @@ export function skizzenWinkel(t) {
     folge.forEach((i, nr) => (aus[i] = bild[nr]));
     return aus;
   }
-  if (art === "drachen") return w[1] < 90 ? [130, 87, 56, 87] : w[0] > 90 ? [94, 104, 58, 104]
-    : [80, 114, 52, 114];
+  if (art === "drachen") return w[1] < 90 ? [130, 87, 56, 87] : w[0] > 90 ? [96, 100, 64, 100]
+    : [86, 106, 62, 106];
   if (art === "trapez") return [62, 62, 118, 118];
   if (art === "viereck") return w.map((x) => 90 + (x - 90) * 0.2);
   return w.map((x) => (x < 90 ? 66 : 114));
 }
 
-/** Striche und Pfeile je Seite (Seite i geht von Ecke i zu i + 1): [Art, Anzahl, Richtung] */
-export const ZEICHEN = {
-  gleichschenklig: [["strich", 1], null, ["strich", 1]],
-  gleichseitig: [["strich", 1], ["strich", 1], ["strich", 1]],
-  raute: [["strich", 1], ["strich", 1], ["strich", 1], ["strich", 1]],
-  parallelogramm: [["pfeil", 1, 1], ["pfeil", 2, 1], ["pfeil", 1, -1], ["pfeil", 2, -1]],
-  drachen: [["strich", 1], ["strich", 2], ["strich", 2], ["strich", 1]],
-  trapez: [["pfeil", 1, 1], ["strich", 1], ["pfeil", 1, -1], ["strich", 1]],
+/** Gleich lange Seiten je Art (Seite i geht von Ecke i zu i + 1): gleiche Nummer = gleich lang, 0 = ohne Partner */
+export const PAARE = {
+  rechteck: [1, 2, 1, 2],
+  gleichschenklig: [1, 0, 1],
+  gleichseitig: [1, 1, 1],
+  raute: [1, 1, 1, 1],
+  parallelogramm: [1, 2, 1, 2],
+  drachen: [1, 2, 2, 1],
+  trapez: [0, 1, 0, 1],
 };

@@ -211,15 +211,6 @@ export function sackgasse(lage, wartend, uebrig) {
   if (!wartend.length || reicht({ ...lage, gaeste: wartend }, uebrig)) return "";
   return `${liste([...wartend].sort((a, b) => a - b))} passen nicht in ${uebrig === 1 ? "eine Fahrt" : uebrig + " Fahrten"}.`;
 }
-/** Tipp zum Stand: Sackgasse nennen, sonst Gäste, die zusammen in eine Fahrt passen; "" wenn es nichts zu sagen gibt */
-export function standtipp(lage, wartend, uebrig) {
-  const zu = sackgasse(lage, wartend, uebrig);
-  if (zu) return zu + " Lege eine frühere Fahrt neu.";
-  const mit = (bestwert({ ...lage, gaeste: wartend })?.terme ?? []).map((t) => fahrt({ ...lage, gaeste: wartend }, lies(t)).gaeste),
-    viele = mit.sort((a, b) => b.length - a.length)[0] ?? [];
-  return viele.length > 1 ? `${liste(viele)} passen in eine Fahrt.` : "";
-}
-
 /**
  * Balkone: abwechselnd links (−1) und rechts (1), auf einer Seite mindestens 3 Etagen Abstand, rechts erst ab 6 (dort steht der Bus).
  * → Map Etage → Seite oder null, wenn es nicht passt

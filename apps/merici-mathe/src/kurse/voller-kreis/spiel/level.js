@@ -5,7 +5,7 @@
 // teile     feste Teile, liegen am Anfang da
 // voraus    das Teil, das als Nächstes kommt, liegt offen neben der Auslage
 // rudi      siehe rudisZug in regeln.js
-// allein    Rätsel ohne Rudi: höchstens so viele Teile
+// allein    Rätsel ohne Rudi: höchstens so viele Teile. Allein mit den aufgedruckten Zahlen darf es nicht aufgehen (Test)
 // karte     eine Neuerung, wird vor der ersten Partie gezeigt. bild: Teile als Skizze dazu
 
 export const KAPITEL = [
@@ -35,16 +35,16 @@ export const KAPITEL = [
         id: "voll-2",
         name: "Ohne Rudi",
         text: "Mach alle drei Blüten voll. Du darfst höchstens 5 Teile anlegen.",
-        tipp: "Rechne zuerst alle fehlenden Winkel aus. Such dann Winkel, die zusammen genau in eine Lücke passen.",
+        tipp: "Rechne alle fehlenden Winkel aus und schreib sie auf. Such dann Winkel, die zusammen in eine Lücke passen.",
         karte: "Diesmal schaut Rudi nur zu. Es kommen keine neuen Teile dazu. Auch ein Teil, das nicht passt, zählt mit.",
         frei: [90, 110, 130],
         teile: [
           { art: "dreieck", w: [80, 50, 50], zeigt: [1, 2], farbe: 0 },
-          { art: "dreieck", w: [100, 50, 30], zeigt: [0, 2], farbe: 1 },
-          { art: "dreieck", w: [80, 30, 70], zeigt: [0, 2], farbe: 2 },
+          { art: "dreieck", w: [100, 50, 30], zeigt: [1, 2], farbe: 1 },
+          { art: "dreieck", w: [80, 30, 70], zeigt: [1, 2], farbe: 2 },
           { art: "dreieck", w: [110, 40, 30], zeigt: [1, 2], farbe: 3 },
-          { art: "dreieck", w: [50, 70, 60], zeigt: [1, 2], farbe: 4 },
-          { art: "dreieck", w: [40, 90, 50], zeigt: [0, 1], farbe: 5 },
+          { art: "dreieck", w: [50, 70, 60], zeigt: [0, 1], farbe: 4 },
+          { art: "dreieck", w: [40, 90, 50], zeigt: [0, 2], farbe: 5 },
         ],
         allein: 5,
         saat: 1,
@@ -65,7 +65,7 @@ export const KAPITEL = [
     ],
   },
   {
-    name: "Gleiche Seiten, Parallelen",
+    name: "Gleich lange Seiten",
     ziel: "Aus einem einzigen Winkel findest du alle anderen.",
     level: [
       {
@@ -73,7 +73,7 @@ export const KAPITEL = [
         name: "Gleich lang",
         text: "Hol dir zwei von drei Blüten. Manche Dreiecke haben jetzt gleich lange Seiten.",
         tipp: "Bei zwei gleich langen Seiten sind die beiden Winkel an der dritten Seite gleich groß.",
-        karte: "Kleine Striche zeigen gleich lange Seiten. Dieses Dreieck ist symmetrisch, darum sind zwei Winkel gleich groß.",
+        karte: "Gleich lange Seiten haben dieselbe Farbe. Dieses Dreieck ist symmetrisch, darum sind zwei Winkel gleich groß.",
         bild: [{ art: "gleichschenklig", w: [80, 50, 50], zeigt: [1, 2], farbe: 3 }],
         frei: [170, 280, 340],
         plaetze: 4,
@@ -87,7 +87,7 @@ export const KAPITEL = [
         name: "Rauten",
         text: "Hol dir zwei von drei Blüten. Rudi übersieht jetzt nichts mehr.",
         tipp: "In Raute und Parallelogramm sind zwei benachbarte Winkel zusammen 180° groß.",
-        karte: "Pfeile zeigen parallele Seiten. In Parallelogramm und Raute sind gegenüberliegende Winkel gleich groß.",
+        karte: "In Parallelogramm und Raute sind gegenüberliegende Winkel gleich groß, benachbarte zusammen 180°.",
         bild: [
           { art: "parallelogramm", w: [70, 110, 70, 110], zeigt: [0, 1, 2, 3], farbe: 5 },
           { art: "raute", w: [60, 120, 60, 120], zeigt: [0, 1, 2, 3], farbe: 6 },
@@ -127,7 +127,7 @@ export const KAPITEL = [
         name: "Drachen",
         text: "Hol dir zwei von drei Blüten. Du siehst jetzt, welches Teil als Nächstes kommt.",
         tipp: "Lass eine Lücke, in die das nächste Teil genau passt. Es kommt erst nach Rudis Zug, du bekommst es zuerst.",
-        karte: "Ein Drachenviereck hat eine Symmetrieachse. Die Winkel auf beiden Seiten der Achse sind gleich groß.",
+        karte: "Ein Drachenviereck hat eine Symmetrieachse. Wo sich die zwei Farben treffen, sind die Winkel gleich groß.",
         bild: [{ art: "drachen", w: [120, 100, 40, 100], zeigt: [1, 3], farbe: 2, achse: true }],
         frei: [170, 280, 340],
         plaetze: 5,
@@ -142,7 +142,7 @@ export const KAPITEL = [
         name: "Trapez",
         text: "Mach alle drei Blüten voll. Du darfst höchstens 5 Teile anlegen.",
         tipp: "Such zuerst die größten Winkel. Sie passen nur an wenigen Stellen.",
-        karte: "Dieses Trapez ist symmetrisch: zweimal zwei gleiche Winkel. Zwei verschiedene sind zusammen 180° groß.",
+        karte: "Dieses Trapez ist gleichschenklig: zweimal zwei gleiche Winkel. Zwei verschiedene sind zusammen 180° groß.",
         bild: [{ art: "trapez", w: [65, 65, 115, 115], zeigt: [0, 1, 2, 3], farbe: 0 }],
         frei: [120, 125, 150],
         teile: [

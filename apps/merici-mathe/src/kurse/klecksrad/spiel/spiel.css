@@ -1,0 +1,188 @@
+/* Klecksrad: sonnige Dorfstraße. U blau, b rostrot in Formel, Zeichnung und auf der Straße. Farbkleckse: rosa, türkis, gelb, violett */
+:host {
+  --papier: #fffaf0; --kante: #d9c6a2; --text: #33292a; --leise: #65564b; --druck: #f0e3c8;
+  --haupt: #2e6f68; --haupt-tief: #225650; --u: #1d4f91; --b: #a8420f;
+}
+#blatt { background: #bfe0e8; overflow: clip; }
+#auswahl { width: max-content; }
+
+#zaehler { gap: 1rem; }
+.stand, .eimer { display: inline-flex; align-items: center; gap: 0.3rem; font-variant-numeric: tabular-nums; }
+.stand .stein { width: 1.15rem; height: 1.15rem; border-radius: 0.2rem; background: #7f8b98; margin-right: 0.1rem; }
+.stand small, .eimer small { font-size: 0.86em; font-weight: 500; color: var(--leise); }
+.stand small::before { content: "von"; }
+.eimer { gap: 0.05rem; }
+.eimer small { margin-right: 0.25rem; }
+.eimer svg { width: 1.5rem; height: 1.5rem; }
+.eimer path { fill: var(--c); stroke: #33292a55; stroke-width: 1; }
+.eimer .leer path { fill: none; stroke: #9d8f80; stroke-width: 1.6; stroke-dasharray: 2.5 2.5; }
+
+/* Der unsichtbare längste Satz hält den Platz frei, in jeder Breite */
+#satz { display: grid; }
+#satz::before { content: attr(data-platz); font-weight: 700; visibility: hidden; grid-area: 1 / 1; }
+#satz > span { grid-area: 1 / 1; align-self: center; }
+/* Beim Ergebnis bleibt das Bedienfeld stehen, das Ergebnis liegt darin */
+.fertig #satz { display: grid; }
+.fertig #feld { display: flex; }
+.fertig #feld *, .fertig #satz * { visibility: hidden; }
+#ende { position: absolute; inset: 0; padding: 0.7rem 1rem; align-content: center; }
+.rollt #karte, .rollt #ring { visibility: hidden; }
+
+#satz .mathe, #satz .v, #satz .eng, #ende .mathe { line-height: 0; }
+
+/* Bedienfeld */
+#feld { gap: 2.2rem; }
+#formeln { display: grid; gap: 0.3rem; }
+.formel { display: flex; align-items: center; font: 400 1.5rem/1 "Mathe", sans-serif; white-space: nowrap; min-height: max(46px, 3rem); }
+.formel .op { margin: 0 0.26em; }
+.name { color: var(--farbe); min-width: 1.35em; text-align: right; }
+.name sub { font-size: 0.6em; }
+.u { --farbe: var(--u); }
+.b { --farbe: var(--b); }
+.formel.u .name .v, .formel.b .name .v { font-weight: 400; }
+.steller { display: inline-flex; align-items: center; }
+.steller output { min-width: 3.3em; text-align: center; cursor: ew-resize; touch-action: none; padding: 0.35em 0; }
+.winkel output { min-width: 2.5em; padding: 0; }
+.winkel .br { font-size: 0.86em; line-height: 1.12; vertical-align: middle; }
+.dreh, .weg { width: max(44px, 2.8rem); height: max(44px, 2.8rem); display: grid; place-items: center; border-radius: var(--rund);
+  border: 1.5px solid var(--kante); background: #fff; color: var(--text); flex: none; }
+.dreh:active, .weg:active { background: var(--druck); }
+.dreh svg, .weg svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.weg { border-color: transparent; background: none; color: var(--leise); margin-left: 0.2rem; }
+.erg { color: var(--farbe); }
+.erg b { font-weight: 400; display: inline-block; min-width: 4.4em; }
+.offen {
+  font-style: normal; display: inline-grid; place-items: center; width: 1.6em; height: 1.35em;
+  border: 1.5px dashed currentColor; border-radius: 0.3em; opacity: 0.75; font-size: 0.85em;
+}
+.fest, .kurz { display: none; }
+.festrad [data-was="r"] { display: none; }
+.festrad .fest { display: inline; margin-right: 0.3em; }
+.nurrad .b, #feld:not(.doppel) .zweite, #feld:not(.doppel) .weg, [data-i="0"] .weg { display: none; }
+.zweite { min-height: max(46px, 3rem); display: flex; align-items: center; }
+#dazu { margin-left: 1.9em; }
+#knoepfe { display: grid; gap: 0.5rem; justify-items: stretch; }
+#neu svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.unsichtbar { visibility: hidden; }
+.besserneu #neu { background: var(--haupt); border-color: var(--haupt); color: #fff; }
+.besserneu #los { background: #fff; color: var(--text); border: 1.5px solid var(--kante); }
+.laeuft .steller, .laeuft #dazu, .laeuft .weg { pointer-events: none; }
+.laeuft .dreh, .laeuft #dazu, .laeuft .weg { opacity: 0.4; }
+.laeuft #scheibe { pointer-events: none; }
+
+/* Zeichnung des Rads */
+#scheibe { width: 10.2rem; height: 9.7rem; flex: none; cursor: grab; touch-action: none; }
+#scheibe.starr { cursor: default; }
+#scheibe svg { width: 100%; height: 100%; }
+#scheibe path, .reifen { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#scheibe .reifen { stroke: #c79a63; stroke-width: 7; }
+#scheibe .speichen { stroke: #e6d3b2; stroke-width: 2.5; }
+#scheibe .boden { stroke: #8f7f68; stroke-width: 2.5; }
+#scheibe .richtung { stroke: var(--leise); stroke-width: 2.2; }
+#scheibe .bogen { stroke: var(--b); stroke-width: 7; stroke-linecap: butt; }
+#scheibe .alpha { stroke: var(--text); stroke-width: 2; }
+#scheibe .arm { stroke: var(--text); stroke-width: 2.2; }
+#scheibe .mitte { fill: var(--text); }
+#scheibe text {
+  font: italic 400 19px "Mathe", sans-serif; text-anchor: middle; fill: var(--text); paint-order: stroke;
+  stroke: var(--papier); stroke-width: 5px; stroke-linejoin: round;
+}
+#scheibe .tb { fill: var(--b); }
+#scheibe .kl circle { stroke: #fff; stroke-width: 2.5; }
+#scheibe .nr { font: 700 15px Jost, sans-serif; fill: #fff; stroke: none; }
+
+/* Schilder */
+#strecken { position: absolute; inset: 0; width: 100%; height: 100%; }
+#strecken path { fill: none; stroke-linecap: round; }
+#strecken .saum { stroke: #fffaf0; stroke-width: 0.44rem; }
+#strecken path.u { stroke: var(--u); stroke-width: 0.2rem; }
+#strecken path.b { stroke: var(--b); stroke-width: 0.2rem; }
+#strecken .feld { fill: #fffaf0; }
+#strecken text { font: italic 400 19px "Mathe", sans-serif; text-anchor: middle; }
+#strecken text.u { fill: var(--u); }
+#strecken text.b { fill: var(--b); }
+.tief { font-size: 12px; font-style: normal; }
+#steine span, #drucke span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 1.15rem/1.2 "Mathe", sans-serif; }
+#steine span { background: #6e7a87; color: #fff; border-radius: 0.35rem; padding: 0.12rem 0.5rem; transition: background-color 0.3s; }
+#steine .dunkel { color: #2b2224; }
+#steine .zwei { box-shadow: inset 0 0 0 2px #2b222466; }
+#steine .zwei:not(.bunt) { background: linear-gradient(90deg, #6e7a87 50%, #56616d 50%); }
+#steine .gemeint { outline: 3px solid var(--haupt); outline-offset: 2px; animation: ruf 0.9s ease-in-out 2; }
+@keyframes ruf { 50% { outline-offset: 7px; } }
+#drucke span {
+  display: flex; align-items: center; gap: 0.25rem; background: #fffaf0e8; border-radius: 0.35rem;
+  padding: 0.05rem 0.4rem; font-size: 1.05rem;
+}
+#drucke i { width: 0.62em; height: 0.62em; border-radius: 50%; }
+#plan { position: absolute; background: var(--papier); border: 1.5px solid var(--kante); border-radius: 0.8rem; pointer-events: auto; }
+#plan svg { width: 100%; height: 100%; }
+#plan .band { fill: #ecdcb9; }
+#plan .stein { fill: #7f8b98; stroke: #4d5863; stroke-width: 1; }
+#plan .decke { fill: #e59a90; }
+#plan .decke.gans { fill: #9db7d8; }
+#plan .tier { fill: #3d3334; }
+#plan .tick { stroke: var(--leise); stroke-width: 1.3; }
+#plan .skala { font: 400 18px "Mathe", sans-serif; text-anchor: middle; fill: var(--leise); }
+#plan .blass { opacity: 0.28; }
+#plan #marke circle { fill: var(--text); stroke: #fff; stroke-width: 1.5; }
+.klein #plan .skala { font-size: 14px; }
+.klein #strecken text { font-size: 15px; }
+.klein #strecken .tief { font-size: 10px; }
+.klein #steine span { font-size: 0.95rem; padding: 0.06rem 0.24rem; border-radius: 0.28rem; }
+.klein #drucke span { font-size: 0.88rem; padding: 0 0.2rem; background: none; gap: 0.12rem; }
+
+@media (orientation: portrait) and (min-width: 561px) {
+  #feld { gap: 1rem; }
+  #neu { padding: 0 0.4rem; gap: 0.3rem; }
+  #feld #scheibe { width: 8.8rem; height: 8.4rem; }
+  #feld .formel { font-size: 1.4rem; }
+  .doppel .weg { margin-left: 0; }
+  #feld .erg b { min-width: 3.9em; }
+  .lang { display: none; }
+  .kurz { display: inline; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .stand small::before { content: "/"; }
+  .stand { gap: 0.08rem; }
+  .stand .stein { width: 0.95rem; height: 0.95rem; }
+  .eimer small { display: none; }
+  .eimer svg { width: 0.98rem; height: 1.1rem; }
+  #zaehler { gap: 0.35rem; }
+  #zaehler:not(:empty) { padding: 0 0 0 0.45rem; }
+  h1 { font-size: 0.95rem; margin-right: 0.5rem; }
+  .formel { font-size: 1.2rem; min-height: 46px; }
+  .formel .op { margin: 0 0.18em; }
+  .name { min-width: 0; }
+  .steller output { min-width: 3.1em; }
+  .winkel output { min-width: 2.35em; }
+  .lang { display: none; }
+  .kurz { display: inline; }
+  .erg b { min-width: 4em; }
+  .weg { margin: 0; width: 44px; }
+  .doppel .b .erg b { min-width: 3.9em; }
+  #feld { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.8rem; align-items: center; align-content: center; }
+  .fertig #feld { display: grid; }
+  #formeln { grid-area: 1 / 1 / 2 / 3; gap: 0.2rem; justify-content: center; }
+  #scheibe, #knoepfe { grid-row: 2; }
+  .zweite { min-height: 46px; }
+  #dazu { margin-left: 0; }
+  #scheibe { width: 6.6rem; height: 6.3rem; }
+  #knoepfe { gap: 0.4rem; }
+  #scheibe text { font-size: 27px; }
+  #scheibe .nr { font-size: 17px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 21rem; }
+  #ende { padding: 0.5rem 0.6rem; }
+  #scheibe { width: 6.5rem; height: 6.2rem; }
+  .doppel #satz { font-size: 0.94rem; }
+  #knoepfe { display: flex; }
+  #neu span { display: none; }
+  #neu { padding: 0 0.6rem; }
+  #los { flex: 1; }
+  #feld { gap: 0.2rem 0.6rem; align-content: end; }
+}
+@media (max-width: 385px) {
+  h1 { font-size: 0.8rem; margin-right: 0.3rem; }
+  #zaehler { gap: 0.2rem; }
+}

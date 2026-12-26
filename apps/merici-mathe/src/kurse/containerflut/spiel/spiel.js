@@ -23,6 +23,7 @@ import {
   zufallslage,
   zugebaut,
 } from "./regeln.js";
+import { gilt, tipp } from "./tipps.js";
 import { formel, mit } from "../../spielwerk/satz.js";
 import { neueSaat } from "../../spielwerk/zufall.js";
 
@@ -85,6 +86,8 @@ export function baueSpiel(r, s) {
     frei = null, // während der Einführung geht nur ein Griff: "breite" | "platz" | "los" | "nichts"
     geparkt = null, // Partie, die nach der Erklärung auf dem ersten Schiff weitergeht
     fuehrung = 0, // Laufnummer der Einführung
+    hinweis = null, // offener Tipp der Stufe 2 oder 3 (tipps.js)
+    davor = null, // Form und Platz, als er aufging
     wunsch = false; // Erklärung gewünscht, während noch ein Paket unterwegs ist
 
   const v = () => p.pakete[p.i];
@@ -168,6 +171,7 @@ export function baueSpiel(r, s) {
 
   // ---------- Form und Platz ----------
   const klemme = (x, bis) => Math.max(0, Math.min(bis, x));
+  let gemerkt = null; // angetippte Stelle, während das vorige Paket noch landet
   function setzePlatz(x, z) {
     if (phase !== "wahl" || (frei && frei !== "platz")) return;
     const n = { x: klemme(Math.round(x), p.raum.l - f.l), z: klemme(Math.round(z), p.raum.b - f.b) };
@@ -176,7 +180,10 @@ export function baueSpiel(r, s) {
     klang.ton(330, { dauer: 0.04, staerke: 0.04, art: "triangle" });
     s.haengeUm(platz.x, platz.z);
     schatten();
+    tippPruefen();
   }
+  /** Paket mit der Mitte auf u, so weit es die Wände zulassen */
+  const mitteAuf = (u) => setzePlatz(u.x - f.l / 2, u.z - f.b / 2);
   function setzeForm(l, b) {
     if (phase !== "wahl") return;
     l = Math.max(1, Math.min(p.raum.l, l));
@@ -188,10 +195,41 @@ export function baueSpiel(r, s) {
     anKran(true);
     meldeForm();
     zeige();
+    tippPruefen();
   }
+
+  // ---------- Tipps ----------
+  /** Tipp zum Paket am Kran, zum Schiff und zu den nächsten Paketen, wie sie gerade sind */
+  const stufe = (n) => ({
+    text() {
+      hinweis = phase === "wahl" ? tipp(p, f, platz, n, { verlauf, heber, sicht: lage.sicht }) : { art: "warte", text: wartet() };
+      davor = { form: f, platz, h: hoehe() };
+      return hinweis.text;
+    },
+    ziel() {
+      if (!hinweis || phase !== "wahl") return null;
+      const { ort: o, paket, knopf, art } = hinweis;
+      if (o) return s.platzRechteck(o);
+      if (paket !== undefined) return $("schlange").querySelectorAll(".chip")[paket - p.i] ?? null;
+      return knopf ? $(knopf) : art === "form" ? $("hoch").parentElement : null;
+    },
+    zu: () => (hinweis = null),
+  });
+  function wartet() {
+    if (phase === "ende")
+      return heber && verlauf.length && ergebnis(p) === "verloren"
+        ? "Das Schiff ist nicht voll geworden. Hebe Pakete zurück oder beginne neu."
+        : "Diese Ladung ist fertig. Beginne neu und öffne den Tipp dann noch einmal.";
+    return "Gerade ist ein Paket unterwegs. Öffne den Tipp danach noch einmal.";
+  }
+  /** Der Stand ändert sich: Der offene Tipp gilt nicht mehr */
+  const tippZu = () => hinweis && r.karteZu();
+  /** Form oder Platz sind anders als eben: Ist der offene Tipp damit erledigt oder überholt? */
+  const tippPruefen = () => hinweis && !gilt(hinweis, p, f, platz, davor) && r.karteZu();
 
   // ---------- Ablauf ----------
   function starte(level, neuOrt = {}) {
+    gemerkt = null;
     L = level;
     ort = neuOrt;
     fuehrung++;
@@ -199,7 +237,7 @@ export function baueSpiel(r, s) {
     wunsch = false;
     s.plan(false);
     r.titel(L.name, ort.nummer);
-    r.hilfe({ tipp: L.tipp, erklaerung: einfuehrung });
+    r.hilfe({ tipp: [L.tipp, stufe(2), stufe(3)], erklaerung: einfuehrung });
     lage = L.zufall ? zufallslage(neueSaat(), L.sicht) : L;
     void belade(true).then((da) => {
       if (!da) return;
@@ -211,6 +249,7 @@ export function baueSpiel(r, s) {
   /** leeres Schiff mit derselben Fracht */
   async function belade(neu) {
     const meine = ++nr;
+    tippZu();
     r.ende(null);
     if (r.fuehrt()) $("skip").click();
     p = neuePartie(lage);
@@ -267,6 +306,9 @@ export function baueSpiel(r, s) {
   /** das Kind ist dran */
   function bereit() {
     phase = "wahl";
+    if (hinweis?.art === "warte") r.karteZu();
+    if (gemerkt) mitteAuf(gemerkt);
+    gemerkt = null;
     zeige();
     if (wunsch) void einfuehrung();
   }
@@ -290,6 +332,7 @@ export function baueSpiel(r, s) {
       return r.satz(`Diese Form braucht ${mit(zug.braucht, "m²")} Folie. Auf der Rolle sind noch ${mit(p.folieRest, "m²")}.`, true);
     }
     const meine = ++nr;
+    tippZu();
     phase = "faellt";
     if (s.istPlan()) s.plan(false);
     verlauf.push(p);
@@ -347,6 +390,7 @@ export function baueSpiel(r, s) {
     const meine = ++nr,
       letzte = p.kisten.find((k) => k.nr === verlauf.at(-1).i),
       y = letzte?.y ?? p.raum.h;
+    tippZu();
     p = verlauf.pop();
     heber--;
     r.ende(null);
@@ -372,6 +416,7 @@ export function baueSpiel(r, s) {
   async function beendePartie(gut, wieder = false) {
     const meine = nr;
     phase = "ende";
+    tippZu();
     if (r.fuehrt()) $("skip").click();
     s.umrissWeg();
     zeige();
@@ -589,11 +634,15 @@ export function baueSpiel(r, s) {
     s.plan(!s.istPlan());
     zeige();
   });
+  // Finger wandern beim Tippen ein Stück. Darum springt das Paket schon beim Berühren des Bodens dorthin und folgt dann dem Finger.
+  const imUmriss = (u) => u.x >= platz.x && u.x < platz.x + f.l && u.z >= platz.z && u.z < platz.z + f.b;
   let zug = null;
   const bild = $("bild");
   r.hoer(bild, "pointerdown", (e) => {
     if (zug) return;
-    const u = phase === "wahl" ? s.unter(e) : null;
+    const u = phase === "wahl" || phase === "faellt" ? s.unter(e) : null;
+    if (phase === "faellt") gemerkt = u && !u.amKran ? u : gemerkt; // gilt für das nächste Paket
+    else if (u && !u.amKran && !imUmriss(u)) mitteAuf(u);
     zug = { id: e.pointerId, u, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, von: { ...platz }, weit: false };
     try {
       bild.setPointerCapture(e.pointerId);
@@ -603,7 +652,7 @@ export function baueSpiel(r, s) {
   });
   r.hoer(bild, "pointermove", (e) => {
     if (!zug || e.pointerId !== zug.id) return;
-    if (Math.hypot(e.clientX - zug.sx, e.clientY - zug.sy) > 8) zug.weit = true;
+    if (Math.hypot(e.clientX - zug.sx, e.clientY - zug.sy) > (zug.u ? 20 : 8)) zug.weit = true; // ein Tipp darf wackeln
     if (!zug.weit) return;
     if (zug.u) {
       const q = phase === "wahl" && s.ziehe(e, zug.u.ebene);
@@ -614,7 +663,7 @@ export function baueSpiel(r, s) {
   });
   const los = (e) => {
     if (!zug || e.pointerId !== zug.id) return;
-    if (!zug.weit && zug.u && !zug.u.amKran && phase === "wahl" && e.type === "pointerup") setzePlatz(zug.u.x - f.l / 2, zug.u.z - f.b / 2);
+    if (!zug.weit && zug.u && !zug.u.amKran && phase === "wahl" && e.type === "pointerup") mitteAuf(zug.u);
     zug = null;
   };
   r.hoer(bild, "pointerup", los);

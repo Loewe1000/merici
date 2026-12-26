@@ -1,121 +1,192 @@
-// Bühne: Planung von oben (plan.js) und der Lauf. Im Lauf bleibt die Kamera stehen, die Welt wird mit dem Wichtel größer und kleiner.
-// Orte im Lauf sind Meter, die Gruppe `welt` rechnet sie in Bühneneinheiten um (1 = Wichtel in Ruhe).
+// Bühne: ein Garten in Metern, durch den der Wichtel von Etappe zu Etappe geht. Die Dinge stehen, nur die Kamera fährt mit und geht heraus und heran.
+// Gerechnet wird das, indem die Gruppe `welt` um den Bildausschnitt verkleinert und verschoben wird (1 Bühneneinheit = S Meter).
+// Vor jedem Gang steht der ganze Film fest (film.js), beim Abspielen wird nur noch zwischen seinen Bildern gemischt.
 import * as THREE from "three";
-import { KURVE } from "../../spielwerk/welt.js";
 import { baueWichtel } from "./figuren.js";
-import { streue, vergissFormen } from "./natur.js";
-import { bauePlan } from "./plan.js";
-import { baueBand, baueBogen, baueKirsche, baueLoch, baueMauer, baueTeich, baueZiel, SCHRAEG } from "./stationen.js";
-import { lies, wert } from "./regeln.js";
+import { dreheFilm, HALTUNG } from "./film.js";
+import { baueNatur, baueWeg } from "./natur.js";
+import { baueBogen, baueFaehnchen, baueKirsche, baueLoch, baueMauer, baueTeich, baueZiel } from "./stationen.js";
+import { BOGEN, etappen, MAUER, planBlick, rechts, WEG, winzig } from "./strecke.js";
 
 const klemm = (x, a, b) => Math.max(a, Math.min(b, x)),
-  LILA = [0xc7a7f2, 0xf4e9ff, 0x8a63c9, 0xf6d58a];
-
-const stand = (d) => (d.updateWorldMatrix(true, false), d.matrixWorld);
+  LILA = [0xc7a7f2, 0xf4e9ff, 0x8a63c9, 0xf6d58a],
+  BLICK = [-0.24, 0.27, 1], // von der Mitte zur Kamera
+  HOCH = 2.35, // Höhe des Bilds in Bühneneinheiten
+  TEMPO = 1.2,
+  FAHNE = 0.42, // Höhe des Fähnchens an winzigen Hindernissen, in Wichtelgrößen
+  UNTEN = -1e5; // Was noch nicht zu sehen sein soll, liegt tief unter der Wiese. So ist es schon gezeichnet, wenn es gebraucht wird
 
 export function baueSzene(r, w) {
-  const boden = new THREE.Mesh(new THREE.CircleGeometry(160, 48), new THREE.MeshStandardMaterial({ color: 0x93bd62, roughness: 1 }));
+  const boden = new THREE.Mesh(
+    new THREE.CircleGeometry(160, 48),
+    new THREE.MeshStandardMaterial({ color: 0x93bd62, roughness: 1 }),
+  );
   boden.rotation.x = -Math.PI / 2;
   boden.receiveShadow = true;
+  boden.renderOrder = -2;
   w.szene.add(boden);
   const wichtel = [baueWichtel(0), baueWichtel(1)],
-    plan = bauePlan(r, w, wichtel),
     buehne = new THREE.Group(), // wackelt, wenn ein Riese auftritt
     welt = new THREE.Group(),
-    schleier = document.createElement("div");
-  schleier.id = "schleier";
-  r.$("schilder").before(schleier);
-  buehne.add(
-    welt,
-    baueBand(
-      [
-        [-60, 0],
-        [-20, 0],
-        [0, 0],
-        [20, 0],
-        [60, 0],
-      ],
-      0.44,
-      0xf0dcb0,
-      0.006,
-    ),
-  );
-  buehne.visible = false;
+    natur = baueNatur(),
+    weg = baueWeg(0xf0dcb0),
+    funken = baueFunken(260),
+    schilder = new Map();
+  buehne.add(welt);
+  welt.add(natur.gruppe, weg.ding, funken.ding, ...wichtel.map((x) => x.ding));
   w.szene.add(buehne);
-  for (const x of wichtel) x.ding.rotation.order = "YXZ"; // erst umfallen, dann drehen
 
-  // ---- Lauf: Zustand
-  let leute = [], // { w: Wichtel, h, x, y, gang, laeuft, soll }
-    fokus = 0,
-    z = 1,
-    zSoll = 1,
-    o = -0.6,
-    oSoll = -0.6,
-    haelt = false,
-    beben = 0,
-    tempo = 1,
-    bogenOrt = 0,
-    station = null,
-    umgebung = null, // was streue() schon verteilt hat
-    schritt = 0;
-  const schilder = new Map();
+  // ---- Zustand
+  let garten = null,
+    folge = [],
+    sicht = { b: 5, h: HOCH },
+    leiste = 0, // so viel Platz oben gehört den Rechnungen
+    strecke = [], // Etappen aus strecke.js
+    bauten = [], // je Etappe { gruppe, bogen, teile }
+    ziel = null,
+    filme = [], // je gegangener Etappe ihr Film
+    jetzt = null, // läuft gerade: { film, i, t, tempo, fertig }
+    eilig = false,
+    gewaehlt = null,
+    vor = null; // schon vorbereitet, solange der Wichtel noch wartet: { text, strecke, plan } oder { text, film }
+  const da = { kam: { l: 0, cx: 0, beben: 0, vl: 0, vo: 0 }, bogen: { x: 0, h: 1, hoch: 1, haut: 1 }, teile: {}, leute: [] };
 
   w.jeBild((dt, t) => {
-    if (buehne.visible) {
-      const k = 1 - Math.exp(-dt * 5.5 * tempo);
-      if (!haelt) z = Math.exp(Math.log(z) + (Math.log(zSoll) - Math.log(z)) * k);
-      o += (oSoll - o) * k;
-      const l = leute[fokus];
-      welt.scale.setScalar(1 / z);
-      welt.position.x = o - l.x / z;
-      beben = Math.max(0, beben - dt * 1.6);
-      buehne.position.y = w.ruhig ? 0 : Math.abs(Math.sin(t * 28)) * 0.05 * beben; // nur nach oben, sonst taucht der Weg in den Boden
-      for (const p of leute) {
-        p.w.ding.position.set(p.x, p.y, p.z);
-        p.w.ding.scale.setScalar(p.h);
-        const alt = Math.floor(p.gang / Math.PI);
-        p.gang += dt * 11 * tempo * p.laeuft;
-        if (p.laeuft > 0.5 && Math.floor(p.gang / Math.PI) !== alt) tritt(p);
-      }
-    }
-    for (const p of leute.length ? leute : wichtel.map((x) => ({ w: x, gang: 0, laeuft: 0 }))) p.w.tick(t, p.gang, p.laeuft);
+    if (!garten) return;
+    if (jetzt) spiele(dt);
+    raeumeMuster();
+    da.leute.forEach((p, k) => wichtel[k].tick(t, p));
+    const S = Math.exp(da.kam.l);
+    welt.scale.setScalar(1 / S);
+    welt.position.x = -da.kam.cx / S;
+    buehne.position.y = w.ruhig ? 0 : Math.abs(Math.sin(t * 28)) * 0.05 * da.kam.beben; // nur nach oben, sonst taucht der Weg in den Boden
+    natur.jeBild(S);
+    funken.jeBild(dt);
+    faerbe(dt);
     stelleSchilder();
   });
-  function tritt(p) {
-    const gross = klemm(Math.log10(p.h / 2) / 2, 0, 1);
-    if (p === leute[0]) schritt++;
-    r.klang.ton(klemm(260 * p.h ** -0.45, 45, 1500), {
-      dauer: 0.07 + gross * 0.12,
-      staerke: 0.05 + gross * 0.16,
-      art: "triangle",
-      bis: klemm(180 * p.h ** -0.45, 35, 1100),
-    });
-    if (p.h >= 8 && !w.ruhig) {
-      beben = Math.max(beben, 0.25 + gross * 0.4);
-      staub(p.x, 6, 0.8);
+  /** Haut des Bogens: blass, solange nichts gewählt ist */
+  const VIOLETT = new THREE.Color(0xc9adf3),
+    BLASS = new THREE.Color(0xf3ecfa);
+  function faerbe(dt) {
+    if (jetzt?.fertig) return;
+    const b = bauten[strecke.length - 1]?.bogen;
+    if (b) b.haut.material.color.lerp(gewaehlt ? VIOLETT : BLASS, 1 - Math.exp(-dt * 12));
+  }
+
+  // ---- Abspielen
+  function spiele(dt) {
+    const j = jetzt,
+      vorher = j.t;
+    j.t = klemm(j.t + dt * j.tempo * (j.tempo > 0 && eilig ? 2.3 : 1), 0, j.film.dauer);
+    zeige(j.i, j.film, j.t);
+    if (j.tempo > 0) for (const e of j.film.ereignisse) if (e.t > vorher && e.t <= j.t) hoere(e, j.i);
+    if (j.fertig && (j.tempo > 0 ? j.t >= j.film.bereit : j.t <= 0)) {
+      const f = j.fertig;
+      j.fertig = null;
+      if (j.tempo < 0) jetzt = null;
+      f();
+    }
+    if (jetzt === j && j.t >= j.film.dauer) jetzt = null;
+  }
+  function zeige(i, film, t) {
+    film.zeige(t, da);
+    const b = bauten[i];
+    b.bogen.ding.position.x = da.bogen.x;
+    const g = da.bogen.h * BOGEN,
+      breit = g / Math.sqrt(da.bogen.hoch);
+    b.bogen.ding.scale.set(breit, g * da.bogen.hoch, breit);
+    b.bogen.haut.material.opacity = 0.9 * da.bogen.haut;
+    b.fahne?.scale.setScalar(Math.max(1e-6, FAHNE * da.bogen.h * film.fahne(da.bogen.h))); // verwandelt sich mit, sonst stünde neben dem Winzling ein Mast
+    b.teile?.blaetter?.forEach((x, k) => (x.position.y = 0.05 + da.teile["a" + k]));
+    if (b.teile?.frucht) {
+      const f = b.teile.frucht,
+        q = da.teile;
+      f.position.set(q.fx, 1.12 + q.fy, q.fz);
+      f.scale.setScalar(Math.max(0.001, q.fs));
+      f.rotation.z = q.ast * 1.5;
+      b.teile.ast.rotation.z = q.ast * 0.12;
+    }
+    einblenden(i, t >= film.einblenden);
+    // Alles Vorige liegt beim Warten links neben dem Bild. Stünde der Riese oder sein Bogen gleich mitten darin, ist es dann fort
+    b.gruppe.position.y = 0;
+    for (let k = 0; k < i; k++) bauten[k].gruppe.position.y = t > 0 && film.imWeg[k] || filme.some((f, j) => j > k && j < i && f.imWeg[k]) ? UNTEN : 0;
+  }
+  /** der nächste Platz (oder das Ziel) und der Weg dorthin */
+  let blende = "";
+  function einblenden(i, an) {
+    if (blende === i + "," + an) return;
+    blende = i + "," + an;
+    const naechster = strecke[i].danach?.ziel !== undefined ? ziel : bauten[i + 1]?.gruppe;
+    if (naechster) naechster.position.y = an ? 0 : UNTEN;
+    legeWeg(an ? i + 1 : i);
+  }
+
+  // ---- Klang und Funken
+  const hell = (h, von, bis, hoch) => klemm(von * h ** -0.42, bis, hoch);
+  function hoere(e, i) {
+    const p = da.leute[e.k] ?? da.leute[0],
+      k = r.klang,
+      S = Math.exp(da.kam.l),
+      gross = klemm(Math.log10(p.h / 2) / 2, 0, 1),
+      wasser = [0xbfe6ea, 0x8fd0d8, 0xffffff],
+      staub = (n, v) => !w.ruhig && funken.streue(p.x, 0.02 * p.h, p.z, [0xf7ead0, 0xe6d3a8], { n, v: v * S, s: 0.075 * S, g: 3 * S, hoch: 0.4 });
+    if (e.art === "tritt") {
+      k.ton(hell(p.h, 260, 45, 1500), { dauer: 0.07 + gross * 0.12, staerke: 0.05 + gross * 0.16, art: "triangle", bis: hell(p.h, 180, 35, 1100) });
+      if (p.h >= 8) staub(4, 0.8);
+    } else if (e.art === "zauber") {
+      bei.zauber?.();
+      k.glocke(e.auf ? 440 : 990);
+      k.ton(e.auf ? 220 : 700, { dauer: e.dauer * 0.9, bis: e.auf ? 70 : 2100, staerke: 0.12, art: "triangle" });
+      funken.streue(strecke[i].e.bogen, 0.9 * p.h, 0, LILA, { n: 34, v: 2.4 * S, s: 0.075 * S, g: 1.4 * S, hoch: 0.5, dauer: 0.9 });
+    } else if (e.art === "fertig") bei.fertig?.();
+    else if (e.art === "lande") {
+      if (p.h >= 8) (k.wumms(), staub(14, 1.8));
+      else k.ton(hell(p.h, 200, 60, 900), { dauer: 0.1, staerke: 0.1 * (e.stark ?? 1), art: "triangle" });
+    } else if (e.art === "griff") k.ton(hell(p.h, 330, 70, 1300), { dauer: 0.06, staerke: 0.08, art: "triangle" });
+    else if (e.art === "rutscht") k.rausch({ dauer: 0.3, staerke: 0.07, von: hell(p.h, 900, 200, 3000) });
+    else if (e.art === "stoss") (p.h >= 8 ? k.wumms() : k.klack(), funken.streue(p.x + 0.12 * p.h, 0.95 * p.h, 0.1 * p.h, [0xf6d58a, 0xffffff, 0xd7cbb8], { n: 9, v: 1.1 * S, s: 0.06 * S, g: 3 * S }));
+    else if (e.art === "rose") {
+      k.ton(hell(p.h, 500, 90, 1600), { dauer: 0.09, staerke: 0.09, art: "sine" });
+      const x = strecke[i].e.X + (e.i - 1) * 0.92 * strecke[i].e.U;
+      funken.streue(x, 0.05 * strecke[i].e.U, 0.2 * strecke[i].e.U, wasser, { n: 6, v: 0.8 * S, s: 0.05 * S, g: 6 * S });
+    } else if (e.art === "platsch") {
+      k.platsch();
+      funken.streue(p.x, 0.05 * p.h, 0.1 * p.h, wasser, { n: 26, v: (1.5 + e.stark) * S, s: 0.075 * S, g: 7 * S, dauer: 0.8 });
+    } else if (e.art === "pflueckt") {
+      k.fang(5);
+      funken.streue(p.x, strecke[i].e.A, 0, [0xb3203c, 0xf6a5b0, 0x86b955], { n: 14, v: 1.4 * S, s: 0.065 * S, g: 6 * S });
+    } else if (e.art === "ziel") {
+      k.jubel();
+      for (const x of [-0.8, 0.8])
+        funken.streue(p.x + x * S, 1.7 * S, -0.2 * S, [0xc4374a, 0xf2c14e, 0x2f7f83, 0xfff6e6, 0x8a63c9], { n: 45, v: 2.6 * S, s: 0.085 * S, g: 2.8 * S, dauer: 1.9 });
     }
   }
-  const einheit = (x, y = 0) => [o + (x - leute[fokus].x) / z, y / z, 0.1];
-  const staub = (x, n = 12, tempoS = 1.6, farben = [0xf7ead0, 0xe6d3a8]) =>
-    void w.funken(einheit(x, 0.02 * z), farben, { n, tempo: tempoS, dauer: 0.6, groesse: 0.09, schwere: 3, hoch: 0.5 });
+  const bei = {};
 
   // ---- Schilder aus HTML, folgen Orten in der Welt
   function stelleSchilder() {
     const f = r.frei();
     for (const s of schilder.values()) {
-      const p = s.ort();
+      let p = s.oben ? s.drueber.ort() : s.ort();
       s.el.style.visibility = p ? "" : "hidden";
       s.da = null;
       if (!p) continue;
-      s.b ||= s.el.offsetWidth;
-      s.h ||= s.el.offsetHeight;
+      if (!s.b) {
+        s.b = s.el.offsetWidth;
+        s.h = s.el.offsetHeight;
+        // Zu breit für die Öffnung des Bogens: Dann steht es darüber. Das bleibt so, auch wenn die Kamera heranfährt
+        s.oben = !!s.drueber && s.b > s.drueber.breit();
+        s.el.classList.toggle("oben", s.oben);
+        if (s.oben) p = s.drueber.ort();
+      }
       // mehrere Orte zur Wahl: der erste, an dem kein früheres Schild verdeckt wird
       let wie = Infinity;
       for (const ort of [p].flat()) {
         const q = w.schirm(ort);
         let x = q.x - s.b / 2,
-          y = q.y - s.h * s.anker;
-        if (s.halten) ((x = klemm(x, f.x + 4, f.x + f.b - s.b - 4)), (y = klemm(y, f.y + 2, f.y + f.h - s.h - 4)));
+          y = q.y - s.h * (s.oben ? 1 : s.anker);
+        if (s.halten) ((x = klemm(x, f.x + 4, f.x + f.b - s.b - 4)), (y = klemm(y, f.y + leiste + 2, f.y + f.h - s.h - 4)));
         const deckt = Array.isArray(p) ? verdeckt(s, x, y) : 0;
         if (deckt < wie) ((wie = deckt), (s.da = { x, y }));
         if (!wie) break;
@@ -134,10 +205,10 @@ export function baueSzene(r, w) {
     }
     return summe;
   }
-  /** ort(): Punkt, null (unsichtbar) oder Punkte zur Wahl. anker: 0 = hängt unter dem Punkt, 1 = steht darüber. halten: bleibt im Bild */
-  function schild(id, html, ort, { klasse = "", anker = 1, halten = false } = {}) {
+  /** html(): so lässt sich das Schild in anderer Schreibweise neu beschriften; leer entfernt es. ort(): Punkt, null (unsichtbar) oder Punkte zur Wahl. anker: 0 = hängt unter dem Punkt, 1 = steht darüber. halten: bleibt im Bild. drueber: { breit(), ort() } für ein Schild, das in den Bogen gehört, aber breiter sein kann */
+  function schild(id, html, ort, { klasse = "", anker = 1, halten = false, drueber = null } = {}) {
     let s = schilder.get(id);
-    if (!html) {
+    if (!html?.()) {
       s?.el.remove();
       schilder.delete(id);
       return;
@@ -147,431 +218,465 @@ export function baueSzene(r, w) {
       r.$("schilder").append(s.el);
       schilder.set(id, s);
     }
-    Object.assign(s, { ort, anker, halten, b: 0, h: 0 });
+    Object.assign(s, { html, ort, anker, halten, drueber, b: 0, h: 0, oben: false });
     s.el.className = "schild " + klasse;
-    s.el.innerHTML = html;
+    s.el.innerHTML = html();
+    stelleSchilder();
+  }
+  function neuBeschriftet() {
+    for (const s of schilder.values()) ((s.el.innerHTML = s.html()), (s.b = s.h = 0));
     stelleSchilder();
   }
   function alleSchilderWeg() {
     for (const s of schilder.values()) s.el.remove();
     schilder.clear();
   }
-  r.beiMass(() => {
-    for (const s of schilder.values()) s.b = s.h = 0;
-    if (buehne.visible) rahme();
-    else plan.passe();
-  });
-
-  // ---- Bewegungen im Lauf
-  const lauf = (dauer, tu, kurve = KURVE.gerade) => w.lauf(dauer / tempo, tu, kurve);
-  function geh(p, x, flott = 1) {
-    const von = p.x,
-      dauer = Math.abs(x - von) / p.h / (3.3 * flott);
-    p.laeuft = 1;
-    return lauf(dauer, (k) => (p.x = von + (x - von) * k)).then(() => (p.laeuft = 0));
-  }
-  function sprung(p, x, hoch, dauer = 0.6, y = 0) {
-    const vx = p.x,
-      vy = p.y;
-    return lauf(dauer, (k) => {
-      p.x = vx + (x - vx) * k;
-      p.y = vy + (y - vy) * k + hoch * 4 * k * (1 - k);
-    });
-  }
-  const leiter = () => leute[0],
-    abstand = () => leiter().h * 0.72,
-    alle = (tu) => Promise.all(leute.map(tu));
-  function zoom(p, weite = 1, ort = -0.6) {
-    zSoll = p.h * weite;
-    oSoll = ort < 0 && r.frei().b < r.frei().h * 1.25 ? ort * 0.75 : ort; // hochkant ist weniger Platz
-  }
-  /** Wer als Winzling scheitert, soll zu sehen sein: Kamera näher heran, wenn sie weit weg ist */
-  function naeher(p, weite, ort) {
-    if (zSoll <= p.h * weite) return;
-    zSoll = p.h * weite;
-    oSoll = ort;
-  }
-  function rahme() {
+  // ---- Garten bauen
+  /** Bühne an Fenster und Bedienfeld anpassen: Das Rechteck sicht füllt die freie Fläche genau aus */
+  function miss() {
     const f = r.frei(),
-      hoch = f.b < f.h * 1.25;
-    void w.zeige({
-      min: hoch ? [leute[1] ? -1.8 : -1.35, 0, 0] : [-2.2, 0, 0], // hochkant braucht der zweite Wichtel links Platz
-      max: hoch ? [1.35, 2.3, 0] : [2.2, 2.35, 0],
-      richtung: [-0.24, 0.27, 1],
-      rand: [10, 4, 26, 4],
-    });
-  }
-  const saatZahl = () => (Math.random() * 1e6) | 0;
-  function leereWelt() {
-    for (const k of [...welt.children]) {
-      if (wichtel.some((x) => x.ding === k)) continue;
-      k.traverse((d) => d.isInstancedMesh && d.dispose());
-      w.entsorge(k);
+      eng = Math.min(f.b, f.h) < 420,
+      rand = [leiste + (eng ? 24 : 34), 4, eng ? 34 : 46, 4],
+      B = Math.max(40, f.b - 8),
+      H = Math.max(40, f.h - rand[0] - rand[2]);
+    let b = (HOCH * B) / H;
+    for (let i = 0; i < 5; i++) {
+      void w.zeige({ min: [-b / 2, 0, 0], max: [b / 2, HOCH, 0], richtung: BLICK, rand });
+      const l = w.schirm([-b / 2, 0, 0]),
+        o = w.schirm([-b / 2, HOCH, 0]),
+        q = w.schirm([b / 2, 0, 0]),
+        o2 = w.schirm([b / 2, HOCH, 0]);
+      b *= B / (Math.max(q.x, o2.x) - Math.min(l.x, o.x)) / (H / (Math.max(l.y, q.y) - Math.min(o.y, o2.y)));
+      b = klemm(b, 1.2, 16);
     }
-    station = null;
-    umgebung = { massive: [], bauten: [] };
+    return { b, h: HOCH, px: H / HOCH, tief: w.kamera.position.length() };
   }
+  function leereWelt() {
+    vergiss();
+    for (const b of bauten) w.entsorge(b.gruppe);
+    if (ziel) w.entsorge(ziel);
+    bauten = [];
+    ziel = null;
+    blende = "";
+  }
+  /** Bogen und Hindernis einer Etappe. kam: Kamera, wenn es erscheint. Dann darf nichts davon schon ins Bild ragen → { gruppe, bogen, teile, fahne } */
+  function baueEtappe(e, kam = null) {
+    const gruppe = new THREE.Group(),
+      bogen = baueBogen();
+    bogen.haut.material.color.copy(BLASS);
+    bogen.ding.position.x = e.bogen;
+    bogen.ding.scale.setScalar(e.h * BOGEN);
+    gruppe.add(bogen.ding);
+    let ding,
+      fahne = null,
+      teile = null;
+    if (e.art === "mauer") {
+      // Nach hinten wird das Bild breiter: So schräg läuft sein rechter Rand vom Weg weg
+      const schraeg = sicht.b / 2 / w.kamera.position.length() + 0.25,
+        luft = kam ? (e.nah - kam.cx) / e.A - (sicht.b / 2) * (Math.exp(kam.l) / e.A) : 9;
+      ding = baueMauer(e.A, klemm(luft / (schraeg + MAUER), 0.4, 3), schraeg + 0.06);
+    }
+    else if (e.art === "loch") ding = baueLoch(e.A);
+    else {
+      teile = e.art === "teich" ? baueTeich() : baueKirsche();
+      ding = teile.ding;
+    }
+    ding.position.x = e.X;
+    ding.scale.setScalar(e.U);
+    gruppe.add(ding);
+    if (e.art !== "mauer") {
+      // Für einen Riesen ist es kaum zu sehen: Dann zeigt ein Fähnchen, wo es ist
+      fahne = baueFaehnchen();
+      fahne.position.set(e.X, 0, -1.9 * e.U);
+      fahne.scale.setScalar(winzig(e, e.h) ? FAHNE * e.h : 1e-6);
+      gruppe.add(fahne);
+    }
+    gruppe.traverse((d) => (d.frustumCulled = false)); // sonst käme es erst mitten im Lauf in den Grafikspeicher
+    welt.add(gruppe);
+    return { gruppe, bogen, teile, fahne };
+  }
+  /** bis: so viele Etappen sind schon zu sehen (ab 1) */
+  function legeWeg(bis) {
+    const h0 = strecke[0].e.h,
+      punkte = [[strecke[0].e.x0 - 4000 * h0, WEG * h0]];
+    let b = 0;
+    for (let i = 0; i <= Math.min(bis, strecke.length - 1); i++) {
+      const { e, neu, danach } = strecke[i],
+        w = WEG * e.h;
+      if (i) punkte.push([e.x0 - 0.6 * e.h, b]);
+      punkte.push([e.x0 + 0.2 * e.h, w], [e.vorn, w]);
+      b = Math.min(e.weg, (e.art === "loch" ? 0.7 : WEG) * e.h);
+      punkte.push([e.nah + 0.1 * e.vor, b], [e.fern, b]);
+      if (danach?.ziel !== undefined && bis > i) {
+        punkte.push([danach.ziel - 0.85 * neu[0], b], [danach.ziel - 0.2 * neu[0], WEG * neu[0]]);
+        b = WEG * neu[0];
+      }
+    }
+    const [x] = punkte.at(-1);
+    punkte.push([x + 9000 * b, b]);
+    weg.lege(punkte);
+  }
+  /** Was darf wo wachsen? Auf dem Weg nichts, davor nur Kleines, in Hindernissen nichts */
+  function frei(x, z, s) {
+    let h = strecke[0].e.h;
+    for (const { e, neu } of strecke) {
+      if (x > e.vorn && neu) h = neu[0];
+      else if (x > e.x0 - 0.6 * e.h) h = e.h;
+      const qx = x - e.X;
+      if (e.art === "mauer" ? Math.abs(qx - (e.berg ? Math.max(0, -0.85 * z) : z * Math.tan(MAUER))) < (e.berg ? 0.58 : 0.5) * e.A + 0.4 * s && z < e.A && z > -3.2 * e.A : Math.abs(qx) < (e.art === "teich" ? 1.85 : 1.25) * e.U + 0.4 * s && z < 1.1 * e.U && z > -1.75 * e.U - 0.4 * s) return true;
+      if (Math.abs(x - e.bogen) < 0.8 * e.h && Math.abs(z) < 0.75 * e.h) return true;
+    }
+    if (amZiel(x, z)) return true;
+    return z > 0 ? z < 0.6 * h || s > 0.36 * h : -z < 0.5 * h + 0.3 * s;
+  }
+  const amZiel = (x, z) => {
+    const l = strecke.at(-1),
+      h = l.neu?.[0];
+    return l.danach?.ziel !== undefined && Math.abs(x - l.danach.ziel) < 0.8 * h && Math.abs(z) < 1.1 * h;
+  };
+  /** Wäre an dieser Stelle jetzt etwas zu sehen? Hinter dem Nebel und neben dem Bild nicht */
+  function zuSehen(x, z, s) {
+    const S = Math.exp(da.kam.l),
+      D = w.kamera.position.length(),
+      px = (x - da.kam.cx) / S,
+      pz = z / S,
+      ps = s / S;
+    if (ps < 0.02) return false;
+    const tief = D - pz,
+      halb = ps > 1.2 ? 2.1 * ps : 1.4 * ps; // Hügel sind viel breiter als hoch und ragen auch nach vorn aus dem Nebel
+    return tief > 0 && tief - halb < 3.6 * D && Math.abs(px + 0.24 * pz) < (sicht.b / 2) * (tief / D) * 1.12 + halb;
+  }
+  /** Pflanzen für alle Größen, in denen man diese Etappe sieht */
+  function pflanze(i, x = strecke[i], sehen) {
+    const { e, neu, danach } = x,
+      blick = planBlick(e, sicht),
+      gleich = [];
+    let klein = e.h,
+      gross = Math.max(e.h, blick.S),
+      von = e.x0,
+      bis = rechts(blick, sicht);
+    if (neu) {
+      klein = Math.min(e.h, neu[0]);
+      gross = Math.max(gross, neu[0]);
+      von = e.vorn;
+      bis = danach.ziel !== undefined ? danach.ziel + 3 * neu[0] : rechts(planBlick(danach.e, sicht), sicht);
+      if (danach.e) gross = Math.max(gross, planBlick(danach.e, sicht).S);
+    }
+    const n = Math.max(1, Math.ceil(Math.log(gross / klein) / Math.log(2.6)));
+    for (let k = 0; k <= n; k++) {
+      const h = klein * (gross / klein) ** (k / n);
+      gleich.push({ h, von: von - 6 * h, bis: bis + 3 * h });
+      if (gross / klein < 1.3) break;
+    }
+    natur.pflanze(gleich, 17 + i * 101 + (neu ? 50 : 0) + Math.round(e.h * 100), frei, sehen);
+  }
+  /** Der Gang x (Etappe mit neu und danach) als Film, dazu alles, was danach kommt. Es liegt noch unter der Wiese */
+  function planeGang(x, kamera = null) {
+    const film = dreheFilm({ ...x, sicht, kamera });
+    if (x.danach.ziel === undefined) {
+      const probe = film.behaelter();
+      film.zeige(film.einblenden, probe);
+      const naechste = baueEtappe(x.danach.e, probe.kam);
+      naechste.gruppe.position.y = UNTEN;
+      return { film, naechste };
+    }
+    const fahnen = baueZiel();
+    fahnen.position.set(x.danach.ziel, UNTEN, 0);
+    fahnen.scale.setScalar(x.neu[0]);
+    fahnen.traverse((d) => (d.frustumCulled = false));
+    welt.add(fahnen);
+    return { film, fahnen };
+  }
+  function gehWeiter(i, { film, naechste, fahnen }) {
+    filme[i] = film;
+    if (naechste) bauten[i + 1] = naechste;
+    else ziel = fahnen;
+    return film;
+  }
+  /** Sobald ein Bogen gewählt ist, in Ruhe alles für den Gang vorbereiten. So ruckelt es beim Loslaufen nicht */
+  function bereite(text, { groessen, grund, wer }) {
+    if (gewaehlt !== text || jetzt?.fertig || vor?.text === text || !garten) return;
+    vergiss();
+    const i = strecke.length - 1;
+    if (grund) return void (vor = { text, film: dreheFilm({ ...strecke[i], neu: groessen, grund, wer, danach: null, sicht }) });
+    const neu = etappen(garten, [...folge, text], sicht);
+    vor = { text, strecke: neu, plan: planeGang(neu[i]) };
+  }
+  function vergiss() {
+    if (vor?.plan) w.entsorge(vor.plan.naechste?.gruppe ?? vor.plan.fahnen);
+    vor = null;
+  }
+  /** Wartet an der offenen Etappe, ohne Bewegung */
+  function steh() {
+    const { e, hs } = strecke.at(-1),
+      blick = planBlick(e, sicht);
+    da.leute = hs.map((h, k) => ({ ...HALTUNG, h, x: e.x0 - k * 0.62 * hs[0], z: k * 0.34 * hs[0], gang: k }));
+    Object.assign(da.kam, { l: Math.log(blick.S), cx: blick.cx, beben: 0, vl: 0, vo: 0 });
+  }
+  /** Alles neu aufbauen: Garten mit den schon gegangenen Bögen */
+  function baue() {
+    sicht = miss();
+    leereWelt();
+    natur.leere();
+    jetzt = null;
+    filme = [];
+    strecke = etappen(garten, folge, sicht);
+    wichtel.forEach((x, k) => (x.ding.visible = !!garten.start[k]));
+    bauten[0] = baueEtappe(strecke[0].e);
+    pflanze(0, strecke[0].neu ? { ...strecke[0], neu: null, danach: null } : strecke[0]);
+    strecke.forEach((x, i) => {
+      if (!x.neu) return;
+      gehWeiter(i, planeGang(x));
+      zeige(i, filme[i], filme[i].dauer);
+      pflanze(i);
+    });
+    if (!filme[strecke.length - 1]) (steh(), legeWeg(strecke.length - 1));
+  }
+  function anpassen() {
+    for (const s of schilder.values()) s.b = s.h = 0;
+    if (!garten) return void (sicht = miss());
+    const neu = miss();
+    if (Math.abs(neu.b - sicht.b) < 0.01) return;
+    // Fenster gedreht oder verschoben: alles für den neuen Ausschnitt, ein laufender Gang geht an derselben Stelle weiter
+    const j = jetzt,
+      i = j?.i,
+      war = j ? j.t / j.film.dauer : 0,
+      scheitert = letzter;
+    baue();
+    if (scheitert) dreheScheitern(scheitert);
+    if (!j) return void (scheitert && zeige(strecke.length - 1, filme[strecke.length - 1], 1e9));
+    jetzt = { ...j, film: filme[i], t: war * filme[i].dauer };
+    zeige(i, filme[i], jetzt.t);
+  }
+  r.beiMass(anpassen);
+  let letzter = null; // gescheiterter Gang, der noch zu sehen ist: { neu, grund, wer }
+  function dreheScheitern(x, kamera = null, film = null) {
+    const i = strecke.length - 1;
+    letzter = x;
+    return (filme[i] = film ?? dreheFilm({ ...strecke[i], ...x, danach: null, sicht, kamera }));
+  }
+  const ab = (i, film, tempo, t) =>
+    new Promise((fertig) => {
+      eilig = false;
+      jetzt = { i, film, t, tempo, fertig };
+    });
 
   const s = {
-    plan,
     schild,
     alleSchilderWeg,
-    /** Größe eines Wichtels auf dem Schirm für die Schilder */
-    kopf: (i) => () => {
-      const d = leute[i]?.w.ding;
-      if (!d?.visible) return null;
-      const steckt = d.rotation.z < -1; // Kopf im Loch: Schild über die Stiefel
-      const v = new THREE.Vector3(0, steckt ? 0.05 : 1.05, 0).applyMatrix4(stand(d));
-      if (steckt) v.y += (0.2 * leute[i].h) / z;
-      const x = w.schirm(v).x,
-        f = r.frei();
-      return x > f.x - 12 && x < f.x + f.b + 12 ? v : null; // ein Schild am Rand ohne Figur sagt nichts
+    neuBeschriftet,
+    bei,
+    /** Platz für die Rechnungen oben im Bild, in Pixeln */
+    leiste(h, gleich) {
+      const anders = Math.abs(h - leiste) > 1;
+      leiste = h;
+      if (anders && gleich) anpassen();
     },
-    async blende(tu) {
-      schleier.classList.add("an");
-      await w.warte(0.2 / tempo);
-      tu();
-      await w.warte(0.06);
-      schleier.classList.remove("an");
+    /** Garten zeigen. schon: Bögen, durch die er schon gegangen ist */
+    zeige(g, schon = []) {
+      garten = g;
+      folge = [...schon];
+      letzter = gewaehlt = null;
+      baue();
+      vorab();
     },
-    /** alles auf Planung stellen */
-    zurPlanung(garten, folge, markiert) {
-      schleier.classList.remove("an");
-      leereWelt();
-      leute = [];
-      buehne.visible = false;
-      buehne.position.y = 0;
-      plan.gruppe.visible = true;
-      plan.baue(garten, folge, markiert);
-      void plan.zeige();
+    /** schritt: was dieser Bogen bewirkt, wie bei geh() */
+    waehle(text, schritt) {
+      gewaehlt = text;
+      if (text) setTimeout(() => bereite(text, schritt), 40); // erst den Knopf zeigen, dann rechnen
     },
-    tempo(x) {
-      tempo = x;
+    /** Er geht durch den Bogen. schritt: { groessen in Metern, grund, wer }. Endet, wenn er am nächsten Platz steht oder gescheitert ist */
+    geh(text, { groessen, grund, wer }) {
+      const i = strecke.length - 1,
+        kamera = jetzt ? { ...da.kam } : null;
+      const fertig = vor?.text === text ? vor : null;
+      if (fertig) vor = null;
+      else vergiss();
+      // fährt die Kamera noch, muss der Film mitten in ihrer Bewegung beginnen
+      if (grund) return ab(i, dreheScheitern({ neu: groessen, grund, wer }, kamera, kamera ? null : fertig?.film), TEMPO, 0);
+      letzter = null;
+      folge.push(text);
+      strecke = fertig?.strecke ?? etappen(garten, folge, sicht);
+      blende = "";
+      const plan = fertig?.plan ?? planeGang(strecke[i], kamera);
+      if (fertig && kamera) plan.film = dreheFilm({ ...strecke[i], sicht, kamera });
+      const film = gehWeiter(i, plan);
+      pflanze(i, strecke[i], zuSehen);
+      zeige(i, film, 0);
+      return ab(i, film, TEMPO, 0).then(() => (gewaehlt = null));
     },
-    // ---- Lauf
-    beginne(start) {
-      leereWelt();
-      plan.gruppe.visible = false;
-      buehne.visible = true;
-      fokus = 0;
-      haelt = false;
-      beben = 0;
-      const hs = start.map((t) => wert(lies(t)));
-      leute = hs.map((h, i) => ({ w: wichtel[i], h, x: -2.4 * hs[0] - i * 0.72 * hs[0], y: 0, z: i * 0.16 * hs[0], gang: i, laeuft: 0 }));
-      wichtel.forEach((x, i) => {
-        x.ding.visible = !!hs[i];
-        if (!hs[i]) return;
-        welt.add(x.ding);
-        x.ding.rotation.set(0, 0.85, 0);
-        x.pose = {};
-        x.miene("froh");
-      });
-      z = zSoll = hs[0];
-      o = oSoll = -0.9;
-      bogenOrt = 0;
-      welt.add(streue(hs[0], -2 * hs[0], 5, [[-0.9 * hs[0], 0.9 * hs[0]]], 8, umgebung));
-      s.stelleBogen();
-      rahme();
+    /** nach einem Fehlversuch zurück vor den Bogen */
+    async nochmal() {
+      const i = strecke.length - 1;
+      if (!letzter) return;
+      await ab(i, filme[i], -3.6, jetzt?.t ?? filme[i].dauer);
+      letzter = gewaehlt = null;
+      filme.length = i;
+      steh();
     },
-    stelleBogen() {
-      const h = leiter().h,
-        b = baueBogen();
-      b.ding.position.set(bogenOrt, 0, 0);
-      b.ding.scale.setScalar(h * 1.12);
-      welt.add(b.ding);
-      s.bogen = { ...b, h };
+    /** eine Etappe zurück */
+    async zurueck() {
+      const i = strecke.length - 2;
+      if (i < 0) return;
+      vergiss();
+      gewaehlt = null;
+      await ab(i, filme[i], -3.6, filme[i].dauer);
+      folge.length = i;
+      if (bauten[i + 1]) w.entsorge(bauten[i + 1].gruppe);
+      bauten.length = i + 1;
+      filme.length = i;
+      strecke = etappen(garten, folge, sicht);
+      blende = "";
+      steh();
+      legeWeg(i);
     },
-    bogenSchild: () => {
-      const b = s.bogen;
-      return b && b.ding.parent && b.h / z > 0.3 && b.h / z < 3 ? new THREE.Vector3(0, 0.8, 0.05).applyMatrix4(stand(b.ding)) : null;
+    eile() {
+      eilig = true;
     },
-    async zumBogen() {
-      zoom(leiter());
-      await alle((p, i) => geh(p, bogenOrt - 0.42 * p.h - i * abstand()));
+    // ---- Orte für Schilder, in Bühneneinheiten
+    kopf: (k) => () => {
+      const p = da.leute[k];
+      return p && ort(p.x, p.y + 1.07 * p.h * p.streck, p.z);
     },
-    /** durch den Bogen: aus h wird neu[i]. Der Zoom kommt etwas später nach, so sieht man das Wachsen */
-    async wandle(neu) {
-      const x0 = bogenOrt,
-        alt = leiter().h,
-        faktor = neu[0] / alt,
-        auf = faktor > 1;
-      station = null;
-      haelt = true;
-      r.klang.glocke(auf ? 440 : 990);
-      void w.funken(einheit(x0, alt * 0.9), LILA, { n: 30, tempo: 2.6, dauer: 0.8, groesse: 0.08, schwere: 1.5 });
-      const dauer = 0.85,
-        weg = alt * (0.55 + leute.length * 0.72),
-        neuX = x0 + weg; // hier steht er danach, die neue Umgebung gehört dorthin
-      welt.add(streue(neu[0], neuX, saatZahl(), [[neuX - neu[0] * 0.6, neuX + neu[0] * 14]], 13, umgebung));
-      r.klang.ton(auf ? 220 : 700, { dauer: dauer * 0.9, bis: auf ? 70 : 2100, staerke: 0.12, art: "triangle" });
-      void w.warte(0.3 / tempo).then(() => ((haelt = false), (zSoll = neu[0]), (oSoll = -0.6)));
-      await alle(async (p, i) => {
-        const h0 = p.h,
-          v = p.x,
-          ziel = x0 + weg - i * 0.72 * alt;
-        p.laeuft = 1;
-        p.w.miene("schreck");
-        await lauf(dauer, (k) => {
-          p.x = v + (ziel - v) * KURVE.raus(k);
-          const q = klemm((k - 0.16) / 0.84, 0, 1),
-            feder = q + Math.sin(q * Math.PI * 3) * 0.05 * (1 - q);
-          p.h = h0 * (neu[i] / h0) ** feder;
-        });
-        p.h = neu[i];
-        p.laeuft = 0;
-        p.w.miene("froh");
-      });
-      haelt = false;
-      // neuer Abstand der beiden passt zur neuen Größe
-      if (leute[1]) ((leute[1].z = 0.16 * neu[0]), (leute[1].x = leiter().x - abstand()));
-      if (neu[0] >= 6 && auf) {
-        beben = 1;
-        r.klang.wumms();
-        staub(leiter().x, 18, 2.2);
-      }
-      await lauf(0.15, () => {});
+    bogenOrt: () => {
+      const b = da.bogen,
+        e = strecke.at(-1).e,
+        j = jetzt?.fertig || letzter;
+      return j ? ort(b.x, 0.82 * b.h, 0) : ort(e.bogen, 0.82 * e.h, 0);
     },
-    /** Hindernis passend zur Größe aufbauen und hingehen. grenzen in Metern */
-    async zurStation([art, a, b]) {
-      const h = leiter().h,
-        x = leiter().x,
-        A = wert(lies(a)),
-        B = b ? wert(lies(b)) : A;
-      let ding, ort, stopp, raus, hoch, teile;
-      if (art === "mauer") {
-        const dick = A >= 30 ? 0.42 : 0.27; // Berge sind dicker als Mauern, beide stehen schräg
-        hoch = klemm(A / h, 0.1, 10) * h;
-        ding = baueMauer(A, klemm((3.4 * h) / hoch, 1.6, 30));
-        ort = x + 2 * h + (dick + 0.03) * hoch;
-        stopp = (p) => ort - 0.4 * p.h - hoch * dick;
-        raus = ort + 0.6 * h + hoch * dick;
-      } else if (art === "loch") {
-        hoch = klemm(A / h, 0.12, 2.6) * h;
-        ding = baueLoch(A, Math.max(1.9, (1.9 * h) / hoch));
-        ort = x + 1.9 * h + 0.2 * hoch;
-        stopp = (p) => ort - 0.45 * p.h;
-        raus = ort + ding.userData.halb * hoch + 0.35 * h;
-      } else if (art === "teich") {
-        hoch = klemm(Math.sqrt(A * B) / h, 0.22, 4.5) * h;
-        teile = baueTeich();
-        ding = teile.ding;
-        ort = x + 1.5 * h + 1.7 * hoch;
-        stopp = () => ort - 1.62 * hoch;
-        raus = ort + 1.75 * hoch + 0.2 * h;
-      } else {
-        hoch = klemm(A / h, 0.1, 9) * h;
-        teile = baueKirsche();
-        ding = teile.ding;
-        ort = x + 2.2 * h;
-        stopp = () => ort;
-        raus = ort + 0.6 * h;
-      }
-      ding.position.set(ort, 0, 0);
-      ding.scale.setScalar(hoch);
-      welt.add(ding);
-      station = { art, ding, ort, hoch, stopp, raus, teile, A, h };
-      const oben = art === "loch" ? hoch * 1.15 : art === "teich" ? hoch * 1.05 : art === "kirsche" ? hoch * 1.42 : hoch;
-      station.schild = new THREE.Vector3(
-        ort + (art === "kirsche" ? 0.1 * hoch : art === "teich" && hoch < 0.7 * h ? 1.7 * hoch + 0.35 * h : 0),
-        oben,
-        art === "teich" ? -0.9 * hoch : 0,
-      );
-      // weit genug herausgehen, dass Wichtel und Hindernis zusammen zu sehen sind
-      const weit = klemm(art === "teich" ? hoch / h / 0.95 : hoch / h / 1.95, 1, 7);
-      zoom(leiter(), weit, art === "teich" ? -1.05 / Math.max(1, weit * 0.6) : weit > 1.4 ? -0.35 : -0.55);
-      await alle((p, i) => geh(p, stopp(p) - (i ? Math.max(abstand(), p.h) : 0)));
+    /** über dem Bogen, wenn das Rechenzeichen nicht in die Öffnung passt */
+    bogenOben: {
+      breit: () => {
+        const h = strecke.at(-1).e.h / Math.exp(da.kam.l),
+          x = (s) => w.schirm([s * 0.36 * h, 0, 0]).x;
+        return x(1) - x(-1) - 6;
+      },
+      ort: () => {
+        const b = da.bogen,
+          e = strecke.at(-1).e;
+        return jetzt?.fertig || letzter ? ort(b.x, 2.16 * b.h, 0) : ort(e.bogen, 2.16 * e.h, 0);
+      },
     },
-    stationSchild: () => (station ? station.schild.clone().applyMatrix4(stand(welt)) : null),
-    /** Wichtel i nimmt das Hindernis */
-    async nimm(i) {
-      const p = leute[i],
-        t = station;
-      if (i) await geh(p, t.stopp(p), 1.5);
-      const raus = t.raus - i * abstand();
-      if (t.art === "mauer") {
-        r.klang.wusch();
-        await lauf(0.1, (k) => (p.w.pose.streck = 1 - 0.14 * k));
-        p.w.pose = { arme: 1 };
-        await sprung(p, raus, t.hoch + 0.2 * p.h, 0.62);
-        lande(p);
-      } else if (t.art === "loch") {
-        await geh(p, t.ort + 0.25 * t.hoch, 1.2);
-        p.w.ding.visible = false;
-        r.klang.rausch({ dauer: 0.3, staerke: 0.06, von: 500 });
-        const v = p.x;
-        await lauf(0.42, (k) => (p.x = v + (raus - 0.3 * p.h - v) * k));
-        p.w.ding.visible = true;
-        await geh(p, raus, 1.2);
-      } else if (t.art === "teich") {
-        for (const b of t.teile.blaetter) {
-          await sprung(p, t.ort + b.position.x * t.hoch, 0.35 * p.h, 0.3, 0.065 * t.hoch);
-          r.klang.ton(klemm(500 * p.h ** -0.3, 90, 1600), { dauer: 0.09, staerke: 0.09, art: "sine" });
-          void w.fahre(b, { ort: [b.position.x, 0.02, b.position.z] }, 0.12).then(() => w.fahre(b, { ort: [b.position.x, 0.05, b.position.z] }, 0.3));
-        }
-        await sprung(p, raus, 0.35 * p.h, 0.3);
-        lande(p, 0.6);
-      } else {
-        await lauf(0.25, (k) => (p.w.pose = { arme: k, blick: -0.35 * k }));
-        r.klang.fang(5);
-        const f = t.teile.frucht,
-          y = f.position.y;
-        void w.funken(einheit(t.ort, t.hoch), [0xb3203c, 0xf6a5b0, 0x86b955], { n: 16, tempo: 1.6, dauer: 0.7, groesse: 0.07 });
-        await lauf(0.4, (k) => (f.scale.setScalar(1 - 0.9 * k), (f.position.y = y - 0.42 * k), (f.position.z = 0.2 * k)));
-        f.visible = false;
-        p.w.pose = {};
-        await sprung(p, p.x, 0.22 * p.h, 0.32);
-        await geh(p, raus, 1.3);
-      }
-      p.w.pose = {};
-      p.y = 0;
+    grenzeOrt: () => {
+      const e = strecke[jetzt?.fertig ? jetzt.i : strecke.length - 1].e,
+        S = Math.exp(da.kam.l);
+      if (jetzt?.fertig && (e.X - da.kam.cx) / S < -sicht.b / 2) return null; // schon aus dem Bild
+      if (e.art !== "mauer") return ort(e.X, 0, (e.art === "teich" ? 1 : 0.42) * e.U);
+      // unter dem vorderen Ende. Reicht die Mauer aus dem Bild heraus, an ihrem Fuß neben dem Wichtel
+      const z = Math.min(e.heran, 0.5 * S),
+        riesig = klemm(e.heran / S / 0.5 - 1, 0, 1);
+      return ort(e.X - riesig * e.vor + (e.berg ? 0 : MAUER * z), 0, z);
     },
-    /** Wichtel i kommt nicht durch. grund: "klein" oder "gross" */
-    async scheitere(i, grund) {
-      const p = leute[i],
-        t = station,
-        dreh = p.w.ding.rotation.y,
-        zurKamera = () => lauf(0.2, (k) => (p.w.ding.rotation.y = dreh + (0.4 - dreh) * k));
-      if (i)
-        ((fokus = 1), (o = o + (p.x - leute[0].x) / z), (oSoll = -0.5), (zSoll = Math.max(p.h * 1.3, t.hoch / 1.95)), await geh(p, t.stopp(p), 1.5));
-      if (t.art === "mauer") {
-        p.w.pose = { blick: -0.45, arme: 0.9 };
-        for (let k = 0; k < 3; k++) {
-          r.klang.ton(klemm(520 * p.h ** -0.35, 90, 1900), {
-            dauer: 0.12,
-            staerke: 0.08,
-            bis: klemm(700 * p.h ** -0.35, 110, 2400),
-            art: "triangle",
-          });
-          await sprung(p, p.x, Math.min(0.42 * p.h, 0.6 * t.hoch), 0.34);
-        }
-        p.w.miene("traurig");
-        naeher(p, 2.4, -0.35);
-        void zurKamera();
-        await lauf(0.2, (k) => (p.w.pose = { blick: -0.45 + 0.6 * k, arme: 0.9 * (1 - k) }));
-      } else if (t.art === "loch") {
-        const passt = p.h / t.hoch;
-        p.w.miene("schreck");
-        if (passt < 2.6) {
-          // Kopf voran hinein, die Beine schauen heraus
-          const v = p.x,
-            vz = p.z,
-            weg = 0.5 * p.h;
-          r.klang.rausch({ dauer: 0.25, staerke: 0.15, von: 400 });
-          await lauf(0.32, (k) => {
-            p.w.ding.rotation.set(0, dreh + (SCHRAEG - dreh) * k, -1.42 * k);
-            p.x = v + (t.ort - weg * Math.cos(SCHRAEG) - v) * k;
-            p.z = vz + (weg * Math.sin(SCHRAEG) - vz) * k;
-            p.y = 0.4 * t.hoch * k;
-          });
-          r.klang.klack();
-          beben = 0.4;
-          p.w.pose = { zappel: 1 };
-        } else {
-          await geh(p, t.ort - 0.22 * p.h, 2);
-          r.klang.wumms();
-          beben = 0.6;
-          staub(p.x + 0.2 * p.h, 10, 1.2);
-          const v = p.x;
-          await lauf(0.3, (k) => {
-            p.x = v - 0.35 * p.h * k;
-            p.w.ding.rotation.z = 0.5 * Math.sin(k * Math.PI);
-          });
-          p.w.miene("traurig");
-          p.w.pose = { blick: 0.35 };
-        }
-        await lauf(0.5, () => {});
-      } else if (t.art === "teich") {
-        const blatt = t.teile.blaetter[0];
-        p.w.miene("schreck");
-        p.w.pose = { arme: 0.8 };
-        if (grund === "klein") {
-          await sprung(p, t.ort - 1.4 * t.hoch, 0.4 * p.h, 0.4);
-          platsch(p, t, 0.5);
-          naeher(p, 1.7, -0.25);
-          await lauf(0.35, (k) => (p.y = (0.04 * t.hoch - 0.3 * p.h) * k), KURVE.raus);
-        } else {
-          await sprung(p, t.ort - 0.92 * t.hoch, 0.35 * p.h, 0.4, 0.04 * t.hoch);
-          await lauf(0.18, () => {});
-          platsch(p, t, 1);
-          void w.fahre(blatt, { ort: [blatt.position.x, -0.08, blatt.position.z] }, 0.2);
-          await lauf(0.35, (k) => (p.y = -0.26 * p.h * k), KURVE.raus);
-        }
-        p.w.pose = { arme: 0.55, blick: -0.1 };
-        void zurKamera();
-        await lauf(0.35, () => {});
-      } else if (grund === "klein") {
-        const reicht = klemm(1 + (t.hoch / p.h - 1) * 0.6, 1, 1.1);
-        for (let k = 0; k < 2; k++)
-          await lauf(0.35, (q) => (p.w.pose = { streck: 1 + (reicht - 1) * Math.sin(q * Math.PI), arme: Math.sin(q * Math.PI), blick: -0.4 }));
-        p.w.miene("traurig");
-        p.w.pose = {};
-        r.klang.ton(330, { dauer: 0.2, bis: 250, staerke: 0.08, art: "triangle" });
-        await lauf(0.3, () => {});
-        await geh(p, t.raus, 1.3);
-      } else {
-        await lauf(0.5, (k) => (p.w.pose = { schau: Math.sin(k * Math.PI * 2) * 0.6, blick: -0.1 }));
-        p.w.pose = {};
-        r.klang.ton(330, { dauer: 0.2, bis: 250, staerke: 0.08, art: "triangle" });
-        await geh(p, t.raus, 1.3);
-      }
+    /** Rechteck um das Hindernis in Pixeln, für den Ring der Hilfe */
+    hindernis() {
+      const e = strecke.at(-1).e,
+        f = r.frei(),
+        vorn = e.art === "mauer" ? Math.min(e.heran, 1.5 * e.h) : e.art === "teich" ? 0.9 * e.U : 0,
+        weit = e.art === "mauer" && !e.berg ? Math.min(1.6 * e.A, 5 * e.h) : 0, // die Mauer reicht nach hinten
+        ecken = [w.schirm(ort(e.nah - 0.1 * e.U - weit * Math.tan(MAUER), 0, -weit)), w.schirm(ort(e.fern + 0.1 * e.U, e.art === "teich" ? 0.3 * e.U : e.H, 0)), w.schirm(ort(e.fern + 0.1 * e.U, 0, vorn))],
+        x0 = klemm(ecken[0].x, f.x + 8, f.x + f.b - 40),
+        x1 = klemm(Math.max(ecken[1].x, ecken[2].x), x0 + 30, f.x + f.b - 8),
+        y0 = klemm(ecken[1].y, f.y + leiste + 8, f.y + f.h - 40),
+        y1 = klemm(ecken[2].y, y0 + 24, f.y + f.h - 8);
+      return { x: x0, y: y0, b: x1 - x0, h: y1 - y0 };
     },
-    /** nach einer Station: Platz für den nächsten Bogen */
-    weiter() {
-      bogenOrt = leiter().x + 1.75 * leiter().h;
-      zoom(leiter());
-      s.stelleBogen();
-      const h = leiter().h;
-      if (leute[1] && !leute[1].w.ding.visible) leute[1].w.ding.visible = true;
-      return h;
-    },
-    async insZiel(jubel) {
-      const h = leiter().h,
-        ziel = baueZiel(),
-        x = leiter().x + 1.9 * h;
-      station = null;
-      ziel.position.set(x, 0, 0);
-      ziel.scale.setScalar(h);
-      welt.add(ziel);
-      zoom(leiter(), 1, 0.1);
-      await alle((p, i) => geh(p, x + 0.15 * h - i * abstand()));
-      await alle((p) => {
-        const von = p.w.ding.rotation.y;
-        return lauf(0.2, (k) => (p.w.ding.rotation.y = von + (0.25 - von) * k));
-      });
-      if (!jubel) return void leute.forEach((p) => p.w.miene("traurig"));
-      r.klang.jubel();
-      for (let k = 0; k < 2; k++)
-        void w.funken([(k - 0.5) * 1.6, 1.9, -0.2], [0xc4374a, 0xf2c14e, 0x2f7f83, 0xfff6e6, 0x8a63c9], {
-          n: 45,
-          tempo: 3.2,
-          dauer: 1.9,
-          groesse: 0.09,
-          schwere: 3.2,
-        });
-      leute.forEach((p) => (p.w.pose = { arme: 1 }));
-      for (let k = 0; k < 2; k++) (await alle((p) => sprung(p, p.x, 0.3 * p.h, 0.42)), h >= 6 && ((beben = 0.7), r.klang.wumms()));
+    /** Was eine Karte nicht verdecken soll, in Pixeln: Wichtel mit Bogen und das Schild am Hindernis */
+    wichtig() {
+      if (!garten) return [];
+      const { e, hs } = strecke.at(-1),
+        lu = w.schirm(ort(e.x0 - (0.35 + (hs.length - 1) * 0.62) * e.h, 0, 0)),
+        ro = w.schirm(ort(e.vorn, 1.95 * e.h, 0)),
+        aus = [{ x: lu.x, y: ro.y, b: ro.x - lu.x, h: lu.y - ro.y + 8 }],
+        g = schilder.get("grenze");
+      if (g?.da) aus.push({ x: g.da.x, y: g.da.y, b: g.b, h: g.h });
+      return aus;
     },
     raeume() {
       w.stopp();
-      tempo = 1;
-      schleier.classList.remove("an");
+      gewaehlt = null;
+      jetzt = null;
       alleSchilderWeg();
     },
     beende() {
-      vergissFormen();
+      s.raeume();
+      garten = null;
     },
-    schritte: () => schritt,
-    lage: () => ({ z, o, x: leute.map((p) => p.x), h: leute.map((p) => p.h) }),
+    lage: () => ({ S: Math.exp(da.kam.l), cx: da.kam.cx, x: da.leute.map((p) => p.x), h: da.leute.map((p) => p.h), t: jetzt?.t ?? null, sicht: sicht.b, tief: sicht.tief, px: sicht.px, funken: funken.zahl() }),
   };
-  function lande(p, stark = 1) {
-    if (p.h >= 8) ((beben = 0.9), r.klang.wumms(), staub(p.x, 14, 1.8));
-    else r.klang.ton(klemm(200 * p.h ** -0.4, 60, 900), { dauer: 0.1, staerke: 0.1 * stark, art: "triangle" });
-    p.w.pose = { streck: 0.86 };
-    void lauf(0.16, (k) => (p.w.pose.streck = 0.86 + 0.14 * k));
+  const ort = (x, y, z) => {
+    const S = Math.exp(da.kam.l);
+    return new THREE.Vector3((x - da.kam.cx) / S, y / S, z / S);
+  };
+  /** Von allem, was später kommt, eins unter der Wiese mitzeichnen: So sind die Grafikprogramme übersetzt, bevor es losgeht */
+  let muster = null,
+    musterBilder = 0;
+  function vorab() {
+    if (muster) return;
+    muster = [baueTeich().ding, baueKirsche().ding, baueLoch(2), baueLoch(0.3), baueMauer(0.5), baueMauer(5), baueMauer(100), baueZiel(), baueFaehnchen()];
+    for (const m of muster) {
+      m.position.y = UNTEN;
+      m.traverse((d) => (d.frustumCulled = false));
+      w.szene.add(m);
+    }
+    w.renderer.compile(w.szene, w.kamera);
   }
-  function platsch(p, t, stark) {
-    r.klang.platsch();
-    void w.funken(einheit(p.x, 0.05 * p.h), [0xbfe6ea, 0x8fd0d8, 0xffffff], { n: 26, tempo: 1.6 + stark, dauer: 0.8, groesse: 0.08, schwere: 7 });
+  function raeumeMuster() {
+    if (!muster || musterBilder > 3 || ++musterBilder < 4) return;
+    for (const m of muster) w.szene.remove(m); // nicht entsorgen, sonst wären ihre Programme wieder weg
   }
   return s;
+}
+
+/** Funken, Staub und Tropfen in Metern: ein Netz mit festem Speicher, im Lauf wird nichts angelegt */
+function baueFunken(anzahl) {
+  const netz = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }),
+      anzahl,
+    ),
+    d = new THREE.Object3D(),
+    f = new THREE.Color(),
+    teile = Array.from({ length: anzahl }, () => ({ t: 1, dauer: 0 }));
+  let nr = 0,
+    lebt = 0;
+  netz.frustumCulled = false;
+  d.scale.setScalar(0);
+  d.updateMatrix();
+  for (let i = 0; i < anzahl; i++) (netz.setMatrixAt(i, d.matrix), netz.setColorAt(i, f.set(0xffffff)));
+  return {
+    ding: netz,
+    zahl: () => lebt,
+    streue(x, y, z, farben, { n = 20, v = 1, s = 0.1, g = 3, hoch = 0.6, dauer = 0.65 } = {}) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 7,
+          q = teile[nr];
+        Object.assign(q, { t: 0, dauer: dauer * (0.75 + Math.random() * 0.4), x, y, z, s, g });
+        q.vx = Math.cos(a) * v * Math.random();
+        q.vy = v * (hoch + Math.random() * 0.6);
+        q.vz = (Math.random() * 1.6 - 0.8) * v;
+        q.r = Math.random() * 7;
+        q.dr = Math.random() * 12 - 6;
+        netz.setColorAt(nr, f.set(farben[i % farben.length]));
+        nr = (nr + 1) % anzahl;
+      }
+      netz.instanceColor.needsUpdate = true;
+    },
+    jeBild(dt) {
+      let noch = 0;
+      teile.forEach((q, i) => {
+        if (q.t >= q.dauer) return;
+        q.t += dt;
+        const t = q.t,
+          k = t / q.dauer;
+        d.position.set(q.x + q.vx * t, Math.max(0, q.y + q.vy * t - (q.g / 2) * t * t), q.z + q.vz * t);
+        d.rotation.set(q.r + q.dr * t, q.r + q.dr * t, 0);
+        d.scale.setScalar(k >= 1 ? 0 : q.s * (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4));
+        d.updateMatrix();
+        netz.setMatrixAt(i, d.matrix);
+        noch++;
+      });
+      if (noch || lebt) netz.instanceMatrix.needsUpdate = true;
+      lebt = noch;
+    },
+  };
 }

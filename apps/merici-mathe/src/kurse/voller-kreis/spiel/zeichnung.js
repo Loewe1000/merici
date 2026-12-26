@@ -1,13 +1,21 @@
-// Zeichnet die Teile der Auslage als SVG: Glas mit Bleirand, Winkelbögen, Gleichheitsstriche, Parallelenpfeile.
-import { skizzenWinkel, vieleck, ZEICHEN } from "./form.js";
+// Zeichnet die Teile der Auslage als SVG: Glas mit Rand, Winkelbögen, gleich lange Seiten in gleicher Farbe.
+import { PAARE, skizzenWinkel, vieleck } from "./form.js";
 
 /** Glasfarben für Auslage und Blüten */
 export const GLAS = ["#2f74d6", "#f2a62b", "#dc4450", "#2ea56c", "#8c58c9", "#22aebf", "#ec7db0"];
 export const TINTE = "#1e2436";
+/** Farben für gleich lange Seiten: erstes und zweites Paar. Kontrast zu jedem Glas mindestens 3 : 1, auch bei Farbfehlsichtigkeit verschieden */
+export const SEITE = ["#c23a08", "#1b52d6"];
+/** So viel Weiß ist im Glas der Auslage, damit Seiten und Zahlen sich abheben */
+export const GLASHELL = 0.6;
+/** Farbe der Tipps: Ring der Blüte und Ecke am Teil */
+export const HINWEIS = "#2b76c9";
+/** Farbe der Notizen des Kindes, dazu ein gestrichelter Bogen: So sind sie auch ohne Farbe von aufgedruckten Zahlen zu unterscheiden */
+export const NOTIZ = "#0c6a70";
 const misch = (hex, zu, k) => "#" + [1, 3,
   5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + parseInt(zu.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0"))
     .join("");
-export const hell = (f, k = 0.52) => misch(GLAS[f], "#ffffff", k);
+const hell = (f, k) => misch(GLAS[f], "#ffffff", k);
 const z = (x) => x.toFixed(1);
 
 /** Lage der Skizze: Drehungen, bei denen die Figur gut in ein breites Feld passt */
@@ -44,44 +52,72 @@ function grundUnten(p) {
     .map(([x, y], _, l) => (l[0][1] < l[1][1] ? [-x, -y] : [x, y]));
 }
 
+/** Schriftgröße der Gradzahlen in einem Platz von b × h Pixeln */
+export const schriftFuer = (b, h) => Math.max(14, Math.min(b * 0.1, h * 0.14, 28));
+/** halbe Breite einer Gradzahl in Jost fett: je Ziffer 0,59, das Gradzeichen 0,42 der Schriftgröße */
+const halbeBreite = (wort, schrift) => (schrift * ((wort.length - 1) * 0.59 + 0.42)) / 2;
+
+/** Platz um die Skizze, reicht für die Spitzen des Rands */
+export const rand = (schrift) => schrift * 0.24 + 2;
+const strichFuer = (schrift) => Math.max(2, schrift * 0.13);
+/** So weit reicht Seite i nach innen: Seiten mit Partner sind farbig und breiter als die ohne */
+export const seitenBreite = (t, i, schrift, bunt = true) => strichFuer(schrift) * (bunt && PAARE[t.art]?.[i] ? 1.15 : 0.45);
+
 let kennung = 0;
-/** SVG-Text. gewaehlt: Nummer der gewählten Ecke. schrift in Pixeln */
-export function zeichneTeil(t, b, h, schrift, gewaehlt = -1) {
-  const strich = Math.max(2, schrift * 0.13),
-    zug = schrift * 0.36,
-    p = skizze(t, b, h, zug + 2),
+/** SVG-Text. gewaehlt: Nummer der gewählten Ecke. schrift in Pixeln. bunt: gleich lange Seiten haben dieselbe Farbe.
+    zeig: Nummer der Ecke, die ein Tipp blau markiert. notiz: { Ecke: Text }, vom Kind geschrieben */
+export function zeichneTeil(t, b, h, schrift, gewaehlt = -1, bunt = true, zeig = -1, notiz = {}) {
+  const strich = strichFuer(schrift),
+    p = skizze(t, b, h, rand(schrift)),
     n = p.length,
+    dick = p.map((_, i) => seitenBreite(t, i, schrift, bunt)),
     m = [p.reduce((s, q) => s + q[0], 0) / n, p.reduce((s, q) => s + q[1], 0) / n],
     weg = "M" + p.map((q) => q.map(z).join(" ")).join("L") + "Z";
-  let aus = `<path d="${weg}" fill="${hell(t.farbe, 0.42)}" stroke="none"/>`;
+  let aus = `<path d="${weg}" fill="${hell(t.farbe, GLASHELL)}" stroke="none"/>`;
   aus += `<path d="${weg}" fill="#fff" opacity=".28" transform="translate(${z(m[0])} ${z(m[1])}) scale(.8) translate(${z(-m[0])} ${z(-m[1])})"/>`;
-  let gewaehlte = null; // Ecke mit dunklem Feld
-  const worte = []; // aufgedruckte Größen: { x, y, hb, hh, wort, an }
-  for (let i = 0; i < n; i++) {
+  let marke = "",
+    gewaehlte = null; // Ecke mit dunklem Feld
+  // Notizen werden kleiner, wenn sonst Zahlen aneinanderstoßen oder nicht in ihre Ecke passen
+  let ecken;
+  for (const k of [1, 0.9, 0.8, 0.72, 0.65]) {
+    ecken = p.map((_, i) => legeEcke(i, schrift * k));
+    if (!Object.keys(notiz).length || ecken.every((a) => a.passt && ecken.every((c) => a === c || !stoesst(a.q, c.q)))) break;
+  }
+  const worte = ecken.map((x) => x.q).filter(Boolean);
+  /** Alles zu Ecke i. q: Zahl daran mit Mitte, halber Breite und Höhe. r: Bogen */
+  function legeEcke(i, klein) {
     const e = p[i],
       u = eins(e, p[(i + 1) % n]),
       v = eins(e, p[(i + n - 1) % n]),
       seite = Math.min(u[2], v[2]),
       halb = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / 2,
       mi = norm([u[0] + v[0], u[1] + v[1]]),
-      da = t.zeigt.includes(i),
-      recht = da && t.w[i] === 90,
-      an = i === gewaehlt;
-    let r = Math.min(seite * 0.46, schrift * (recht ? 1.1 : 1.3));
-    if (da && !recht) {
-      const wort = t.w[i] + "°",
-        hb = schrift * 0.265 * wort.length,
-        hh = schrift * 0.36;
-      let d = 4;
-      const passt = () => [[-hb, -hh], [hb, -hh], [-hb, hh], [hb, hh]].every(([x, y]) => {
-        const q = [mi[0] * d + x, mi[1] * d + y],
-          s = Math.atan2(Math.abs(q[0] * mi[1] - q[1] * mi[0]), q[0] * mi[0] + q[1] * mi[1]);
-        return s < halb && Math.sin(halb - s) * Math.hypot(...q) > strich * 0.7 + 1;
-      });
-      while (!passt() && d < seite) d += 1;
-      r = Math.min(seite * 0.7, Math.hypot(Math.abs(mi[0] * d) + hb * 0.8, Math.abs(mi[1] * d) + hh * 0.6) + 3);
-      worte.push({ x: e[0] + mi[0] * d, y: e[1] + mi[1] * d, hb: hb * 1.05, hh, wort, an });
-    }
+      gedruckt = t.zeigt.includes(i),
+      eigen = !gedruckt && notiz[i] !== undefined,
+      recht = gedruckt && t.w[i] === 90,
+      an = i === gewaehlt,
+      aus = { e, u, v, mi, eigen, recht, an, passt: true, r: Math.min(seite * 0.46, schrift * (i === zeig ? 1.8 : recht ? 1.1 : 1.3)) };
+    if (recht || !(gedruckt || eigen)) return aus;
+    const gross = eigen ? klein : schrift,
+      wort = eigen ? (notiz[i] === "?" ? "?" : notiz[i] + "°") : t.w[i] + "°",
+      hb = halbeBreite(wort, gross),
+      hh = gross * 0.36,
+      luft = Math.max(dick[i], dick[(i + n - 1) % n]) + gross * 0.12;
+    let d = 4;
+    const passt = () => [[-hb, -hh], [hb, -hh], [-hb, hh], [hb, hh]].every(([x, y]) => {
+      const q = [mi[0] * d + x, mi[1] * d + y],
+        s = Math.atan2(Math.abs(q[0] * mi[1] - q[1] * mi[0]), q[0] * mi[0] + q[1] * mi[1]);
+      return s < halb && Math.sin(halb - s) * Math.hypot(...q) > luft;
+    });
+    while (!passt() && d < seite) d += 1;
+    // Bogen knapp hinter der Zahl. Das Gradzeichen steht nur oben rechts, unten rechts ist frei
+    const eck = [[-hb, -hh], [hb, -hh], [-hb, hh], [hb - gross * 0.42, hh]].map(([x, y]) => Math.hypot(mi[0] * d + x, mi[1] * d + y));
+    aus.r = Math.min(seite * 0.8, Math.max(...eck) + strich * 0.5 + 1);
+    aus.passt = d < seite * 0.75;
+    aus.q = { x: e[0] + mi[0] * d, y: e[1] + mi[1] * d, hb: hb * 1.05, hh, wort, an, eigen, gross };
+    return aus;
+  }
+  ecken.forEach(({ e, u, v, mi, r, eigen, recht, an }, i) => {
     const A = [e[0] + u[0] * r, e[1] + u[1] * r],
       B = [e[0] + v[0] * r, e[1] + v[1] * r],
       sinn = u[0] * v[1] - u[1] * v[0] > 0 ? 1 : 0,
@@ -92,53 +128,47 @@ export function zeichneTeil(t, b, h, schrift, gewaehlt = -1) {
       aus += `<clipPath id="teil${++kennung}"><path d="${weg}"/></clipPath>`;
       gewaehlte = { e, r, sektor };
     } else {
-      aus += `<path d="M${z(e[0])} ${z(e[1])}L${bogen}Z" fill="#fff" opacity=".62"/>`;
-      aus += `<path d="M${bogen}" fill="none" stroke="${TINTE}" stroke-width="${z(strich * 0.62)}"/>`;
+      aus += `<path d="M${z(e[0])} ${z(e[1])}L${bogen}Z" fill="${i === zeig ? "#b5d7fb" : "#fff"}" opacity="${i === zeig ? 1 : 0.62}"/>`;
+      aus += `<path d="M${bogen}" fill="none" stroke="${eigen ? NOTIZ : TINTE}"
+        stroke-width="${z(strich * (eigen ? 0.9 : 0.62))}"${eigen ? ` stroke-dasharray="${z(strich * 1.5)} ${z(strich * 1.1)}"` : ""}/>`;
     }
+    if (i === zeig)
+      for (const [farbe, breit] of [["#fff", 3.2], [HINWEIS, 1.8]])
+        marke += `<path d="M${bogen}" fill="none" stroke="${farbe}" stroke-width="${z(strich * breit)}"/>`;
     if (recht) {
       const [x, y] = [e[0] + mi[0] * r * 0.58, e[1] + mi[1] * r * 0.58];
       const punkt = `<circle cx="${z(x)}" cy="${z(y)}" r="${z(strich * 0.85)}" fill="${an ? "#fff" : TINTE}"/>`;
       if (an) gewaehlte.punkt = punkt;
       else aus += punkt;
     }
-  }
-  if (t.achse) aus += achse(p, zug, strich);
-  let zeichen = `<path d="${weg}" fill="none" stroke="${TINTE}" stroke-width="${z(strich)}" stroke-linejoin="round"/>`;
-  (ZEICHEN[t.art] ?? []).forEach((q, i) => {
-    if (!q) return;
-    const [art, zahl, richtung = 1] = q,
-      a = p[i],
-      e = eins(a, p[(i + 1) % n]),
-      M = [a[0] + (e[0] * e[2]) / 2, a[1] + (e[1] * e[2]) / 2];
-    for (let k = 0; k < zahl; k++) {
-      const s = (k - (zahl - 1) / 2) * zug * 0.85,
-        c = [M[0] + e[0] * s, M[1] + e[1] * s],
-        quer = [-e[1] * zug, e[0] * zug];
-      const spitz = [e[0] * richtung * zug * 0.45, e[1] * richtung * zug * 0.45];
-      const [hin, her] = [1, -1].map((f) => [c[0] + quer[0] * 0.85 * f - spitz[0], c[1] + quer[1] * 0.85 * f - spitz[1]]);
-      const d = art === "strich" ? linie([c[0] - quer[0], c[1] - quer[1]], [c[0] + quer[0], c[1] + quer[1]])
-        : linie(her, [c[0] + spitz[0], c[1] + spitz[1]], hin);
-      zeichen += `<path d="${d}" fill="none" stroke="${TINTE}" stroke-width="${z(strich * 0.95)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }
   });
+  if (t.achse) aus += achse(p, schrift * 0.36, strich);
   // zwei Zahlen, die sich berühren, rücken etwas auseinander
   for (const a of worte)
     for (const c of worte) {
-      const eng = a.hh + c.hh + 2 - Math.abs(a.y - c.y);
+      const eng = a.hh + c.hh + 1.2 - Math.abs(a.y - c.y);
       if (a === c || eng <= 0 || Math.abs(a.x - c.x) > a.hb + c.hb) continue;
       const s = (Math.min(eng, schrift * 0.8) / 2) * (a.y < c.y ? -1 : 1);
       a.y += s;
       c.y -= s;
     }
+  // mit Notizen kreuzen sich Bögen und Zahlen: Unter jeder Zahl liegt dann ein heller Zettel
+  if (worte.some((q) => q.eigen))
+    for (const q of worte)
+      if (!q.an)
+        aus += `<rect x="${z(q.x - q.hb)}" y="${z(q.y - q.hh)}" width="${z(2 * q.hb)}" height="${z(2 * q.hh)}" rx="${z(q.hh * 0.6)}"
+          fill="#fff" opacity=".9"/>`;
   if (gewaehlte) aus += dunklesFeld(gewaehlte, worte);
-  aus += zeichen;
+  aus += marke + seiten(p, dick, strich / 2, bunt ? PAARE[t.art] : null);
   const zahl = (q) =>
-    `<text fill="${q.an ? "#fff" : TINTE}" font-size="${z(schrift)}" ` +
-    `x="${z(q.x + schrift * 0.06)}" y="${z(q.y + schrift * 0.35)}">${q.wort}</text>`;
+    `<text fill="${q.an ? "#fff" : q.eigen ? NOTIZ : TINTE}" font-size="${z(q.gross)}" ` +
+    `x="${z(q.x)}" y="${z(q.y + q.gross * 0.35)}">${q.wort}</text>`;
   const texte = worte.map(zahl).join("");
   return `<svg width="${b}" height="${h}" viewBox="0 0 ${b} ${h}" aria-hidden="true">${aus}
     <g class="gradzahl" text-anchor="middle" font-weight="700">${texte}</g></svg>`;
 }
+/** Berühren sich zwei Zahlen fast? */
+const stoesst = (a, c) => !!a && !!c && Math.abs(a.x - c.x) < a.hb + c.hb + 1 && Math.abs(a.y - c.y) < a.hh + c.hh + 1;
 /** Feld der gewählten Ecke mit der ganzen Zahl samt Gradzeichen darin. Läge eine andere Zahl darunter, bleibt es kleiner */
 function dunklesFeld({ e, r, sektor, punkt = "" }, worte) {
   const q = worte.find((x) => x.an);
@@ -151,11 +181,32 @@ function dunklesFeld({ e, r, sektor, punkt = "" }, worte) {
   const andere = worte.filter((x) => x !== q && !frei(x)).map((x) => schild(x, 0.6, "#fff"));
   return sektor(r) + schild(q, 1.5, TINTE) + andere.join("") + schild(q, 0, TINTE);
 }
+/** Rand aus einem Streifen je Seite, an den Ecken auf Gehrung. Seiten ohne Partner zuerst, damit die farbigen durchgehen */
+function seiten(p, innen, aussen, paar) {
+  const n = p.length,
+    umlauf = Math.sign(p.reduce((s, q, i) => s + q[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * q[1], 0)),
+    kante = p.map((q, i) => eins(q, p[(i + 1) % n])),
+    versetzt = (d) => p.map((q, i) => {
+      // Schnitt der beiden um d nach innen versetzten Seiten an Ecke i
+      const u = kante[(i + n - 1) % n],
+        v = kante[i],
+        det = u[0] * v[1] - u[1] * v[0],
+        [a, b] = [d[(i + n - 1) % n] * umlauf, d[i] * umlauf];
+      return [q[0] + (v[0] * a - u[0] * b) / det, q[1] + (v[1] * a - u[1] * b) / det];
+    }),
+    I = versetzt(innen),
+    A = versetzt(innen.map(() => -aussen));
+  return p.map((_, i) => i).sort((i, k) => (paar?.[i] ?? 0) - (paar?.[k] ?? 0)).map((i) => {
+    const k = (i + 1) % n,
+      farbe = SEITE[(paar?.[i] ?? 0) - 1] ?? TINTE;
+    return `<path d="${linie(A[i], A[k], I[k], I[i])}Z" fill="${farbe}" stroke="${farbe}" stroke-width=".4" stroke-linejoin="round"/>`;
+  }).join("");
+}
 /** Symmetrieachse des Drachenvierecks durch Ecke 0 und 2, gestrichelt und etwas länger als die Figur */
 function achse([a, , c], ueber, strich) {
   const [x, y] = eins(a, c);
-  return `<path d="${linie([a[0] - x * ueber, a[1] - y * ueber], [c[0] + x * ueber, c[1] + y * ueber])}" stroke="${GLAS[0]}"
-    stroke-width="${z(strich)}" stroke-dasharray="${z(strich * 2.6)} ${z(strich * 1.7)}" fill="none"/>`;
+  return `<path d="${linie([a[0] - x * ueber, a[1] - y * ueber], [c[0] + x * ueber, c[1] + y * ueber])}" stroke="${TINTE}"
+    stroke-width="${z(strich * 0.7)}" stroke-dasharray="${z(strich * 2.6)} ${z(strich * 1.7)}" fill="none"/>`;
 }
 const linie = (...p) => "M" + p.map(([x, y]) => `${z(x)} ${z(y)}`).join("L");
 const norm = ([x, y]) => {

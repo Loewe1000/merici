@@ -4,6 +4,7 @@ import test from "node:test";
 import { wuerfel } from "../../spielwerk/zufall.js";
 import { KAPITEL } from "./level.js";
 import * as R from "./regeln.js";
+import { krugnamen, rat, tipp } from "./tipps.js";
 import { satz, verloren } from "./worte.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
@@ -146,4 +147,110 @@ test("Texte: kurz, ohne Gedankenstriche und Sternchen, ids eindeutig", () => {
   }
   const e = R.giesse(R.neuePartie({ kruege: ["3/4"], folge: ["7/8"], ziel: 1 }), 0);
   assert.match(satz.ueber(e), /passen, .* zu viel/);
+});
+
+// ---------- Tippstufen ----------
+const namen = (n) => krugnamen(Array.from({ length: n }, (_, i) => [i, 0])),
+  worte = (h) => h.replace(/<span class="br"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/g, "$1/$2").replace(/<[^>]+>/g, "");
+const kopie = (p) => ({ ...p, kruege: p.kruege.map((k) => ({ ...k, inhalt: [...k.inhalt] })), zuege: [...p.zuege] });
+const TIPPLEVEL = [...FEST, ...[31, 62, 93, 124, 155, 186].map((s) => ({ ...R.zufallsabend(s), id: "Zufall " + s }))];
+
+test("Tippstufe 3 von Anfang an befolgt gewinnt jedes Level, den letzten Zug nennt sie nie", () => {
+  for (const l of TIPPLEVEL) {
+    const p = R.neuePartie(l), N = namen(p.kruege.length);
+    while (R.stand(p) === "laeuft") {
+      const t = rat(p), drei = tipp(p, 3, N);
+      assert.ok(t.zug, l.id);
+      const q = kopie(p), e = R.spieleZug(q, t.zug);
+      if (R.stand(q) === "gewonnen") {
+        assert.ok(t.letzter && typeof drei.ziel !== "number", l.id);
+        assert.ok(!worte(drei.text).includes(N[t.zug.krug].im.slice(3)) && !drei.text.includes(N[t.zug.krug].den), drei.text);
+        assert.match(drei.text, /^Rechne in /);
+      } else if (t.grund === "gleich") {
+        assert.ok(p.kruege.every((k) => !k.inhalt.length && k.fasst === p.kruege[0].fasst), l.id);
+        assert.match(drei.text, /irgendeinen Krug/);
+      } else assert.equal(drei.ziel, t.zug.haken ? "haken" : t.zug.krug);
+      if (t.art === "voll") assert.equal(e.art, "voll");
+      R.spieleZug(p, t.zug);
+    }
+    assert.equal(R.stand(p), "gewonnen", l.id);
+  }
+});
+/** Stimmt der Grund, der hinter dem Rat steht? Nachgerechnet am Stand p, q ist der Stand nach dem Zug */
+function pruefeGrund(p, q, t, wo) {
+  const da = (n) => (n < 0 ? p.haken : R.sichtbar(p)[n]),
+    offen = (x, i) => x.kruege[i].fasst - R.fuellung(x.kruege[i]), i = t.zug.krug,
+    kommen = q.folge.slice(q.i), alle = p.kruege.map((_, j) => j), andere = alle.filter((j) => j !== i),
+    text = worte(tipp(p, 2, namen(alle.length)).text),
+    schafft = (zug) => { const x = kopie(p), e = R.spieleZug(x, zug); return e.art !== "ueber" &&
+      (x.voll >= x.ziel || R.schafft(x, x.ziel - x.voll)); };
+  // Die genannten Kellen füllen einen leeren Krug allein, einen angefangenen nur mit dem, was schon drin ist
+  const zusammen = t.art === "mit" && t.dazu.length > 1 ? [t.kelle, ...t.dazu.map(da)]
+    : t.art === "platz" && t.spaeter.length > 1 ? t.spaeter.map(da) : null;
+  if (zusammen) {
+    const s = R.summe(zusammen), leere = /machen zusammen einen Krug genau voll/.test(text);
+    assert.ok(leere || /füllen einen angefangenen Krug genau auf/.test(text), text);
+    assert.ok(p.kruege.some((k, j) => (leere ? k.fasst === s : k.inhalt.length && offen(p, j) === s)), wo + " " + text);
+  }
+  if (t.art === "haken" && !t.nirgends && t.krug === undefined)
+    assert.ok(alle.every((krug) => !schafft({ krug, vomHaken: false })), wo + " Haken ohne Not"); // sonst ein Guss
+  if (t.art !== "platz") return;
+  const w = t.kelle.w, enge = (l) => l.length > 0 && l.every((j) => offen(p, j) < w);
+  if (t.grund === "eng") assert.ok(enge(t.leer ? andere.filter((j) => p.kruege[j].inhalt.length) : andere), wo);
+  if (t.grund === "kommt") assert.ok(offen(q, i) === t.kommt.w && kommen.includes(t.kommt), wo);
+  if (t.grund === "fuer") assert.ok(t.fuer !== i && t.spaeter.length && t.spaeter.reduce((s, n) => s + da(n).w, 0) === offen(p, t.fuer), wo);
+  if (t.grund === "getrennt") assert.notEqual(R.hauptnenner(q.kruege[i].inhalt), 24, wo);
+  if (t.grund === "noch") assert.ok(kommen[0] === t.noch && t.noch.w < offen(q, i), wo);
+  if (t.grund === "paar") assert.ok(kommen.some((a, m) => kommen.slice(m + 1).some((b) => a.w + b.w === offen(q, i))), wo);
+  if (t.grund === "platz") assert.ok(andere.every((j) => offen(p, j) < offen(p, i)), wo);
+}
+test("Tipps nach Fehlern: Das Ziel bleibt zu schaffen, der genannte Grund stimmt, Texte bleiben kurz", () => {
+  let vorbei = 0;
+  for (const l of TIPPLEVEL) for (let s = 0; s < 6; s++) {
+    const p = R.neuePartie(l), w = wuerfel(s * 13 + 5), N = namen(p.kruege.length);
+    for (let aus = false; !aus && R.stand(p) === "laeuft";) {
+      const t = rat(p), wo = l.id + " " + JSON.stringify(p.zuege.length);
+      if (t.art === "vorbei") {
+        vorbei++;
+        assert.ok(p.tot || !R.schafft(p, p.ziel - p.voll), wo);
+      } else {
+        const q = kopie(p), liste = R.sichtbar(p), da = (n) => (n < 0 ? p.haken : liste[n]);
+        assert.ok(R.spieleZug(q, t.zug), wo);
+        assert.ok(q.voll >= q.ziel || R.schafft(q, q.ziel - q.voll, 3e6), wo);
+        if (t.art === "mit") assert.equal(t.dazu.reduce((x, n) => x + da(n).w, 0), p.kruege[t.zug.krug].fasst - R.fuellung(q.kruege[t.zug.krug]), wo);
+        pruefeGrund(p, q, t, wo);
+        if (t.krug !== undefined && t.art !== "ueber") assert.equal(da(t.dazu[0]).w, p.kruege[t.krug].fasst - R.fuellung(p.kruege[t.krug]), wo);
+      }
+      for (const stufe of [2, 3]) {
+        const e = tipp(p, stufe, N), x = worte(e.text);
+        // Der Ring sitzt an einer Kelle, die wirklich da hängt
+        if (e.ziel?.naechste !== undefined) assert.ok(e.ziel.naechste >= 0 && R.sichtbar(p)[e.ziel.naechste + 1], wo);
+        if (e.ziel === "haken") assert.ok(p.haken || t.zug.haken, wo);
+        assert.ok(x.length <= 126 && !/undefined|NaN|[—–*]/.test(x), `${x.length}: ${x}`);
+      }
+      const k = R.dran(p) ? { krug: w.ganz(0, p.kruege.length - 1) } : { krug: 0, vomHaken: true };
+      R.spieleZug(p, w.zahl() < 0.5 ? R.rechnerZug(p, w) : k);
+      aus = R.pruefeZiel(p);
+    }
+  }
+  assert.ok(vorbei > 0);
+});
+test("Hilfe beim letzten Zug: Nenner, dazu ein Krug, der es nicht ist, oder das Umrechnen", () => {
+  const drei = (inhalte, folge) => {
+    const p = R.neuePartie({ kruege: inhalte.map(() => 1), folge, ziel: 1 });
+    p.kruege.forEach((k, i) => (k.inhalt = inhalte[i].map(R.kelle)));
+    return worte(tipp(p, 3, namen(inhalte.length)).text);
+  };
+  assert.equal(drei([["1/3"], ["1/2", "1/12"], ["1/4"]], ["5/12"]), "Rechne in Zwölfteln. Im Krug links sind 4/12 Liter, dort fehlen 8/12 Liter.");
+  // Nur ein anderer Krug: Er wird nicht genannt, sonst wäre klar, welcher es ist
+  assert.equal(drei([["1/2", "1/6"], [], ["2/3", "1/4"]], ["1/3"]),
+    "Rechne in Sechsteln und zähl in jedem Krug zusammen. 1/3 sind 2/6 und 1/2 sind 3/6.");
+  assert.equal(drei([["1/4"], []], ["3/4"]), "Rechne in Vierteln. Zieh in jedem Krug von 4/4 Liter ab, was schon drin ist.");
+});
+test("Namen der Krüge nach ihrem Platz", () => {
+  const im = (o) => krugnamen(o).map((n) => n.im.slice(3)).join(", ");
+  assert.equal(im([[-1, 0], [1, 0]]), "Krug links, Krug rechts");
+  assert.equal(im([[-2, 0], [0, 0], [2, 0]]), "Krug links, Krug in der Mitte, Krug rechts");
+  assert.equal(im([[-3, 0], [-1, 0], [1, 0], [3, 0]]), "Krug ganz links, zweiten Krug von links, zweiten Krug von rechts, Krug ganz rechts");
+  assert.equal(im([[-2.4, 0], [0, 0], [0, 2.7], [2.4, 2.7]]), "Krug unten links, Krug unten rechts, Krug oben links, Krug oben rechts");
 });

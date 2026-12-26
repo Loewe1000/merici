@@ -13,7 +13,7 @@ export async function starteSpiel(element, optionen) {
       licht: { oben: 0x8fa0ee, unten: 0x4a3f6a, staerke: 1.25 },
       umgebung: 0.22,
       schatten: 13,
-      oeffnung: 22,
+      oeffnung: 16,
     }),
     spiel = baueSpiel(r, baueSzene(r, w), w);
   if (import.meta.env.DEV) element.probe = spiel.probe;

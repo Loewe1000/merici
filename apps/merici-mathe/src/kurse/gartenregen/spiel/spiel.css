@@ -9,9 +9,14 @@
 #zaehler .kurz { display: none; }
 
 /* im Garten */
-.mass, .name { position: absolute; transform: translate(-50%, -50%); font: 400 1.4rem/1 "Mathe", "Latin Modern Math", serif; color: var(--f);
+.mass, .name { position: absolute; transform: translate(-50%, -50%); font: 400 1.4rem/1 "Mathe", sans-serif; color: var(--f);
   background: #fdfaf0ee; border-radius: 0.4rem; padding: 0.1em 0.28em 0.14em; }
 .mass.alt { opacity: 0.72; }
+/* Ring um das, was ein Tipp meint */
+.marke { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box;
+  border: 4px solid var(--f, var(--text)); outline: 2.5px solid #fdfaf0; box-shadow: inset 0 0 0 2.5px #fdfaf0; }
+.marke.katze { --f: var(--rot); }
+.marke .name { left: 50%; top: calc(100% + 0.55em); font-style: normal; }
 .name { border-radius: 50%; width: 1.55em; height: 1.55em; padding: 0 0 0.12em; display: grid; place-items: center; }
 .name.an { background: var(--f); color: #fff; }
 
@@ -103,6 +108,7 @@
 @media (orientation: portrait) and (max-width: 560px) {
   #zaehler .lang { display: none; }
   #zaehler .kurz { display: inline; }
+  #satz { min-height: 4.05em; } /* Platz für den längsten Bericht, damit das Bedienfeld nicht wächst */
   #feld { gap: 0.5rem; }
   .stell, .stell:has(.radius .rad) { grid-template-columns: 1fr; gap: 0.35rem; }
   .radius:has(.rad) { display: grid; grid-template-columns: 6.2rem 1fr; align-items: center; }
@@ -111,6 +117,7 @@
   .teil { min-width: 3.9rem; }
   .rad { height: 46px; }
   .mass { font-size: 1.05rem; }
+  .marke { border-width: 3px; outline-width: 2px; }
   .name { font-size: 1.05rem; }
   .tun .haupt { padding: 0 0.5rem; }
 }
@@ -131,5 +138,6 @@
   .tun .taste, .tun .haupt { height: 46px; }
   .tun .taste { padding: 0 0.6rem; font-size: 1rem; }
   .mass, .name { font-size: 1.05rem; }
+  .marke { border-width: 3px; outline-width: 2px; }
   .rechnung { font-size: 1.25rem; }
 }

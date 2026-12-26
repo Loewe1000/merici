@@ -1,0 +1,120 @@
+/* Palast bei Nacht: dunkles Indigo, Mondweiß. Türkis, Bernstein und Koralle gehören nur den Fliesen und ihren Gliedern im Term. */
+:host {
+  color-scheme: dark;
+  --papier: #262850;
+  --kante: #4d5092;
+  --text: #f4f1ff;
+  --leise: #bfc1e8;
+  --druck: #3a3d75;
+  --haupt: #f3ead2;
+  --haupt-tief: #d9cfb2;
+  --t0: #5fe0cf;
+  --t1: #ffc95c;
+  --t2: #ff9c80;
+}
+#blatt { background: #20224a; }
+.haupt { color: #23254e; }
+.taste { background: #34376c; }
+button:focus-visible { outline-color: #a9b6ff; }
+#satz { min-height: 1.7em; line-height: 1.7; }
+#satz .mathe { font-size: 1.12em; line-height: 0; }
+#satz .rechnung { font-size: 1.32em; }
+.fehl { margin-left: 0.8em; }
+.t0 { color: var(--t0); }
+.t1 { color: var(--t1); }
+.t2 { color: var(--t2); }
+.mathe .op { margin: 0 0.24em; }
+
+#term { position: absolute; transform: translateX(-50%); z-index: 2; padding: 0.15rem 1.1rem 0.25rem; border-radius: 0.8rem;
+  background: #1b1c40e0; font-size: 1.95rem; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+#term .ab { color: #d8d5f5; }
+
+.schild { position: absolute; white-space: nowrap; font-size: 1.35rem; line-height: 1.1; }
+.kante { transform: translate(-50%, -100%); padding: 0 0.45rem 0.12rem; border-radius: 0.45rem; background: #1b1c40c9; color: #fff1cf; }
+.kante + .kante { transform: translate(-100%, -50%);  }
+.kante.ihr { color: #e6b6f7; }
+.flaeche { transform: translate(-50%, -50%); padding: 0.05rem 0.4rem 0.12rem; border-radius: 0.45rem; background: #1b1c40d9; }
+
+#holen { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; background: #34376c; box-shadow: 0 0.3rem 0.8rem #0005; }
+
+#feld { gap: 1.6rem; transition: opacity 0.2s; }
+#feld.warten { opacity: 0.4; }
+#feld button:disabled { opacity: 1; }
+#formel { display: flex; align-items: center; font-size: 1.75rem; white-space: nowrap; }
+.kl { display: flex; align-items: center; }
+.slot { min-width: 3.1rem; height: max(48px, 3.1rem); margin: 0 0.15rem; padding: 0 0.4rem; border-radius: 0.6rem; border: 2px dashed #8d90cc;
+  background: #1e2046; font-family: "Mathe", sans-serif; font-size: 1.85rem; line-height: 1; }
+.slot.an { border: 2px solid #f3ead2; background: #3a3d75; }
+#zahlen { display: flex; gap: 0.45rem; }
+#zahlen .taste { width: max(48px, 3.1rem); height: max(48px, 3.1rem); padding: 0; font-size: 1.6rem; }
+#zahlen .taste.an { background: #f3ead2; color: #23254e; border-color: #f3ead2; }
+#legen { min-width: 8rem; }
+
+/* Zähler: wer dran ist, ist unterstrichen */
+#zaehler { gap: 0; }
+.seite { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.65rem; border-radius: 0.5rem; color: var(--leise); }
+.seite.dran { background: #f3ead2; color: #23254e; }
+.seite b { display: inline-flex; gap: 0.25rem; }
+.seite i { width: 0.85rem; height: 0.85rem; border-radius: 0.2rem; border: 2px solid currentColor; }
+.seite i.voll { background: currentColor; }
+.kurz { display: none; }
+.maske { width: 1.7rem; height: 1.1rem; fill: currentColor; }
+#zaehler:not(:empty) { padding: 0 0.3rem; }
+
+#ende p, #karte p { text-wrap: pretty; }
+#ende .mathe { font-size: 1.08em; line-height: 0; }
+
+@media (orientation: landscape) and (min-width: 1600px) { /* Beamer: aus der letzten Reihe lesbar */
+  #satz { font-size: 1.35rem; }
+  #karte p { font-size: 1.3rem; }
+}
+@media (orientation: portrait) {
+  #satz { min-height: 2.9em; line-height: 1.45; } /* zwei Zeilen: Rechnung und was fehlt */
+  .fehl { display: block; margin: 0; }
+  #feld { flex-wrap: wrap; gap: 0.7rem 1.4rem; }
+  #term { font-size: 1.8rem; }
+  #zahlen { order: 3; width: 100%; justify-content: center; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #zaehler:not(:empty) { position: absolute; top: calc(100% + 0.3rem); right: 0; padding: 0.15rem; background: var(--papier);
+    border: 1.5px solid var(--kante); border-radius: var(--rund); }
+  #satz { min-height: 2.9em; line-height: 1.4; }
+  #satz .rechnung { font-size: 1.2em; }
+  #feld { gap: 0.55rem; justify-content: space-between; }
+  #formel { font-size: 1.5rem; flex: 1; justify-content: center; }
+  .slot { min-width: 46px; font-size: 1.6rem; margin: 0 0.05rem; padding: 0 0.2rem; }
+  .dreifach #formel { font-size: 1.3rem; }
+  .dreifach .mathe .op { margin: 0 0.12em; }
+  #zahlen { order: 3; width: 100%; justify-content: center; gap: 0.35rem; }
+  #zahlen .taste { flex: 1; max-width: 64px; }
+  #legen { min-width: 5.4rem; height: 50px; }
+  #term { font-size: 1.5rem; padding: 0.1rem 0.8rem 0.2rem; }
+  .schild { font-size: 1.12rem; }
+  .flaeche { padding: 0 0.25rem 0.06rem; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .lang { display: none; }
+  .kurz { display: inline-flex; }
+  .seite { padding: 0.25rem 0.4rem; gap: 0.3rem; }
+  .seite i { width: 0.7rem; height: 0.7rem; }
+  #zaehler > span:only-child { padding: 0.2rem 0.6rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .fehl { display: block; margin: 0; }
+  #feld { gap: 0.5rem; justify-content: space-evenly; }
+  #satz { min-height: 4.1em; line-height: 1.3; }
+  #satz .rechnung { font-size: 1.2em; }
+  #formel { font-size: 1.4rem; }
+  .slot { min-width: 46px; font-size: 1.5rem; margin: 0 0.05rem; }
+  #zahlen { gap: 0.3rem; }
+  #zahlen .taste { width: 46px; height: 46px; font-size: 1.35rem; }
+  #legen { width: 100%; }
+  #term { font-size: 1.35rem; padding: 0.05rem 0.7rem 0.15rem; }
+  .schild { font-size: 1.05rem; }
+  h1 { font-size: 1rem; margin-right: 0.4rem; }
+  .seite { padding: 0.2rem 0.3rem; gap: 0.2rem; }
+  .seite b { gap: 0.15rem; }
+  .seite i { width: 0.6rem; height: 0.6rem; }
+  .maske { width: 1.4rem; }
+  #zaehler:not(:empty) { padding: 0 0 0 0.2rem; }
+}

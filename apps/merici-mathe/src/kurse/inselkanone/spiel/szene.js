@@ -13,7 +13,7 @@ export const strahlX = (a) => -10 + 20 * a;
 const HAI_TIEF = -1.35,
   _weiss = new THREE.Color("#ffffff");
 
-// Aufbau je Bildschirmform: [x, y, z, Größe, Drehung]. neig = Blickwinkel von oben, sicht = was ins Bild muss
+// Aufbau je Bildschirmform: [x, y, z, Größe, Drehung]. neig = Blickwinkel von oben, sicht = was ins Bild muss, fahrt = Fahrrinne (z) des Schiffs, frei hinter den Bojen
 const PLAN = {
   quer: {
     neig: 0.8,
@@ -29,6 +29,7 @@ const PLAN = {
     boot2: [-6.8, 0.1, -4.7, 1, -0.05],
     zug: [-0.2, 1.2, 8.5, 1.15],
     schiff: 0.92,
+    fahrt: -1.2,
   },
   hoch: {
     neig: 0.92,
@@ -44,6 +45,7 @@ const PLAN = {
     boot2: [-5.8, 0.1, -4.8, 1.3, -0.05],
     zug: [0.4, 2, 8.4, 1.8],
     schiff: 1.1,
+    fahrt: -1.4,
   },
   flach: {
     neig: 0.86,
@@ -59,6 +61,7 @@ const PLAN = {
     boot2: [-8.6, 0.1, -4.8, 1, -0.05],
     zug: [-0.8, 1.7, 10.3, 1.5],
     schiff: 0.92,
+    fahrt: -1.2,
   },
 };
 
@@ -132,7 +135,6 @@ export function baueSzene(r) {
     m.position.set(0, 0.12, (von + bis) / 2);
   };
   marke.add(flaeche(0.12, 1, M.GOLD, 4), flaeche(0.12, 1, M.GOLD, 4));
-  strichTeil(marke.children[0], 0.5, 0.92);
 
   // ---------- Figuren und Geräte ----------
   const T = {
@@ -172,6 +174,7 @@ export function baueSzene(r) {
     maul = 0,
     wackel = 0,
     nah = null,
+    stelle = 0, // x des Schiffs auf dem Zahlenstrahl
     zeile = { schilder: 1.3, wir: 2.1, sie: 2.8, dick: 0.8 }; // Zeilen (z) unter dem Zahlenstrahl
   const kx = (i) => (i - (n - 1) / 2) * 1.5;
   const lauf = (dauer, tu, kurve = KURVE.sanft) => {
@@ -183,6 +186,12 @@ export function baueSzene(r) {
   };
   const masstab = (grp) => P[grp === T.kisten ? "kisten" : "kisten2"][3] * Math.min(1, (form === "flach" ? 6.4 : 6.05) / n);
 
+  /** Das Schiff fährt hinter den Bojen. Es liegt so, dass es im Bild genau über seiner Stelle auf dem Strahl steht */
+  function richteSchiff() {
+    const c = w.kamera.position,
+      tiefe = (z) => c.y * Math.sin(P.neig) + (c.z - z) * Math.cos(P.neig);
+    T.schiff.position.set(c.x + ((stelle - c.x) * tiefe(P.fahrt)) / tiefe(0), 0, P.fahrt);
+  }
   function stelleAuf() {
     const f = r.frei(),
       neu = f.b < f.h * 1.12 ? "hoch" : f.h < 400 ? "flach" : "quer";
@@ -207,6 +216,7 @@ export function baueSzene(r) {
         m.color.set(M.BLAU).lerp(_weiss, form === "quer" ? 0.35 : 0);
       });
       T.schiff.scale.set(P.schiff * (Math.sign(T.schiff.scale.x) || 1), P.schiff, P.schiff);
+      strichTeil(marke.children[0], P.fahrt + 0.4 * P.schiff, 0.92); // vom Rumpf bis unter den Strahl
       for (const g of gruppen) g.scale.setScalar(masstab(g));
       for (const k of karten) if (k.userData.soll) setz(k, k.userData.soll());
     }
@@ -371,6 +381,7 @@ export function baueSzene(r) {
       bojen.setMatrixAt(i, _o.matrix);
     }
     bojen.instanceMatrix.needsUpdate = true;
+    richteSchiff();
     const h = T.hai;
     h.position.y += (haiSoll - h.position.y) * Math.min(1, dt * 6);
     h.visible = h.position.y > HAI_TIEF * h.scale.x * 0.85;
@@ -461,15 +472,14 @@ export function baueSzene(r) {
       return { x: q.x - 0.6 * m, y: q.y - 0.67 * m, b: 1.2 * m, h: 1.34 * m };
     },
     schiff() {
+      richteSchiff();
       const x = T.schiff.position.x,
         k = P.schiff;
       return umriss([
-        [x - 1.6 * k, 0, 0.5],
-        [x + 1.7 * k, 3.4 * k, 0],
+        [x - 1.6 * k, 0, P.fahrt + 0.5],
+        [x + 1.7 * k, 3.4 * k, P.fahrt],
       ]);
     },
-    /** Spitze des Schiffs für das Zahlenschild */
-    mast: () => w.schirm(_p.set(T.schiff.position.x, 3.75 * P.schiff, 0)),
     bandOrt: () => {
       const { a, b } = band.userData;
       return { l: s.unter(a, zeile.wir), r: s.unter(b, zeile.wir) };
@@ -538,21 +548,23 @@ export function baueSzene(r) {
         x1 = strahlX(a),
         x0 = x1 < 0 ? -15 : 15,
         dir = x0 < 0 ? 1 : -1;
+      stelle = x0;
       T.schiff.visible = true;
       T.schiff.scale.set(P.schiff * dir, P.schiff, P.schiff);
       T.schiff.userData.flagge.scale.x = dir;
       haiSoll = 0;
-      await lauf(ruhig ? 0.01 : dauer, (t) => (T.schiff.position.x = x0 + (x1 - x0) * t), KURVE.raus);
+      await lauf(ruhig ? 0.01 : dauer, (t) => (stelle = x0 + (x1 - x0) * t), KURVE.raus);
       if (e !== epoche) return;
       marke.position.x = x1;
       marke.visible = true;
-      efx.ring([x1, 0, 0], 1.8);
+      richteSchiff();
+      efx.ring([T.schiff.position.x, 0, P.fahrt], 1.8);
     },
     async schiffFaehrt(dauer) {
-      const x0 = T.schiff.position.x,
+      const x0 = stelle,
         x1 = T.schiff.scale.x > 0 ? 16 : -16;
       marke.visible = false;
-      await lauf(ruhig ? 0.01 : dauer, (t) => (T.schiff.position.x = x0 + (x1 - x0) * t), KURVE.rein);
+      await lauf(ruhig ? 0.01 : dauer, (t) => (stelle = x0 + (x1 - x0) * t), KURVE.rein);
     },
     /** Neue Karte für das Kind, fliegt an ihren Platz vor den Kisten */
     async zieh(ziffer, dauer) {
@@ -657,7 +669,7 @@ export function baueSzene(r) {
       efx.platsch([x, 0, 0], 1.15);
       wackle(0.1);
       beiEinschlag();
-      const xs = T.schiff.position.x;
+      const xs = stelle;
       if (Math.abs(x - xs) > 0.02) {
         const d = Math.abs(x - xs),
           dick = form === "quer" ? 1 : 1.5,
@@ -695,13 +707,13 @@ export function baueSzene(r) {
         ms = await Promise.all([abschuss(0, xs), abschuss(1, xs)]);
       if (e !== epoche || !ms[0]) return;
       const ks = [kugel("#1c6fd0"), kugel("#d13a2c")];
-      await Promise.all(ks.map((k, i) => flug(k, ms[i], V(xs + (i ? 0.3 : -0.3), 4.2, 0), 1.2, 0.9, true)));
+      await Promise.all(ks.map((k, i) => flug(k, ms[i], V(xs + (i ? 0.3 : -0.3), 4.2, P.fahrt), 1.2, 0.9, true)));
       if (e !== epoche) return;
       ks.forEach((k) => (k.visible = false));
       klang.wumms();
-      efx.stern([xs, 4.2, 0.4], 2.6);
-      efx.feuer([xs, 4.2, 0], 34, 0.22);
-      efx.rauch([xs, 4.2, 0], [0, 1, 0], 26, 0.4);
+      efx.stern([xs, 4.2, P.fahrt + 0.4], 2.6);
+      efx.feuer([xs, 4.2, P.fahrt], 34, 0.22);
+      efx.rauch([xs, 4.2, P.fahrt], [0, 1, 0], 26, 0.4);
       wackle(0.35);
     },
     /** Die nähere Kugel springt über das Wasser ins Schiff */
@@ -709,11 +721,12 @@ export function baueSzene(r) {
       const e = epoche,
         x = k.position.x,
         xs = T.schiff.position.x,
+        zs = P.fahrt,
         h = Math.min(3, 1 + Math.floor(Math.abs(x - xs) / 2.2));
       k.visible = true;
       for (let i = 0; i < h; i++) {
         const letzter = i === h - 1,
-          bis = V(x + ((xs - x) * (i + 1)) / h, letzter ? 0.75 : 0.1, letzter ? 0.3 : 0.15);
+          bis = V(x + ((xs - x) * (i + 1)) / h, letzter ? 0.75 : 0.1, letzter ? zs + 0.3 : (zs * (i + 1)) / h);
         await flug(k, k.position.clone(), bis, h === 1 ? 2.4 : 1.5, 0.36);
         if (e !== epoche) return;
         if (!letzter) efx.platsch([bis.x, 0, bis.z], 0.45);
@@ -722,10 +735,10 @@ export function baueSzene(r) {
       klang.wumms();
       klang.rausch({ dauer: 0.5, staerke: 0.2, von: 1400, bis: 300 });
       wackle(0.4);
-      efx.stern([xs, 1.5, 1], 2.5);
-      efx.feuer([xs, 1, 0.5], 30, 0.2);
-      efx.splitter([xs, 1, 0.5], 40);
-      efx.rauch([xs, 1.2, 0.4], [0, 1.5, 0], 20, 0.3);
+      efx.stern([xs, 1.5, zs + 1], 2.5);
+      efx.feuer([xs, 1, zs + 0.5], 30, 0.2);
+      efx.splitter([xs, 1, zs + 0.5], 40);
+      efx.rauch([xs, 1.2, zs + 0.4], [0, 1.5, 0], 20, 0.3);
       const dir = Math.sign(T.schiff.scale.x);
       void lauf(0.9, (t) => (T.schiff.userData.kipp = Math.sin(t * 9) * 0.32 * (1 - t) * dir), KURVE.gerade);
     },
@@ -739,7 +752,7 @@ export function baueSzene(r) {
         xs = T.schiff.position.x;
       k.visible = true;
       await lauf(0.7, (t) => {
-        k.position.set(xs + (b.position.x - xs) * t, 1 + (b.position.y - 1) * t + Math.sin(PI * t) * 4.5, b.position.z * t);
+        k.position.set(xs + (b.position.x - xs) * t, 1 + (b.position.y - 1) * t + Math.sin(PI * t) * 4.5, P.fahrt + (b.position.z - P.fahrt) * t);
         k.rotation.y = t * 2 * PI + b.rotation.y;
         k.scale.setScalar(g);
       });

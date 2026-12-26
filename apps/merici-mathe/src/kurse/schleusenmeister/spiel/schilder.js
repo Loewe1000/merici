@@ -134,6 +134,7 @@ export function baueSchilder(r, s, { klein, waehle }) {
         const b = schild("torknopf", TOR[i], "button");
         b.type = "button";
         b.setAttribute("aria-label", `Tor ${TOR[i]} öffnen`);
+        b.append(document.createElement("small")); // an welcher Stelle das Tor aufgeht
         b.addEventListener("click", (e) => waehle(i, e.timeStamp));
         return b;
       });
@@ -161,6 +162,29 @@ export function baueSchilder(r, s, { klein, waehle }) {
     fertig: () => formel.classList.add("da"),
     weg: () => S.classList.add("weg"),
     tore: () => tor,
+    /** an jedem Tor, wann es dran ist („1. 3.“). lockt: Die Knöpfe zeigen, dass man sie antippen kann */
+    marken(folge, lockt = false) {
+      tor.forEach((b, t) => {
+        b.lastChild.textContent = folge.flatMap((x, i) => (x === t ? [i + 1 + "."] : [])).join(" ");
+        b.classList.toggle("lockt", lockt);
+      });
+    },
+    /** alle Tore einmal hervorheben */
+    winke() {
+      for (const b of tor) {
+        b.classList.remove("winkt");
+        void b.offsetWidth;
+        b.classList.add("winkt");
+      }
+    },
+    /** Tor unter dem Punkt der Bühne oder null */
+    torBei(x, y) {
+      if (!c || S.classList.contains("weg")) return null;
+      const oben = s.amTor(0).y,
+        unten = s.amBecken(0, 0).y,
+        nah = tor.map((_, t) => ({ t, d: Math.abs(s.amTor(t).x - x) })).sort((a, b) => a.d - b.d)[0];
+      return y > oben && y < unten && nah.d < 24 ? nah.t : null;
+    },
     laeuft: (ja) => S.classList.toggle("laeuft", ja),
   };
   return t;

@@ -236,14 +236,19 @@ export function baueSzene(r) {
           g.save();
           g.translate(...pol(d, w));
           g.rotate((90 - w) * GRAD);
-          g.font = `700 ${gr * PX}px Jost, sans-serif`;
+          g.font = `${gr * PX}px Mathe, sans-serif`;
+          g.lineJoin = "round";
+          g.lineWidth = gr * PX * 0.3; // heller Rand: Die Zahlen liegen auch über Blumen und Strichen
+          g.strokeStyle = "rgba(240,251,246,0.9)";
+          g.strokeText(zahl(a), 0, 0);
           g.fillStyle = farbe;
           g.fillText(zahl(a), 0, 0);
           g.restore();
         }
       };
-      reihe(klein ? 1.93 : 2.2, klein ? 0.37 : 0.225, T, (a) => a, klein ? 30 : 10);
-      reihe(klein ? 1.46 : 1.87, klein ? 0.34 : 0.225, "#41507f", (a) => 180 - a, klein ? 30 : 20);
+      // Alle 10° ist Platz für höchstens 0,38 m, eine dreistellige Zahl braucht 1,7 mal ihre Höhe
+      reihe(klein ? 1.93 : 2.24, klein ? 0.34 : 0.18, T, (a) => a, klein ? 30 : 10);
+      reihe(klein ? 1.46 : 1.95, klein ? 0.31 : 0.18, "#41507f", (a) => 180 - a, klein ? 30 : 20);
       // Lineal an der langen Seite, Null in der Mitte
       for (let m = -6; m <= 6; m++) {
         const x = m / 2, ganz = m % 2 === 0;

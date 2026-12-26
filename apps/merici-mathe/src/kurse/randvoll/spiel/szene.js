@@ -2,7 +2,7 @@
 import { baueWelt, KURVE } from "../../spielwerk/welt.js";
 import { baueBaerin, baueDachs } from "./figuren.js";
 import { baueKulisse } from "./kulisse.js";
-import { baueKelle, baueKrug, baueSchnitt, KRUGHOCH, saft } from "./modelle.js";
+import { baueKelle, baueKrug, baueRollhaken, baueSchnitt, KRUGHOCH, saft } from "./modelle.js";
 import { baueHaken } from "./haken.js";
 
 export function baueSzene(r) {
@@ -19,6 +19,7 @@ export function baueSzene(r) {
   kulisse.oben.add(haken.g);
   let kruege = [], // { bau, ort, treffer, fassteil }
     kellen = [], // sichtbare Kellen: [dran, nächste …]
+    alle = new Set(), // auch die am Haken und die, die gerade gießen oder hinausfahren
     amHaken = null,
     lage = null,
     gewaehlt = "kelle",
@@ -62,11 +63,19 @@ export function baueSzene(r) {
       baer: [-2.45, 2.2, -2.1, 0.71 + 0.1 * luft],
       dachs: [2.45, -0.15, -0.35, 0.84], min: [-3.8, -0.6, 0.5], rand: [0, 0, 0, 0] };
   }
-  const hang = (i) => { // Platz der i-ten Kelle an der Schiene (0 = dran)
-    const [x, s] = lage.kelle, [n0, ab, ns] = lage.next;
-    return i ? { ort: [n0 + (i - 1) * ab, lage.schiene, 0.35], gross: ns } : { ort: [x, lage.schiene, 0.75], gross: s };
-  };
-  const hakenPlatz = () => ({ ort: [lage.haken, lage.schiene - 0.52, 0.8], gross: lage.kelle[1] * 0.92 });
+  /** Hier hängt eine Kelle, wenn sie nicht unterwegs ist. ort: Dort liegt ihr Ring im Haken */
+  function platz(k) {
+    const hell = k.hell ?? 0, [x, s] = lage.kelle, [n0, ab, ns] = lage.next, gross = s * (0.86 + 0.14 * hell);
+    if (k === amHaken) return { ort: haken.mulde(), gross: gross * 0.92 };
+    const i = kellen.indexOf(k);
+    // Die gewählte Kelle hängt an einem etwas längeren Seil
+    return i ? { ort: [n0 + (i - 1) * ab, lage.schiene - 0.48, 0.35], gross: ns } : { ort: [x, lage.schiene - 0.5 - 0.15 * hell, 0.1], gross };
+  }
+  /** Linker und rechter Bildrand auf Höhe der Schiene */
+  function bildrand() {
+    const p = [0, lage.schiene, 0], x = w.schirm(p).x, m = w.massstab(p), l = -x / m, re = (r.$("blatt").clientWidth - x) / m;
+    return Number.isFinite(l + re) ? [l, re] : [-8, 8];
+  }
   function stelle() {
     if (!kruege.length) return;
     lage = aufstellung(kruege.length);
@@ -75,17 +84,6 @@ export function baueSzene(r) {
       if (!k.unterwegs) k.bau.g.position.set(...k.ort);
       k.treffer.position.set(k.ort[0], k.ort[1] + 1.2, k.ort[2]);
     });
-    kellen.forEach((k, i) => {
-      if (k.fliegt) return;
-      const h = hang(i);
-      k.bau.g.position.set(...h.ort);
-      k.bau.g.scale.setScalar(h.gross);
-    });
-    if (amHaken && !amHaken.fliegt) {
-      const h = hakenPlatz();
-      amHaken.bau.g.position.set(...h.ort);
-      amHaken.bau.g.scale.setScalar(h.gross);
-    }
     haken.g.position.set(lage.haken, 0, 0.62);
     const fig = (f, [x, y, z, s], dreh) => (f.g.position.set(x, y, z), f.g.scale.setScalar(s), (f.g.rotation.y = dreh));
     fig(baerin, lage.baer, lage.baer[0] < -3 ? 0.32 : 0.12);
@@ -103,33 +101,85 @@ export function baueSzene(r) {
   r.beiMass(stelle);
   const schnittOrt = (i) => new T.Vector3(kruege[i].ort[0], kruege[i].ort[1] + 1.5, kruege[i].ort[2] + 1.15);
 
-  const ziel = new T.Vector3();
+  const ziel = new T.Vector3(), oese = new T.Vector3();
   w.jeBild((dt, t) => {
     baerin.bild(dt, t);
     dachs.bild(dt, t);
     haken.bild(dt, t);
-    kellen.forEach((k, i) => {
-      if (!k.fliegt) k.bau.g.rotation.z = Math.sin(t * 1.6 + i * 1.3) * 0.022;
-    });
-    for (const k of [kellen[0], amHaken]) {
-      if (k?.zieht) k.bau.g.position.lerp(ziel.set(...k.zieht), 1 - Math.exp(-dt * 24));
-      if (!k || k.fliegt) continue;
-      const vorn = k === amHaken ? gewaehlt === "haken" : gewaehlt === "kelle";
-      k.hell = (k.hell ?? 0) + ((vorn ? 1 : 0) - (k.hell ?? 0)) * Math.min(1, dt * 10);
-      const h = k === amHaken ? hakenPlatz() : hang(0);
-      if (!k.kommt) k.bau.g.position.y = h.ort[1] - k.hell * 0.16;
-      k.bau.g.scale.setScalar(h.gross * (0.86 + 0.14 * k.hell));
-    }
+    if (lage) for (const k of alle) haengt(k, dt, t);
   });
+  /** Ein Bild für eine Kelle: an ihren Platz, Haken und Seil hinterher, dazu ein kleines Pendeln um den Haken */
+  function haengt(k, dt, t) {
+    const g = k.bau.g, p = g.position, vorn = k === amHaken ? gewaehlt === "haken" : k === kellen[0] && gewaehlt === "kelle",
+      amBrett = k === amHaken && !k.fliegt;
+    k.hell += ((vorn ? 1 : 0) - k.hell) * Math.min(1, dt * 10);
+    if (k.zieht) p.lerp(ziel.set(...k.zieht), 1 - Math.exp(-dt * 24));
+    else if (!k.fliegt) {
+      const h = platz(k);
+      p.set(...h.ort);
+      g.scale.setScalar(h.gross);
+    }
+    // Wer anfährt oder bremst, lässt die Kelle nachschwingen
+    const d = Math.min(dt, 0.03) || 0.016, v = Math.max(-14, Math.min(14, (p.x - (k.x ?? p.x)) / d));
+    k.x = p.x;
+    k.w += (-150 * k.a - 9 * k.w) * d - (v - k.v) * 0.09;
+    k.v = v;
+    k.a = Math.max(-0.2, Math.min(0.2, k.a + k.w * d));
+    const ruhe = w.ruhig ? 0 : Math.sin(t * 1.6 + k.takt) * 0.018;
+    g.rotation.set(0, 0, k.kipp + (k.a + ruhe) * Math.max(0, 1 - Math.abs(k.kipp)));
+    // Am Brett trägt der Messinghaken, der Rollhaken wartet so lange dahinter
+    k.greif = Math.max(0, Math.min(1, k.greif + (amBrett ? -dt : dt) / 0.07));
+    k.roll.g.visible = k.greif > 0.02;
+    const m = (a, b) => a + (b - a) * k.greif, amSchild = haken.g.visible ? Math.max(0, Math.min(1, (1.3 - Math.abs(p.x - lage.haken)) / 0.4)) : 0;
+    const x = m(lage.haken, p.x), z = m(0, p.z - Math.max(0, p.z - 0.3) * amSchild); // hinter dem Brett
+    if (k.halt > 0) oese.set(-k.seite * k.bau.oese[0], k.bau.oese[1], 0).multiplyScalar(g.scale.x).applyEuler(g.rotation).add(p);
+    // Neigt sich die Kelle, steht die Hülse zwischen Topf und Stielende, näher am schweren Topf
+    k.roll.stelle([x, m(lage.schiene - 0.15, p.y), z], lage.schiene, x - 0.65 * Math.sin(k.kipp) * k.bau.topf * g.scale.x, oese, k.halt);
+  }
+  /** Kelle zu wohin() = { ort, gross } fahren. Eine spätere Bewegung löst die frühere ab. Antwort: angekommen? */
+  function bewege(k, wohin, dauer, { kurve = KURVE.sanft, bogen = 0, vor = 0, nach = 0, dabei } = {}) {
+    const nr = ++k.nr, p = k.bau.g.position.clone(), s = k.bau.g.scale.x;
+    k.fliegt = true;
+    k.zieht = null;
+    return w.lauf(dauer, (t) => {
+      if (k.nr !== nr) return;
+      const z = wohin();
+      k.bau.g.position.set(p.x + (z.ort[0] - p.x) * t, p.y + (z.ort[1] - p.y) * t + bogen * 4 * t * (1 - t),
+        p.z + (z.ort[2] - p.z) * (vor ? t ** 5 : t) + vor * 4 * t * (1 - t));
+      k.bau.g.scale.setScalar(s + (z.gross - s) * t);
+      dabei?.(t);
+    }, kurve, nach).then(() => k.nr === nr);
+  }
+  const heim = (k, dauer, o) => bewege(k, () => platz(k), dauer, o).then((da) => (da && (k.fliegt = false), da));
+  /** Leere Kelle: aufrichten, hoch zur Schiene und hinter den anderen nach links hinaus */
+  function hinaus(k) {
+    const g = k.bau.g, p = g.position.clone(), kipp = k.kipp, x1 = bildrand()[0] - 0.9, D = 0.32 + (p.x - x1) / 24, nr = ++k.nr;
+    return w.lauf(D, (t) => {
+      if (k.nr !== nr) return;
+      const s = t * D, hoch = KURVE.sanft(Math.min(1, s / 0.28)), v = Math.max(0, (s - 0.1) / (D - 0.1)), x = p.x + (x1 - p.x) * v ** 1.7;
+      const vorn = Math.min(1, Math.max(0, lage.haken - 1 - x)); // hinter dem Haken vorbei, vor der Laterne
+      k.kipp = kipp * (1 - hoch);
+      k.bau.schild.rotation.z = -k.kipp;
+      k.bau.schild.scale.setScalar(Math.max(0.001, 1 - s / 0.12)); // leer: Die Zahl gilt nicht mehr und verdeckt keine andere
+      k.halt = 1 - KURVE.sanft(Math.min(1, Math.max(0, s - 0.16) / 0.12)); // erst loslassen, wenn sie wieder gerade hängt
+      g.position.set(x, p.y + (lage.schiene - 0.42 - p.y) * hoch, p.z + (-0.55 + 0.9 * vorn - p.z) * hoch);
+    }, KURVE.gerade).then(() => (alle.delete(k), weg(k.bau.g), weg(k.roll.g)));
+  }
 
   // ---------- Teile ----------
   const treffStoff = new T.MeshBasicMaterial({ visible: false });
   function kelleNeu(k) {
-    const bau = baueKelle(k, k.w / 120), t = new T.Mesh(new T.BoxGeometry(1.35, 2.7, 0.8), treffStoff);
-    t.position.y = -1.2;
+    const bau = baueKelle(k, k.w / 120), t = new T.Mesh(new T.BoxGeometry(1.35, 2.8, 0.8), treffStoff), roll = baueRollhaken();
+    t.position.set(0, -0.77, 0.5);
     bau.g.add(t);
     dazu(bau.g);
-    return { bau, k, fliegt: false };
+    dazu(roll.g);
+    // nr: laufende Bewegung, kipp: Neigung beim Gießen, seite: dorthin zeigt dabei der Stiel, halt: zweites Seil am Topf,
+    // a, w, v: Pendeln, greif: Rollhaken trägt (1) oder wartet (0)
+    const neu = { bau, k, roll, fliegt: false, zieht: null, nr: 0, hell: 0, kipp: 0, seite: 1, halt: 0,
+      a: 0, w: 0, v: 0, greif: 1, takt: alle.size * 1.3 };
+    alle.add(neu);
+    return neu;
   }
   const groesse = (fasst) => ({ 90: 0.88, 120: 1, 150: 1.1 })[fasst] ?? 1;
   function krugNeu(i) {
@@ -225,6 +275,7 @@ export function baueSzene(r) {
       lauf++;
       w.stopp();
       for (const d of [...lose]) weg(d);
+      alle.clear();
       schnitt = amHaken = null;
       aus = false;
       trinkt = Promise.resolve();
@@ -238,6 +289,7 @@ export function baueSzene(r) {
         k.treffer = dazu(new T.Mesh(new T.BoxGeometry(2.4, 2.9, 1.8), treffStoff));
       });
       kellen = l.kellen.map(kelleNeu);
+      kellen[0].hell = 1;
       haken.g.visible = l.haken;
       haken.frei(true);
       baerin.laune("froh");
@@ -261,66 +313,70 @@ export function baueSzene(r) {
     /** Kelle (oder die vom Haken) in Krug i gießen; naechste: Kelle, die an der Schiene dazukommt, oder null */
     async giesse(i, vomHaken, naechste) {
       if (schnitt) await (schnitt.i === i ? s.schnittZu() : void s.schnittZu()); // in denselben Krug: erst muss der neue dastehen
-      const k = vomHaken ? amHaken : kellen.shift(), krug = kruege[i], g = k.bau.g, gr = lage.kelle[1] * 0.92;
+      const k = vomHaken ? amHaken : kellen.shift(), krug = kruege[i], b = k.bau, gr = lage.kelle[1] * 0.92, hebel = -b.topf * gr, R = b.R * gr,
+        seite = (k.seite = krug.ort[0] > 0.5 && !nebel ? -1 : 1), // rechts zeigt der Stiel zur Mitte, bei Nebel bleibt die Zahl davor
+        neigung = lage.schiene < 5.5 ? 1.05 : 1.3; // höchstens 75 Grad: Das Stielende bleibt über dem Topf
       k.fliegt = true;
-      k.zieht = null;
       if (vomHaken) {
         amHaken = null;
         haken.frei(true);
-      } else s.ruecke(naechste);
-      const rand = krug.ort[1] + krug.bau.rand, links = k.bau.topf * gr, z = krug.ort[2] + 0.1;
+      }
+      const rand = () => krug.ort[1] + krug.bau.rand,
+        // Mitte des Kellentopfs seitlich über der Öffnung. Am Handy quer hängen die wartenden Kellen ebenso tief: Dort gießt sie davor
+        topf = () => [krug.ort[0] - 0.4 * seite * gr, Math.min(rand() + 1.0, lage.schiene - 0.42 - hebel), krug.ort[2] + (lage.schiene < 5.5 ? 1 : 0.1)],
+        // Ring der Kelle, wenn sie sich um a um ihren Topf neigt: Der Rollhaken fährt mit, das Seil gibt nach
+        ring = (a) => (([x, y, z]) => [x - Math.sin(a) * hebel, y + Math.cos(a) * hebel, z])(topf());
+      // Gießt die Kelle rechts und hoch, kommt ihr die nächste entgegen: Dann wartet die, bis der Saft drin ist. Gleich daneben wartet sie kürzer
+      const dx = krug.ort[0] - lage.kelle[0], hoch = lage.schiene - rand() < 4.2;
+      if (!vomHaken) s.ruecke(naechste, hoch && dx > 0 ? 0.56 : hoch && dx > -1.7 ? 0.44 : 0.24);
       r.klang.wusch();
-      // der Topf steht am Ende links über dem Krug, die Kelle neigt sich zu ihm
-      await w.fahre(g, { ort: [krug.ort[0] - 0.95 * gr, rand + 0.62 - links, z], gross: gr, dreh: [0, 0, 0] }, 0.26);
-      const strahl = dazu(new T.Mesh(new T.CylinderGeometry(0.11, 0.07, 1, 12), new T.MeshStandardMaterial({ color: k.bau.farbe, roughness: 0.2 })));
+      // Zu einem Krug weiter hinten fährt sie erst vor den wartenden Kellen vorbei. Unterwegs kommt das zweite Seil an den Topf
+      await bewege(k, () => ({ ort: ring(0), gross: gr }), vomHaken ? 0.32 : 0.28,
+        { vor: krug.ort[2] < -1 ? 0.9 : 0, dabei: (t) => (k.halt = Math.max(0, (t - 0.3) / 0.7)) });
+      const strahl = dazu(new T.Mesh(new T.CylinderGeometry(0.1, 0.065, 1, 12), new T.MeshStandardMaterial({ color: b.farbe, roughness: 0.2 })));
       strahl.visible = false;
-      const p0 = g.position.clone(), topf = -k.bau.topf * gr, dauer = 0.34;
       let klang = false;
-      await w.lauf(dauer, (t) => {
-        const a = -1.75 * Math.min(1, t * 1.7);
-        // um den Topf drehen, nicht um den Haken
-        g.rotation.z = a;
-        k.bau.schild.rotation.z = -a; // die Zahl bleibt lesbar
-        g.position.set(p0.x - Math.sin(a) * topf, p0.y - topf + Math.cos(a) * topf, p0.z);
-        const an = t > 0.35 && t < 0.97;
+      await w.lauf(0.36, (t) => {
+        const a = -neigung * seite * KURVE.sanft(Math.min(1, t * 1.6));
+        k.kipp = a;
+        b.schild.rotation.z = -a; // die Zahl bleibt lesbar
+        b.g.position.set(...ring(a));
+        const an = t > 0.36 && t < 0.97;
         strahl.visible = an;
-        if (an) {
-          if (!klang) (klang = true), r.klang.rausch({ dauer: 0.32, staerke: 0.13, von: 700, bis: 1500, guete: 2 });
-          strahl.position.set(krug.ort[0] - 0.38 * gr, rand + 0.12, z + 0.05);
-          strahl.scale.set(1, 0.95, 1);
-          k.bau.spiegel.visible = false;
-        }
+        if (!an) return;
+        if (!klang) (klang = true), r.klang.rausch({ dauer: 0.32, staerke: 0.13, von: 700, bis: 1500, guete: 2 });
+        b.spiegel.visible = false;
+        // Der Saft läuft über den unteren Rand des Topfs
+        const [x, y] = topf(), n = Math.abs(a), sx = x + seite * (R * (0.25 * Math.sin(n) + 0.9 * Math.cos(n)) + 0.09),
+          sy = y + R * (0.25 * Math.cos(n) - 0.9 * Math.sin(n)),
+          lang = Math.max(0.1, sy - rand() + 0.45);
+        strahl.position.set(sx, sy - lang / 2, krug.ort[2] + 0.1);
+        strahl.scale.set(1, lang, 1);
       }, KURVE.gerade);
       weg(strahl);
-      void w.fahre(g, { ort: [krug.ort[0] - 1.6, lage.schiene + 3, z - 0.6], dreh: [0, 0, -0.3] }, 0.36, KURVE.rein).then(() => weg(g));
+      void hinaus(k);
       w.fahre(krug.bau.leib, { gross: [krug.bau.groesse * 1.03, krug.bau.groesse * 0.97, krug.bau.groesse * 1.03] },
         0.07).then(() => w.fahre(krug.bau.leib, { gross: krug.bau.groesse }, 0.12));
     },
-    /** Schiene rückt nach */
-    ruecke(naechste) {
+    /** Schiene rückt nach, sobald die Kelle davor aus dem Weg ist */
+    ruecke(naechste, nach) {
       if (naechste) {
-        const n = kelleNeu(naechste), h = hang(kellen.length);
-        n.bau.g.position.set(h.ort[0] + 1.6, h.ort[1], h.ort[2]);
-        n.bau.g.scale.setScalar(h.gross);
+        const n = kelleNeu(naechste);
         kellen.push(n);
+        const h = platz(n);
+        n.bau.g.position.set(Math.max(h.ort[0] + 1, bildrand()[1] + 0.7), h.ort[1], h.ort[2]);
+        n.bau.g.scale.setScalar(h.gross);
       }
-      kellen.forEach((k, i) => {
-        const h = hang(i);
-        k.kommt = true;
-        void w.fahre(k.bau.g, i ? h : { ort: h.ort }, 0.32).then(() => (k.kommt = false));
-      });
+      for (const k of kellen) void heim(k, 0.32, { nach });
     },
     async haenge(naechste) {
-      const k = kellen.shift(), h = hakenPlatz();
-      k.fliegt = true;
-      k.zieht = null;
-      s.ruecke(naechste);
+      const k = kellen.shift();
+      s.ruecke(naechste, 0.1);
       amHaken = k;
       haken.frei(false);
-      await w.fahre(k.bau.g, { ...h, gross: h.gross * 0.86, dreh: [0, 0, 0], bogen: 0.25 }, 0.3);
+      if (!(await heim(k, 0.32, { bogen: 0.12 }))) return;
       r.klang.klack();
       haken.ruck();
-      k.fliegt = false;
     },
     /** Krug ist genau voll: Schaum, dann ab zum Dachs. stufe: wievielter voller Krug hintereinander */
     async voll(i, stufe) {
@@ -403,24 +459,26 @@ export function baueSzene(r) {
       });
       return i < 0 ? null : { art: "krug", i };
     },
-    /** Kelle folgt dem Finger, über Krug i schwebt sie am Rand: Zahl und Schild des Krugs bleiben frei. was: "kelle" oder "haken" */
+    /** Kelle folgt am Seil dem Finger, über Krug i bleibt sie am Rand stehen: Zahl und Schild des Krugs bleiben frei. was: "kelle" oder "haken" */
     ziehe(was, e, i) {
       const k = was === "haken" ? amHaken : kellen[0];
       if (!k) return;
-      const Z = 1.3, q = w.aufEbene(e, Z, [0, 0, 1]), gr = k.bau.g.scale.x;
+      const Z = 0.8, q = w.aufEbene(e, Z, [0, 0, 1]), gr = k.bau.g.scale.x;
       if (!q) return;
       k.fliegt = true;
-      k.bau.g.rotation.z = 0;
+      k.nr++;
       const o = kruege[i]?.ort, hoch = 0.95 * Math.min(1, Math.max(0, (lage.schiene - 1.9 - q.y) / 1.6)); // über dem Finger, nicht darunter
-      k.zieht = o ? [o[0], o[1] + kruege[i].bau.rand + 0.12 + k.bau.tief * gr, o[2] + 0.5] : [q.x, q.y + hoch - k.bau.topf * gr, Z];
+      // Am Bildrand und vor dem Bedienfeld bleibt sie ganz im Bild
+      const m = w.massstab([q.x, q.y, Z]), px = w.schirm([q.x, q.y, Z]).x, halb = 0.66 * gr * m, innen = Math.max(halb, Math.min(r.frei().b - halb, px));
+      const [x, y, z] = o ? [o[0], o[1] + kruege[i].bau.rand + 0.12 + k.bau.tief * gr, o[2] + 0.5]
+        : [q.x + (innen - px) / m, q.y + hoch - k.bau.topf * gr, Z];
+      // Höher als bis zur Schiene reicht das Seil nicht, nach unten bleibt die Kelle samt Zahl über der Theke
+      k.zieht = [x, Math.min(Math.max(y, 0.12 + k.bau.tief * gr), lage.schiene - 0.42), z];
     },
-    /** Finger losgelassen, ohne zu gießen: zurück an den Platz */
+    /** Finger losgelassen, ohne zu gießen: Das Seil holt die Kelle zurück an ihren Platz */
     lassLos(was) {
       const k = was === "haken" ? amHaken : kellen[0];
-      if (!k) return;
-      const h = was === "haken" ? hakenPlatz() : hang(0);
-      k.zieht = null;
-      void w.fahre(k.bau.g, { ort: h.ort }, 0.2).then(() => (k.fliegt = false));
+      if (k) void heim(k, 0.24, { kurve: KURVE.raus });
     },
     /** Krug unter der gezogenen Kelle hebt sich ein wenig */
     ziele(i) {
@@ -428,14 +486,18 @@ export function baueSzene(r) {
         if (!k.unterwegs) k.bau.leib.position.y = j === i ? 0.12 : 0;
       });
     },
-    /** Rechteck in Pixeln für den Ring: "kelle", "haken", "naechste" oder Nummer des Krugs */
+    /** Plätze der Krüge [x, y], hochkant bei vier Krügen in zwei Reihen */
+    orte: () => kruege.map((k) => k.ort),
+    /** Rechteck in Pixeln für den Ring: "kelle", "haken", "naechste" (alle wartenden), { naechste: Nummer ab 0 } oder Nummer des Krugs */
     rechteck(was) {
       if (!lage) return null;
       const ecke = (x0, y0, x1, y1, z) => ((a, b) => ({ x: a.x, y: a.y, b: b.x - a.x, h: b.y - a.y }))(w.schirm([x0, y1, z]), w.schirm([x1, y0, z]));
-      if (typeof was === "number") return ((o) => ecke(o[0] - 1.12, o[1], o[0] + 1.12, o[1] + KRUGHOCH, o[2] + 0.9))(kruege[was].ort);
+      if (typeof was === "number") return ((o) => ecke(o[0] - 1.12, o[1], o[0] + 1.12, o[1] + KRUGHOCH, o[2] + 0.4))(kruege[was].ort);
       const [x, g] = lage.kelle, y = lage.schiene;
       if (was === "kelle") return ecke(x - 0.75 * g, y - 2.35 * g, x + 0.75 * g, y - 0.1, 0.9);
-      if (was === "haken") return ecke(lage.haken - 0.75, y - 1.6, lage.haken + 0.75, y + 0.2, 0.9);
+      if (was === "haken") return ecke(lage.haken - 0.75, y - 2.25, lage.haken + 0.75, y + 0.2, 0.62);
+      const n = lage.next, x0 = n[0] + (was.naechste ?? 0) * n[1];
+      if (was.naechste !== undefined) return ecke(x0 - 0.62 * n[2], y - 2.3 * n[2], x0 + 0.62 * n[2], y - 0.1, 0.6);
       const q = ecke(lage.next[0] - 0.62 * lage.next[2], y - 2.3 * lage.next[2], lage.next[0] + lage.next[1] * 2 + 0.62 * lage.next[2], y - 0.1, 0.6);
       return { ...q, b: Math.min(q.b, r.$("blatt").clientWidth - 10 - q.x) };
     },

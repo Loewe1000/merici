@@ -10,6 +10,7 @@ import { readJson } from "@schule/kern/server/errors.ts";
 import { requireClassAccess } from "@app/server/access.ts";
 import { requireTeacher } from "./course-teacher-catalog.ts";
 import { applyRelease, classReleases, setLab } from "./course-teacher-release.ts";
+import { setCourseSetting } from "./course-settings.ts";
 import { courseHomeworkRoutes } from "./course-teacher-homework.ts";
 import { courseStandRoutes } from "./course-teacher-stand.ts";
 
@@ -46,6 +47,12 @@ export function courseTeacherRoutes({ db, config }: { db: Db; config: Config }) 
   app.post("/classes/:id/course/labs/revoke", async (c) => {
     const user = requireTeacher(c);
     return c.json(setLab(db, user, c.req.param("id"), await readJson(c), false));
+  });
+
+  // Einstellung eines Kurses für die Klasse festlegen (nur, was der Katalog anmeldet; value null = das Kind wählt)
+  app.put("/classes/:id/course/settings", async (c) => {
+    const user = requireTeacher(c);
+    return c.json(setCourseSetting(db, user, c.req.param("id"), await readJson(c)));
   });
 
   courseHomeworkRoutes(app, { db, config });

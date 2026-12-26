@@ -1,7 +1,7 @@
 // Aufrufe der Lehrkraft-Seite für Kurse (server/course-teacher*.ts). Vertrag: src/shared/course-teacher.ts.
 import { apiRequest } from "@app/src/api";
 import type {
-  ClassCourseOverview, ClassCourseReleases, CourseHomework, LabResult, CourseHomeworkResult, CourseMatrix, CourseStudentTaskDetail, ReleaseRequest, ReleaseResult, StudentCourseHomework,
+  ClassCourseOverview, ClassCourseReleases, CourseHomework, LabResult, CourseHomeworkResult, CourseMatrix, CourseStudentTaskDetail, ReleaseRequest, ReleaseResult, SettingRequest, SettingResult, StudentCourseHomework,
 } from "../../shared/course-teacher";
 
 const enc = encodeURIComponent;
@@ -14,6 +14,8 @@ export const courseTeacherApi = {
   /** Freies Experimentieren eines Kurses für die Klasse einschalten/ausschalten */
   labOn: (classId: string, courseId: string) => apiRequest<LabResult>("POST", `/api/classes/${enc(classId)}/course/labs`, { courseId }),
   labOff: (classId: string, courseId: string) => apiRequest<LabResult>("POST", `/api/classes/${enc(classId)}/course/labs/revoke`, { courseId }),
+  /** Einstellung eines Kurses für die Klasse festlegen, value null = das Kind wählt */
+  setting: (classId: string, request: SettingRequest) => apiRequest<SettingResult>("PUT", `/api/classes/${enc(classId)}/course/settings`, request),
   /** Lernstand Kurse: Matrix Kinder × Level einer Welt (ohne world: die zuletzt geübte) */
   matrix: (classId: string, world?: string) => apiRequest<CourseMatrix>("GET", `/api/classes/${enc(classId)}/course/progress${world ? `?world=${enc(world)}` : ""}`),
   detail: (classId: string, studentId: string, taskId: string) => apiRequest<CourseStudentTaskDetail>("GET", `/api/classes/${enc(classId)}/course/student/${enc(studentId)}/task/${enc(taskId)}`),

@@ -16,10 +16,10 @@ import {
   sackgasse,
   schreibe,
   seiten,
-  standtipp,
   vorhersage,
   zufallslage,
 } from "./regeln.js";
+import { guteFahrt, tipp } from "./tipps.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
   FEST = LEVEL.filter((l) => !l.zufall);
@@ -216,14 +216,145 @@ test("Sackgassen werden erkannt, und der Rückweg führt zu einer lösbaren Lage
   }
 });
 
-test("Tipp zum Stand stimmt", () => {
-  for (let i = 0; i < 40; i++) {
-    const l = zufallslage(i * 131 + 5),
-      t = standtipp(l, l.gaeste, l.fahrten),
-      paar = t.match(/\d+/g).map(Number);
-    assert.match(t, /passen in eine Fahrt\.$/);
-    assert.equal(bestwert({ ...l, gaeste: paar }).n, 1);
+const tippstaende = [...FEST, ...Array.from({ length: 25 }, (_, i) => zufallslage(i * 131 + 5))];
+const nurText = (h) => h.replace(/<[^>]+>/g, "");
+const pruefeText = (t) => {
+  assert.doesNotMatch(nurText(t), /[*—–!]|undefined|NaN/, t);
+  assert.ok(nurText(t).length < 150, t);
+};
+test("Tipps führen ans Ziel, ohne den ganzen Term zu nennen", () => {
+  for (const l of tippstaende) {
+    const fahrten = [];
+    while (fahrten.flat().length < l.gaeste.length) {
+      const offen = l.gaeste.filter((g) => !fahrten.flat().includes(g)),
+        uebrig = l.fahrten - fahrten.length,
+        gut = guteFahrt(l, offen, uebrig),
+        f = fahrt({ ...l, gaeste: offen }, gut.term),
+        [a, b] = [tipp(l, fahrten, 2), tipp(l, fahrten, 3)];
+      [a, b].forEach((t) => pruefeText(t.text));
+      // die Fahrt nimmt genau die genannten Gäste mit, und der Rest geht danach in den übrigen Fahrten
+      assert.deepEqual([...f.gaeste].sort((x, y) => x - y), gut.gaeste);
+      assert.deepEqual(a.gaeste, gut.gaeste);
+      assert.equal(sackgasse(l, offen.filter((g) => !f.gaeste.includes(g)), uebrig - 1), "");
+      assert.equal(gut.danach + 1, bestwert({ ...l, gaeste: offen }).n);
+      // Stufe 3: der erste Halt stimmt, höchstens die Hälfte der Rechenschritte steht da
+      assert.equal(b.halt, f.halte[0]);
+      if (f.schritte.length > 1) assert.ok(nurText(b.text).includes(`${f.schritte[0].a}${f.schritte[0].z}${f.schritte[0].b}`));
+      assert.ok(!nurText(b.text).replaceAll(" ", "").includes(gut.term.join("")), b.text);
+      fahrten.push(f.gaeste);
+    }
   }
+});
+test("Tipps nach Fehlern: Sackgasse wird genannt, und ab der genannten Fahrt geht es wieder", () => {
+  const w = wuerfel(4);
+  let zu = 0;
+  for (const l of tippstaende)
+    for (let i = 0; i < 25; i++) {
+      const fahrten = [];
+      let offen = l.gaeste;
+      for (let k = w.ganz(1, l.fahrten); k; k--) {
+        const mit = w.zahl() < 0.3 ? [] : [w.wahl(offen)].filter(Boolean);
+        fahrten.push(mit);
+        offen = offen.filter((g) => !mit.includes(g));
+        if (!offen.length) break;
+      }
+      if (!offen.length) continue;
+      const t = tipp(l, fahrten, 3),
+        geht = !sackgasse(l, offen, l.fahrten - fahrten.length) && fahrten.length < l.fahrten;
+      pruefeText(t.text);
+      assert.equal(t.art === "vorbei", !geht, t.text);
+      if (geht) continue;
+      zu++;
+      const rest = l.gaeste.filter((g) => !fahrten.slice(0, t.neu).flat().includes(g));
+      assert.equal(sackgasse(l, rest, l.fahrten - t.neu), "");
+    }
+  assert.ok(zu > 100);
+});
+test("Tipp sieht den Term, der schon dasteht", () => {
+  const l = LEVEL.find((x) => x.id === "aufzug-3");
+  assert.equal(tipp(l, [], 3, lies("3+4+5+2")).art, "passt");
+  assert.equal(tipp(l, [], 3, lies("3+4")).art, "anfang"); // Stufe 2 hat drei Gäste versprochen, also noch nicht losfahren
+  // eigener Weg, nach dem ebenso wenige Fahrten fehlen wie nach dem geplanten
+  assert.equal(tipp(LEVEL.find((x) => x.id === "aufzug-4"), [], 3, lies("3+5+4+2")).art, "passt");
+  assert.equal(tipp(l, [], 3, lies("3+")).art, "zug");
+  assert.equal(tipp(LEVEL[0], [], 3, lies("5+3")).art, "anfang");
+  assert.equal(tipp(LEVEL[0], [], 3, lies("5+4")).art, "zug");
+});
+
+/** Alle Terme, die gelegt mit einer weiteren Karte bis zu dieser Etage fortsetzen */
+const fortsetzungen = (l, gelegt, etage, nur) => {
+  const aus = [],
+    in_ = (z, vorn) => (l.klammern && gelegt.length > 1 ? ["(", ...gelegt, ")"] : z === "·" && gelegt.includes("+") ? null : vorn ? gelegt : null);
+  for (const k of l.karten.filter((x) => !gelegt.includes(x) && (!nur || x === nur)))
+    for (const z of l.zeichen)
+      for (const vorn of [true, false]) {
+        const t = in_(z, vorn);
+        if (!t) continue;
+        const term = vorn ? [...t, z, k] : [k, z, ...t],
+          f = fahrt(l, term);
+        if (!f.fehler && f.geist === null && f.halte.at(-1) === etage && f.halte.length === (gelegt.length > 1 ? rechne(gelegt).schritte.length + 1 : 1)) aus.push(term);
+      }
+  return aus;
+};
+test("Schritt für Schritt: Wer Stufe 3 folgt und jedes Mal neu fragt, bekommt die ganze Gruppe aus Stufe 2 mit, egal wie er rechnet", () => {
+  let mitKarte = 0,
+    ketten = 0;
+  for (const l of tippstaende) {
+    const fahrten = [];
+    while (fahrten.flat().length < l.gaeste.length) {
+      const offen = l.gaeste.filter((g) => !fahrten.flat().includes(g)),
+        gruppe = tipp(l, fahrten, 2).gaeste,
+        s = fahrt(l, guteFahrt(l, offen, l.fahrten - fahrten.length).term).schritte,
+        erst = nurText(tipp(l, fahrten, 3).text);
+      if (s.length > 1 && !/zwei andere Karten/.test(erst)) {
+        ketten++;
+        let terme = [[s[0].a, s[0].z, s[0].b]];
+        // auch die Ansage „danach auf …“ des ersten Tipps muss für jede Rechnung dorthin stimmen
+        const danach = erst.match(/danach (?:mit der (\d+) )?auf (\d+)/);
+        if (danach) {
+          const zweite = fortsetzungen(l, terme[0], Number(danach[2]), Number(danach[1]) || 0);
+          assert.ok(zweite.length, erst);
+          terme.push(...zweite);
+        }
+        for (let runde = 0; terme.length; runde++) {
+          assert.ok(runde < 6);
+          terme = terme.flatMap((term) => {
+            const t = tipp(l, fahrten, 3, term),
+              text = nurText(t.text);
+            pruefeText(t.text);
+            const mit = fahrt({ ...l, gaeste: offen }, term).gaeste;
+            if (t.art === "passt") return assert.ok(mit.length >= gruppe.length, `${l.id}: ${schreibe(term)} nimmt ${mit} statt ${gruppe}`), [];
+            assert.equal(t.art, "anfang", `${l.id ?? "Zufall"}: ${schreibe(term)} → ${text}`);
+            const karte = Number(text.match(/mit der (\d+)/)?.[1]) || 0;
+            if (karte) mitKarte++;
+            const mehr = fortsetzungen(l, term, t.halt, karte);
+            assert.ok(mehr.length, `${schreibe(term)} → ${text}`);
+            return mehr;
+          });
+        }
+      }
+      fahrten.push(gruppe);
+    }
+  }
+  assert.ok(ketten > 40 && mitKarte > 0, `${ketten} ${mitKarte}`);
+});
+test("„Lass den Aufzug fahren“ steht nur da, wenn danach nicht mehr Fahrten fehlen als nach der geplanten", () => {
+  const w = wuerfel(9);
+  let n = 0;
+  for (const l of tippstaende) {
+    const alle = alleFahrten(l);
+    for (let i = 0; i < 60; i++) {
+      const term = lies(w.wahl(alle).text),
+        t = tipp(l, [], 3, term);
+      pruefeText(t.text);
+      if (t.art !== "passt") continue;
+      n++;
+      const mit = fahrt(l, term).gaeste,
+        rest = l.gaeste.filter((g) => !mit.includes(g));
+      assert.ok(mit.length && bestwert({ ...l, gaeste: rest }).n <= guteFahrt(l, l.gaeste, l.fahrten).danach);
+    }
+  }
+  assert.ok(n > 20);
 });
 
 test("Kapitel Geteilt braucht Geteilt, die Nachtschicht Geteilt oder Klammern", () => {

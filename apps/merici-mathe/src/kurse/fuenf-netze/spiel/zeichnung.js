@@ -1,4 +1,4 @@
-// Zeichnung über dem Feld (SVG und kleine Schilder): Achsenzahlen, Pfosten A(3|2), gleiche Seiten, Parallelen, rechte Winkel, Schritte, Pfeile.
+// Zeichnung über dem Feld (SVG und kleine Schilder): Achsenzahlen, Pfosten A(3|2), Kreuze, Tipps, rechte Winkel, Schritte, Pfeile.
 // Alles in Gitterkoordinaten. auf(p) liefert den Bildpunkt.
 const NS = "http://www.w3.org/2000/svg";
 
@@ -7,7 +7,7 @@ export function baueZeichnung(r, auf) {
     svg = document.createElementNS(NS, "svg"),
     schichten = {};
   svg.setAttribute("aria-hidden", "true");
-  for (const n of ["pfeile", "figur", "fehler"]) {
+  for (const n of ["kreuze", "pfeile", "tipp", "figur", "fehler"]) {
     schichten[n] = { g: document.createElementNS(NS, "g"), tu: null, text: document.createElement("div") };
     schichten[n].g.setAttribute("class", n);
     schichten[n].text.className = "texte " + n;
@@ -137,24 +137,30 @@ export function baueZeichnung(r, auf) {
           .join("");
       neu("pfeile");
     },
-    /** Name und Zeichen der gespannten Figur. e: Ecken, m: { gleich: [Gruppe je Seite], parallel: [Gruppe je Seite], rechte: [Ecken] } */
+    /** Kreuze, die sich das Kind gesetzt hat: Gitterpunkte */
+    kreuze(liste) {
+      schichten.kreuze.tu = () => {
+        const g = Math.max(8, einheit() * 0.17);
+        return ["schatten", "strich"].map((k) => liste.map(punkt).map(([x, y]) =>
+          `<path class="kreuz ${k}" d="M${x - g} ${y - g}L${x + g} ${y + g}M${x + g} ${y - g}L${x - g} ${y + g}"/>`).join("")).join("");
+      };
+      neu("kreuze");
+    },
+    /** Tipp: Ringe um eine Gruppe (klein = false) oder um die Stellen für zwei Pfosten (klein = true) */
+    tipp(liste, klein = false) {
+      schichten.tipp.tu = () => liste.map(punkt).map(([x, y]) =>
+        `<circle class="hinweis" cx="${x}" cy="${y}" r="${einheit() * (klein ? 0.24 : 0.46)}"/>`
+        + (klein ? `<circle class="hinweismitte" cx="${x}" cy="${y}" r="${Math.max(3.5, einheit() * 0.07)}"/>` : "")).join("");
+      neu("tipp");
+    },
+    /** Name der gespannten Figur. e: Ecken, m: { paar: [Farbe je Seite, 0 = keine], rechte: [Ecken] }. Zusammengehörige Seiten haben dieselbe Farbe */
     figur(e, name, m) {
       schichten.figur.tu =
         e &&
         ((text) => {
           const P = e.map(punkt),
             g = Math.max(9, einheit() * 0.13);
-          let s = "";
-          for (let i = 0; i < 4; i++) {
-            const A = P[i], B = P[(i + 1) % 4], [ux, uy, l] = richtung(A, B);
-            const bei = (t, q) => [A[0] + ux * (l / 2 + t) - uy * q, A[1] + uy * (l / 2 + t) + ux * q];
-            const n = m.gleich[i], k = m.parallel[i];
-            for (let j = 0; j < n; j++) s += linie(bei((j - (n - 1) / 2) * 7, -g), bei((j - (n - 1) / 2) * 7, g), "zeichen");
-            for (let j = 0; j < k; j++) {
-              const t = (j - (k - 1) / 2) * 8, o = m.vorwaerts[i] ? 1 : -1;
-              s += `<path class="zeichen" d="M${bei(t - o * g * 0.6, -g * 0.8)}L${bei(t + o * g * 0.6, 0)}L${bei(t - o * g * 0.6, g * 0.8)}"/>`;
-            }
-          }
+          let s = m.paar.map((n, i) => (n ? linie(P[i], P[(i + 1) % 4], "paar paar" + n) : "")).join("");
           for (const i of m.rechte) {
             const E = P[i], [ax, ay] = richtung(E, P[(i + 1) % 4]), [bx, by] = richtung(E, P[(i + 3) % 4]), q = g * 2.3;
             s += `<path class="zeichen" d="M${[E[0] + ax * q, E[1] + ay * q]}A${q} ${q} 0 0 0 ${[E[0] + bx * q, E[1] + by * q]}"/>`;

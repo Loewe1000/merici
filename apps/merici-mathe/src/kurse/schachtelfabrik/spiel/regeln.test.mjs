@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { wuerfel } from "../../spielwerk/zufall.js";
 import { KAPITEL } from "./level.js";
 import * as R from "./regeln.js";
+import { rat, tippStelle, tippTeil, wo } from "./tipps.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
   fest = LEVEL.filter((l) => !l.zufall);
@@ -129,6 +130,92 @@ test("Zufallsbögen: schaffbar, nicht mit einem Netz, planlos selten, mit Umsich
   }
   console.log(`Zufall: Netze planlos ${prozent(summe / 40)}`);
   assert.ok(summe / 40 < 0.25);
+});
+
+// ---- Tippstufen ----
+const bogenZufall = (saat) => ({ ...LEVEL.at(-1), ...R.zufallsBogen(saat) }),
+  passend = (p, teil) => {
+    const schon = p.level.verschieden ? R.schonNetze(p) : [];
+    return R.stellen(p.bogen, p.frei).filter((z) => !schon.includes(z.nr) && teil.every((i) => z.felder.includes(i)));
+  };
+test("Tipps: Stufe 3 zeigt 3 bis 5 Kästchen eines Netzes, mit dem das Ziel erreichbar bleibt, bis zum Sieg", () => {
+  for (const l of [...fest, ...Array.from({ length: 12 }, (_, i) => bogenZufall(i))]) {
+    const p = R.neuePartie(l);
+    let schnitte = 0;
+    for (; p.punkte < l.ziel; schnitte++) {
+      const t = rat(p);
+      assert.equal(t.art, "netz", l.id);
+      assert.ok(t.teil.length >= 3 && t.teil.length <= 5 && new Set(t.teil).size === t.teil.length, l.id);
+      assert.ok(t.teil.every((i) => t.felder.includes(i)) && R.stuecke(p.bogen, new Set(t.teil)).length === 1);
+      assert.ok(t.teil.includes(t.eng) && t.arten === passend(p, [t.eng]).length);
+      if (t.griffe) assert.ok(t.griffe.every((i) => p.bogen.griffe.has(i) && t.felder.includes(i)));
+      if (t.form === "griffe") assert.ok(t.griffe.every((i) => t.teil.includes(i)));
+      if (t.form === "reihe" && t.teil.length === 4) // „Auf jeder Längsseite fehlt noch ein Kästchen“
+        for (const z of passend(p, t.teil)) {
+          const quer = t.teil[1] - t.teil[0] === 1 ? 1 : 0,
+            q = R.ort(p.bogen, t.teil[0])[quer];
+          assert.deepEqual(z.felder.map((i) => R.ort(p.bogen, i)[quer] - q).filter(Boolean).sort((a, b) => a - b), [-1, 1]);
+        }
+      if (/weniger Netze/.test(tippStelle(p, t))) {
+        const je = [...p.frei].map((i) => passend(p, [i]).length);
+        assert.ok(je.filter((n) => n > t.arten).length >= je.length / 2, `${l.id}: an den meisten anderen Stellen passt mehr`);
+      }
+      for (const text of [tippStelle(p, t), tippTeil(p, t)]) assert.ok(text.length <= 145 && !/[—–*]|undefined/.test(text), text);
+      R.schneide(p, t.felder);
+    }
+    assert.ok(schnitte > 1, l.id);
+    assert.equal(rat(p).art, "fertig");
+  }
+});
+test("Tipps: Wer Stufe 3 folgt und das Netz beliebig ergänzt, kommt nie in eine Sackgasse", () => {
+  // der Reihe nach alle Ergänzungen: Nach jeder ist das Ziel noch erreichbar. Weiter geht es mit einer beliebigen davon
+  const schwer = Array.from({ length: 6 }, (_, i) => bogenZufall(i));
+  let staende = 0;
+  for (const l of [...fest, ...schwer])
+    for (let i = 1; i <= 8; i++) {
+      const p = R.neuePartie(l),
+        w = wuerfel(i);
+      for (let t = rat(p); t.art !== "fertig"; t = rat(p)) {
+        assert.ok(t.sicher, `${l.id}, Partie ${i}`);
+        const wahl = passend(p, t.teil);
+        for (const z of wahl) {
+          const q = { ...p, frei: new Set(p.frei), schnitte: [...p.schnitte] };
+          R.schneide(q, z.felder);
+          assert.ok(q.punkte + R.nochMoeglich(q, Infinity) >= l.ziel, `${l.id}, Partie ${i}: ${z.felder}`);
+        }
+        staende++;
+        R.schneide(p, w.wahl(wahl).felder);
+      }
+      assert.ok(p.punkte >= l.ziel);
+    }
+  assert.ok(staende > 250);
+});
+test("Tipps: nach Fehlern vom jetzigen Rest aus, und ohne Aussicht sagen sie es", () => {
+  let verloren = 0;
+  for (const l of fest)
+    for (let i = 1; i <= 12; i++) {
+      const p = R.neuePartie(l),
+        w = wuerfel(i);
+      while (p.punkte < l.ziel) {
+        const t = rat(p),
+          best = R.nochMoeglich(p, Infinity);
+        assert.equal(t.art === "verloren", p.punkte + best < l.ziel);
+        if (t.art === "verloren") {
+          assert.match(tippStelle(p, t) + tippTeil(p, t), /Von vorn.*Von vorn/);
+          verloren++;
+          break;
+        }
+        assert.ok(t.felder.every((k) => p.frei.has(k)));
+        if (!t.sicher) assert.match(tippTeil(p, t), /Prüfe, was danach übrig bleibt/);
+        R.schneide(p, w.wahl(passend(p, [])).felder);
+      }
+    }
+  assert.ok(verloren > 20);
+});
+test("Ortsangaben", () => {
+  const { bogen } = R.neuePartie({ bogen: Array(6).fill("......") });
+  assert.deepEqual([[0], [5], [30], [35], [2], [14, 15, 20, 21], [12], [23]].map((f) => wo(bogen, f)),
+    ["oben links", "oben rechts", "unten links", "unten rechts", "oben in der Mitte", "in der Mitte", "links in der Mitte", "rechts in der Mitte"]);
 });
 
 test("Grenzfälle beim Schneiden", () => {

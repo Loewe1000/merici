@@ -4,6 +4,8 @@
 // floehe    woher sie springen: "links" von 0 aus, "rechts" vom Ende zurück. Fehlt: ein Floh von links
 // fliegen   Zahlen, wie sie auf den Schildern stehen: „3/4“, „1 1/4“, „0,75“, „150%“, „2,(6)“ (Periode)
 // spinnen   ebenso
+// Brüche über 1 schreibt das Spiel um, wenn unechte Brüche oder gemischte Zahlen gewählt sind (spielwerk/schreibweise.js), auch im Tipp.
+// tippUnecht  eigener Tipp für unechte Brüche, wo der Tipp sonst nur zum Umwandeln rät
 // spruenge  Ziel: höchstens so viele Sprünge, beide Flöhe zusammen. Lösungen und Bestwerte prüft regeln.test.mjs
 // neu       Karte beim ersten Öffnen
 
@@ -27,6 +29,7 @@ export const KAPITEL = [
         name: "Der Floh",
         text: "Stell die Sprungweite ein. Fang alle 3 Fliegen mit höchstens 3 Sprüngen.",
         tipp: "Der Floh springt immer gleich weit. 1 1/3 sind 4/3, und 2 sind 6/3.",
+        tippUnecht: "Der Floh springt immer gleich weit. Zähl in Dritteln weiter: 2/3, 4/3 und so fort. 2 sind 6/3.",
         ende: 2,
         fliegen: ["2/3", "1 1/3", "2"],
         spruenge: 3,
@@ -37,6 +40,7 @@ export const KAPITEL = [
         name: "Vorbei",
         text: "Fang beide Fliegen mit höchstens 6 Sprüngen.",
         tipp: "1 2/3 sind 5/3. Mit der Weite 2/3 springt der Floh darüber. Es muss eine kleinere Weite sein.",
+        tippUnecht: "Mit der Weite 2/3 landet der Floh bei 4/3 und 6/3, aber nie bei 5/3. Es muss eine kleinere Weite sein.",
         ende: 2,
         fliegen: ["2/3", "1 2/3"],
         spruenge: 6,
@@ -61,6 +65,7 @@ export const KAPITEL = [
         name: "Zu zweit",
         text: "Fangt alle 4 Fliegen. Beide Flöhe zusammen haben 5 Sprünge.",
         tipp: "Schreib alle Zahlen als Fünftel. Zwei der Fliegen passen zu Rot, die anderen beiden zu Blau.",
+        tippUnecht: "Alle Zahlen sind Fünftel. Welche zwei Zähler erreicht Rot in gleichen Schritten, welche zwei Blau?",
         neu: "Jetzt sind es zwei Flöhe. Erst springt Rot, dann Blau. Ihre Sprünge zählen zusammen.",
         ende: 2,
         floehe: BEIDE,

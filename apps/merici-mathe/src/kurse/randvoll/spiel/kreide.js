@@ -1,7 +1,7 @@
 // Rechnungen auf Leinwand: echte Brüche in der Matheschrift, für Krüge, Kellen und den Schnitt durch einen geplatzten Krug.
 import { alsBruch, alsDezimal, hauptnenner, summe } from "./regeln.js";
 
-const SCHRIFT = '"Mathe", "Latin Modern Math", serif';
+const SCHRIFT = '"Mathe", sans-serif';
 const setze = (c, gr) => (c.font = `${gr}px ${SCHRIFT}`);
 const KOMMA = 1.32; // Dezimalzahlen stehen einzeilig, darum größer als die Zahlen im Bruch
 const gross = (t, gr) => (typeof t === "string" && t.includes(",") ? gr * KOMMA : gr);

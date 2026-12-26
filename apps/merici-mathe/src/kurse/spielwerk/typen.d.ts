@@ -16,7 +16,9 @@ export interface Optionen {
   hinaus: { text: string; tu(): void };
   stumm?: boolean;
   ton?(stumm: boolean): void;
-  melde?: { tipp?(): void; /** ein Versuch ging daneben */ versuch?(): void; geschafft?(): void; weiter?(): void };
+  melde?: { /** stufe: 1 für den ersten Tipp */ tipp?(stufe?: number): void; /** ein Versuch ging daneben */ versuch?(): void; geschafft?(): void; weiter?(): void };
+  /** von der Lehrkraft für die Klasse festgelegt: Einstellung des Kurses → Wert (schreibweise.js) */
+  einstellungen?: Readonly<Record<string, string>>;
   /** Sammelhefte und Rekorde auf diesem Gerät */
   speicher?: { lies(): Record<string, unknown>; schreib(daten: Record<string, unknown>): void };
 }

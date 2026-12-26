@@ -5,6 +5,7 @@ import {
   amZiel, anfang, bedarf, bestes, einwand, erreichbar, grasflaeche, graszellen, kosten, luecken, MIN, muster, passt, rueckblick,
   rundweg, seiten, sommer, teileGras, zaunstuecke, zufallslage,
 } from "./regeln.js";
+import { gilt, tipp } from "./tipps.js";
 
 const NAME = { schaf: ["Schaf", "Schafe", "Schafen"], ziege: ["Ziege", "Ziegen", "Ziegen"] };
 const tiere = (n, art, fall = 1) => `${n} ${NAME[art][n === 1 ? 0 : fall]}`;
@@ -16,7 +17,8 @@ const mal = op("·"), gleich = op("="), durch = op(":");
 export function baueSpiel(r, szene) {
   const { $, klang, melde } = r;
   let level = null, ort = {}, lage = null, stand = null, zug = null, verlauf = [], phase = "leer", lauf = 0, saat = 0, aktiv = 0, partien = 0,
-    fuehrt = false, fest = false, raffer = 1, luecke = null; // fest = Weide lässt sich gerade nicht ziehen
+    fuehrt = false, fest = false, raffer = 1, luecke = null, // fest = Weide lässt sich gerade nicht ziehen
+    hinweis = null; // offener Tipp der Stufe 2 oder 3 (tipps.js)
   const lagen = new Map();
 
   // ---- Partie ----
@@ -27,7 +29,8 @@ export function baueSpiel(r, szene) {
     lage = null;
     if (level.zufall) saat = neueSaat();
     r.titel(level.name, ort.nummer);
-    r.hilfe({ tipp: level.tipp, erklaerung: erklaere });
+    r.hilfe({ tipp: [stufe(1), stufe(2), stufe(3)], erklaerung: erklaere,
+      mehr: [{ text: "Neu beginnen", tu: () => nochmal(phase === "ende") }] });
     partie();
     if (ort.erklaeren) erklaere();
   }
@@ -46,7 +49,7 @@ export function baueSpiel(r, szene) {
     aktiv = 0;
     phase = "planen";
     szene.baue(lage);
-    $("pult").style.minHeight = "";
+    $("pult").style.minHeight = $("feld").style.minHeight = "";
     r.ende(null);
     plan();
     zeigeFeld(true);
@@ -57,6 +60,38 @@ export function baueSpiel(r, szene) {
     partien++;
     partie();
   }
+  /** Tipp zum jetzigen Stand. Was er meint, ist auf der Wiese gestrichelt, solange die Karte offen ist */
+  const stufe = (nr) => ({
+    text() {
+      const plant = phase === "planen";
+      if (nr > 1 && phase === "sommer") hinweis = { art: "warte", text: "Der Sommer läuft gerade. Öffne den Tipp danach noch einmal." };
+      else if (nr > 1 && phase === "ende") hinweis = { art: "warte", text: "Diese Partie ist zu Ende. Beginne neu und öffne den Tipp dann noch einmal." };
+      else if (nr === 1) hinweis = { art: level.lage?.arten.length > 1 ? "rat" : "allgemein", text: level.tipp };
+      else hinweis = { ...tipp(lage, stand, plant ? zug : { weiden: stand.weiden, kauf: lage.arten.map(() => 0), zaun: 0 }, nr), stufe: nr };
+      if (phase === "bilanz" && nr > 1)
+        hinweis.text = hinweis.art !== "gut" ? hinweis.text.replace("diesen Sommer", "nächsten Sommer")
+          : nr === 2 ? `Du hast jetzt ${taler(stand.geld)}. Überlege, was du im nächsten Frühling davon brauchst.`
+            : "Weide und Herde passen auch im nächsten Sommer noch. Geh weiter zum nächsten Frühling.";
+      zeigeHinweis();
+      return hinweis.text;
+    },
+    ziel() {
+      const k = phase === "planen" ? hinweis?.knopf : undefined;
+      return k === undefined ? null : k === "los" ? $("los") : knoepfe(k);
+    },
+    zu() {
+      hinweis = null;
+      zeigeHinweis();
+    },
+  });
+  function zeigeHinweis() {
+    $("blatt").classList.toggle("zeigt", ["rat", "weide", "zaun"].includes(hinweis?.art));
+    $("blatt").classList.toggle("zaun", hinweis?.art === "zaun");
+    schilder();
+  }
+  const tippZu = () => hinweis && r.karteZu();
+  /** Weide, Zaun oder Herde sind anders als eben: Ist der offene Tipp damit erledigt oder überholt? */
+  const tippPruefen = () => hinweis?.stufe && phase === "planen" && !gilt(hinweis, lage, stand, zug, hinweis.stufe) && r.karteZu();
   function neueLage() {
     saat = neueSaat();
     partien = 0;
@@ -123,7 +158,16 @@ export function baueSpiel(r, szene) {
         h.push(`<i class="griff${gefasst.includes(n) ? " an" : ""}" style="left:${p.x}px;top:${p.y}px"></i>`);
       }
     }
-    $("schilder").innerHTML = `<svg class="masse"><path class="hell" d="${s.join("")}"/><path d="${s.join("")}"/></svg>${h.join("")}`;
+    $("schilder").innerHTML = `<svg class="masse">${zeichneHinweis(P)}<path class="hell" d="${s.join("")}"/><path d="${s.join("")}"/></svg>${h.join("")}`;
+  }
+
+  /** Offener Tipp: die gemeinte Weide gestrichelt, Fels und Ufer als Linie */
+  function zeichneHinweis(P) {
+    if (!hinweis) return "";
+    const eck = ({ x, y, b, h }) => [[x, y], [x + b, y], [x + b, y + h], [x, y + h]], zug2 = (l) => l.map((q) => P(...q)).map((p) => `${p.x} ${p.y}`).join("L");
+    const linie = (d, art) => `<path class="hell" d="${d}"/><path class="${art}" d="${d}"/>`;
+    const kanten = (hinweis.kanten ?? []).map((k) => (k.block ? `M${zug2(eck(k.block))}Z` : `M${zug2([k.von, k.bis])}`)).join("");
+    return `<g class="tipp">${kanten ? linie(kanten, "kante") : ""}${hinweis.weide ? linie(`M${zug2(eck(hinweis.weide))}Z`, "soll") : ""}</g>`;
   }
 
   // ---- Weide ziehen ----
@@ -211,9 +255,11 @@ export function baueSpiel(r, szene) {
   for (const art of ["pointerup", "pointercancel"])
     r.hoer($("bild"), art, (e) => {
       if (zieh?.id !== e.pointerId) return;
+      const vorher = zieh.w;
       zieh = null;
       gefasst = "";
       schilder();
+      if (vorher !== zug.weiden[aktiv]) tippPruefen(); // erst beim Loslassen, sonst ginge der Tipp unterwegs zu
     });
 
   // ---- Bedienfeld ----
@@ -251,7 +297,7 @@ export function baueSpiel(r, szene) {
       <div class="kasse"><p><span>Geld</span><b>${taler(stand.geld)}</b></p><p id="rest"></p>
         <button class="haupt" id="los" type="button">Sommer starten</button></div>`;
     rechnung();
-    if (!$("pult").style.minHeight) platzFuerBilanz();
+    if (!$("feld").style.minHeight) platzFuerBilanz();
     haltHoehe();
   }
   /** Die Rechnung nach dem Sommer ist oft höher als der Einkauf: ihre Höhe gleich mit reservieren */
@@ -259,7 +305,7 @@ export function baueSpiel(r, szene) {
     const probe = sommer(lage, stand, { ...zug, kauf: lage.arten.map(() => 9), zaun: 99 }).bilanz, alt = [$("feld").innerHTML, $("satz").innerHTML];
     $("feld").innerHTML = bilanzHtml({ ...probe, extra: 0 }, "");
     $("satz").innerHTML = habeZiel(lage.ziel);
-    $("pult").style.minHeight = $("pult").offsetHeight + "px";
+    $("feld").style.minHeight = $("feld").offsetHeight + "px"; // am Feld, denn die Höhe von #pult verwaltet der Rahmen
     [$("feld").innerHTML, $("satz").innerHTML] = alt;
   }
   /** Bedienfeld wird während der Partie nie niedriger, sonst springt die Bühne */
@@ -297,6 +343,7 @@ export function baueSpiel(r, szene) {
       klang.ton(d > 0 ? 250 : 200, { dauer: 0.06, staerke: 0.12, bis: 160, art: "triangle" });
       zeigeFeld();
       rechnung();
+      tippPruefen();
       return true;
     }
     const n = zug.kauf[i] + d;
@@ -311,6 +358,7 @@ export function baueSpiel(r, szene) {
       const g = bedarf(lage, i, stand.nr);
       r.satz(`${tiere(n, lage.arten[i].art)} brauchen ${formel(`${n}${mal}${m2(g)}${gleich}${m2(n * g)}`)}. So viel Gras ist hier nicht.`, true);
     }
+    tippPruefen();
     return true;
   }
   const maeh = (staerke = 0.08, art = "schaf", nach = 0) => {
@@ -354,6 +402,7 @@ export function baueSpiel(r, szene) {
         zaun: "Bestelle zuerst Zaun für deine Weide.", tiere: "Kaufe zuerst mindestens ein Schaf." };
       return r.satz(satz[w] ?? satz.tiere, true);
     }
+    tippZu();
     const meine = lauf, e = sommer(lage, stand, zug), b = e.bilanz;
     phase = "sommer";
     zieh = null;
@@ -395,6 +444,7 @@ export function baueSpiel(r, szene) {
     $("blatt").classList.remove("laeuft");
     if (stand.tiere.every((n) => !n) || stand.nr > lage.sommer) return schluss();
     phase = "bilanz";
+    tippZu(); // „Der Sommer läuft gerade“
     bilanz(b);
   }
   const entlaufen = (b) => b.arten.filter((a) => a.durch).map((a) => tiere(a.durch, a.art)).join(" und ");
@@ -464,6 +514,7 @@ export function baueSpiel(r, szene) {
   let geblaettert = 0;
   async function naechster() {
     if (phase !== "bilanz") return;
+    tippZu();
     geblaettert = performance.now();
     phase = "planen";
     klang.wusch();
@@ -498,6 +549,7 @@ export function baueSpiel(r, szene) {
   }
   function schluss() {
     phase = "ende";
+    tippZu();
     const n = stand.tiere, gut = stand.nr > lage.sommer && amZiel(lage, n), habe = n.map((k, i) => tiere(k, lage.arten[i].art)).join(" und ");
     const b = verlauf.at(-1), eine = lage.arten.length === 1, best = eine ? bestwert() : 0;
     schilder();
@@ -606,12 +658,19 @@ export function baueSpiel(r, szene) {
     $("blatt").style.setProperty("--satz", $("satz").offsetHeight + "px"); // Platz für die Erklärkarte darüber
     schilder();
   });
+  // Gedreht: Das Fenster meldet sich vor dem Rahmen. Erst die neue Höhe reservieren, sonst hält er die alte für immer fest
+  r.hoer(window, "resize", () => {
+    if (!lage || phase === "leer") return;
+    $("pult").style.minHeight = $("feld").style.minHeight = "";
+    if (phase === "planen" || phase === "sommer") platzFuerBilanz();
+  });
   let mass = "";
   r.beiMass(() => {
     const neu = $("blatt").clientWidth + "x" + $("blatt").clientHeight;
     if (neu === mass || phase !== "planen") return;
     mass = neu;
-    $("pult").style.minHeight = "";
+    $("pult").style.minHeight = $("feld").style.minHeight = "";
+    platzFuerBilanz();
     haltHoehe();
   });
 

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { KAPITEL } from "./level.js";
 import { wuerfel } from "../../spielwerk/zufall.js";
 import * as R from "./regeln.js";
+import { bessere, genaue, rat, tipp } from "./tipps.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
   FEST = LEVEL.filter((l) => !l.zufall),
@@ -150,6 +151,120 @@ test("Ohne Stellenwert klappt es meist nicht", () => {
     }
     if (l.gegnerin > 1) assert.ok(quote(l, R.aehnlich, 100) <= 0.42, `${l.id} ähnlich`);
   }
+});
+
+/**
+ * Spielt einen Schuss nach Stufe 3 und fragt bei jeder Karte: genau die erlaubte Zahl genauer Orte, danach rät das Kind unter den groben.
+ * ab: so viele Karten legt es vorher blind. pruefe(lage, tipp der Stufe 2, tipp der Stufe 3)
+ */
+function schuss(level, saat, nr, { ab = 0, pruefe } = {}) {
+  const n = level.stellen,
+    { ziel, karten } = R.lage(level, saat, nr),
+    w = wuerfel(saat).zahl,
+    piratin = (l, q, ich) =>
+      R.spielweise(level.gegnerin)(l, karten[q], karten.slice(q + 1), ziel, wuerfel(saat * 7 + nr * 77 + q * 1013).zahl, ich);
+  let ich = R.leer(n),
+    sie = ich,
+    genannt = 0;
+  for (let k = 0; k <= n; k++) {
+    const z = karten[k];
+    let ort = R.frei(ich)[0];
+    if (k < ab) ort = R.zufaellig(ich, z, null, ziel, w);
+    else if (k < n) {
+      const lage = { ich, sie, z, rest: karten.slice(k + 1), ziel, nummer: level.nummer },
+        t = tipp(lage, 3, genannt >= genaue(n));
+      pruefe?.(lage, tipp(lage, 2), t);
+      if (t.art === "zug") genannt++;
+      const wahl = t.art === "zug" ? [t.ort] : (t.orte ?? R.frei(ich));
+      ort = wahl[Math.floor(w() * wahl.length)];
+    }
+    sie = R.lege(sie, piratin(sie, k, ich), z);
+    ich = R.lege(ich, ort, z);
+  }
+  return R.wertung(ich, sie, ziel);
+}
+const ALLE = [...FEST, ...Array.from({ length: 8 }, (_, i) => ({ ...R.zufallslevel(LEVEL.at(-1), i * 71), nummer: false }))];
+let lagen = null;
+/** pruefe für viele Lagen: nach Tipps, nach blind gelegten Karten, in jedem Level */
+function jedeLage(pruefe) {
+  if (!lagen) {
+    lagen = [];
+    for (const l of ALLE)
+      for (let s = 1; s <= 3; s++) schuss(l, s * 53, s % 3, { ab: s === 2 ? 2 : 0, pruefe: (lage, a, b) => lagen.push([lage, a, b, rat(lage)]) });
+  }
+  assert.ok(lagen.length > 200);
+  for (const x of lagen) pruefe(...x);
+}
+test("Tipp kennt nur, was das Kind sieht: Die Reihenfolge der Karten ändert ihn nicht", () => {
+  jedeLage((lage, _a, _b, r) => assert.deepEqual(rat({ ...lage, rest: [...lage.rest].reverse() }), r));
+});
+test("Stufe 3 führt in eine Lage, die noch zu gewinnen ist, und sagt genau dann ab, wenn keine Fortsetzung reicht", () => {
+  jedeLage((lage, a, b, r) => {
+    assert.equal(b.art === "vorbei", !r.chance);
+    assert.equal(a.art === "vorbei", !r.chance);
+    if (b.art === "vorbei") return;
+    assert.ok(r.chanceDort > 0);
+    if (b.art === "zug") assert.equal(b.ort, r.ort);
+    else assert.ok(b.orte.includes(r.ort) && b.orte.length > 1 && b.orte.every((o) => R.frei(lage.ich).includes(o)));
+  });
+});
+test("Stufe 3 nennt je Schuss höchstens für die Hälfte der Karten die Kiste", () => {
+  for (const n of [4, 5, 6, 7]) assert.ok(genaue(n) <= (n + 1) / 2 && genaue(n) >= 2);
+  let grob = 0;
+  jedeLage((_l, _a, b) => (grob += b.art === "grob"));
+  assert.ok(grob > 50);
+});
+test("Mit Tipps deutlich leichter, aber nicht geschenkt: Wer nur Stufe 3 folgt, gewinnt nicht jede Partie", () => {
+  let mit = 0,
+    alle = 0;
+  for (const l of FEST)
+    for (let s = 0; s < 4; s++) {
+      let a = 0,
+        b = 0;
+      for (let nr = 0; a < 2 && b < 2 && nr < 9; nr++) {
+        const e = schuss(l, 4000 + s * 61, nr);
+        if (e > 0) a++;
+        else if (e < 0) b++;
+      }
+      alle++;
+      mit += a > b;
+    }
+  assert.ok(mit / alle > 0.55 && mit / alle < 0.95, `${mit} von ${alle}`);
+});
+test("Gründe stimmen: bessere Karten gibt es wirklich noch, unwahrscheinlich heißt unwahrscheinlich", () => {
+  const n = {};
+  jedeLage((lage, _a, _b, { ort, grund }) => {
+    const N = lage.ich.platz.length,
+      i = R.frei(lage.ich)[0],
+      b = i < N ? bessere(lage, i) : null,
+      art = grund.replace(/\d+|\b(E|Z|H|T|ZT|HT|M)\b/g, "#");
+    n[art] = (n[art] ?? 0) + 1;
+    if (/hebst du für eine bessere|frei für eine bessere/.test(grund)) assert.ok(b.p >= 0.3 && b.karten.length && ort !== i, grund);
+    if (/Keine Karte, die noch kommt/.test(grund)) assert.equal(b.karten.length, 0);
+    if (/wahrscheinlich nicht mehr/.test(grund)) assert.ok(b.karten.length && b.p <= 0.35);
+    const nur = grund.match(/^Besser pass(?:en|t) dort nur noch (.+), und die/);
+    if (nur) assert.ok(b.p < 0.7 && String(nur[1].match(/\d/g)) === String(b.karten));
+    if (/schadet sie kaum|wert und schadet kaum/.test(grund)) assert.ok(ort >= N - 2 && ort < N);
+    if (/kleine Unterschiede/.test(grund)) assert.ok(i >= N - 2);
+    // ist die Karte für die wichtigste Kiste die beste, die noch kommt, wird sie nicht weggeworfen
+    if (i < N - 2 && !b.karten.length && !/günstigste/.test(grund)) assert.equal(ort, i, grund);
+  });
+  if (process.env.ZAHLEN) console.log(n);
+});
+test("Tipptexte: kurz, wahr, und ein Schiff ohne Zahl bleibt eins", () => {
+  jedeLage((lage, a, b) => {
+    for (const { text } of [a, b]) {
+      assert.doesNotMatch(text, /[*—–!<>]|undefined|NaN/, text);
+      assert.ok(text.length <= 150 && text.split(/[.?] /).length <= 2, text);
+      const zahlen = [...text.replace(/zwischen .+? und .+?\./g, "").matchAll(/\d+(?:\u202f\d{3})*/g)].map((m) => Number(m[0].replace(/\D/g, "")));
+      if (!lage.nummer) assert.ok(!zahlen.includes(lage.ziel), text);
+      const bojen = text.match(/Schiff liegt zwischen (.+) und (.+)\.$/);
+      if (bojen) {
+        const [u, v] = bojen.slice(1).map((x) => Number(x.replace(/\D/g, "")));
+        assert.ok(u <= lage.ziel && lage.ziel < v);
+      }
+    }
+  });
 });
 
 test("Zufallslevel: 60 Saaten ergeben brauchbare Lagen", () => {

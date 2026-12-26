@@ -43,6 +43,8 @@ header:has(#auswahl:not([hidden])) { z-index: 6; } /* die Klappe liegt über ein
 .netz:disabled { opacity: 1; background: none; border-style: dashed; color: #9fb0cc; }
 .netz:disabled svg { opacity: 0.28; }
 .netz em { position: absolute; top: 0.72rem; font: 700 1.5rem/1.3 Jost, sans-serif; color: var(--gelb); }
+#kreuze { margin-left: 0.6rem; } /* kein Netz, sondern eine Merkhilfe */
+#kreuze.an .strich { stroke: #2b2110; }
 #laub { flex: none; display: grid; justify-items: center; line-height: 1.35; color: var(--leise); font-size: 0.95rem; }
 #laub .mathe { color: var(--text); font-size: 1.2rem; }
 #laub .mathe span { white-space: nowrap; margin-left: 0.2em; }
@@ -81,23 +83,37 @@ path, circle { fill: none; }
 .zahl.seite1 { color: #f5cbff; }
 .schritt.seite0, .schritt.seite1 { stroke-width: 3; }
 .ecke { stroke: #fff; stroke-width: 3; }
+.paar { stroke-width: 7; stroke-linecap: round; }
+.paar1 { stroke: #fff6da; }
+.paar2 { stroke: #7fd8ff; }
+.kreuz { stroke-linecap: round; }
+.kreuz.schatten { stroke: #0d2a24; stroke-width: 9; opacity: 0.75; }
+.kreuz.strich { stroke: #fff; stroke-width: 4.5; }
+.hinweis { stroke: var(--haupt); stroke-width: 4; }
+.hinweismitte { fill: var(--haupt); }
 .zeichen { stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .winkelpunkt { fill: #fff; }
 .figurname { font: 700 clamp(18px, 1.6rem, 38px)/1 Jost, sans-serif; color: #2b2110; background: #f8ecc8; border-radius: 0.4em; padding: 0.25em 0.5em; }
 
 #feld:has(#laub:not([hidden])) .netz { font-size: 0.85rem; }
 @media (orientation: landscape) and (max-width: 1000px) {
-  .netz .wort { display: none; }
+  .netz:not(#kreuze) .wort { display: none; }
   .netz em { top: 1.35rem; }
 }
 @media (orientation: portrait) {
   #ende { grid-template-columns: 1fr; }
   #netze { flex: 1 0 100%; justify-content: center; }
   .netz { max-width: 10rem; }
+  .viele .netz, .viele #feld:has(#laub:not([hidden])) .netz { font-size: 0.8rem; }
+  #kreuze { margin-left: 0; }
   #tasten { margin-left: auto; }
   #laub { flex: 1; }
   #feld:not(:has(#laub:not([hidden]))) #tasten { flex: 1; margin: 0; }
   #faden { margin-right: auto; }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #laub { flex: 1 0 100%; display: flex; justify-content: center; align-items: baseline; gap: 0.4rem; font-size: 1rem; }
+  .viele .netz:not(#kreuze) .wort { display: none; }
 }
 @media (orientation: portrait) and (max-width: 560px) {
   #satz { min-height: 4.05em; font-size: 1rem; }
@@ -108,8 +124,10 @@ path, circle { fill: none; }
   .netz { height: 3.4rem; }
   .netz .wort { display: none; }
   .netz svg { width: 2.6rem; height: 2.6rem; }
+  #kreuze { flex-basis: 0.6rem; font-size: 0.85rem; gap: 0; }
+  #kreuze .wort { display: block; }
+  #kreuze svg { width: 1.9rem; height: 1.9rem; }
   .netz em { top: 0.7rem; }
-  #laub { flex: 1 0 100%; display: flex; justify-content: center; align-items: baseline; gap: 0.4rem; font-size: 1rem; }
   #tasten { flex: 1; gap: 0.5rem; }
   .taste { padding: 0 0.8rem; }
   .pfeile.texte, .fehler.texte { display: none; }
@@ -121,7 +139,9 @@ path, circle { fill: none; }
   #feld { flex-wrap: nowrap; justify-content: flex-end; gap: 0.45rem; }
   #netze { flex: none; width: 100%; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
   .netz, #feld:has(#laub:not([hidden])) .netz { flex: 1 0 30%; max-width: none; height: 3.5rem; font-size: 0.8rem; gap: 0; }
-  .netz .wort { display: block; }
+  .netz:not(#kreuze) .wort { display: block; }
+  .netz:first-child:nth-last-child(4), .netz:first-child:nth-last-child(4) ~ .netz { flex-basis: 45%; }
+  #kreuze { margin-left: 0; }
   .netz svg { width: 2.2rem; height: 2.2rem; }
   .netz em { top: 0.3rem; }
   #laub { display: flex; align-items: baseline; gap: 0.4rem; font-size: 0.95rem; }

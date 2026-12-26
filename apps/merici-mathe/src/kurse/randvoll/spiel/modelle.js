@@ -110,16 +110,66 @@ export function baueKrug(fassteil, groesse) {
   };
 }
 
-/** Kelle, hängt am Punkt (0|0|0). anteil in Litern bestimmt die Größe des Kellentopfs */
+let rollhaken = null;
+/** Rollhaken für eine Kelle: Die Messinghülse umfasst die Schiene und gleitet darauf, darunter hängt am Seil der Haken.
+ *  stelle(ring, schiene, hx, oese, halt): Im Punkt ring liegt der Ring der Kelle im Haken, das Seil reicht immer hinauf zur Hülse bei hx.
+ *  Zum Gießen kommt ein zweites Seil mit kleinem Haken herunter und hält den Topf an der Öse: halt 0 (aufgerollt) bis 1 (eingehängt) */
+export function baueRollhaken() {
+  const EISEN = 0x4b4651, MESSING = 0xd9a441, HOCH = 0.44;
+  if (!rollhaken) {
+    const b = new Bau();
+    b.rolle(0.135, 0.135, 0.2, MESSING, { r: [0, 0, Math.PI / 2], n: 24 });
+    for (const x of [-0.11, 0.11]) b.dazu(new THREE.TorusGeometry(0.135, 0.032, 10, 26), MESSING, { p: [x, 0, 0], r: [0, Math.PI / 2, 0] });
+    b.kugel(0.06, EISEN, { p: [0, -0.16, 0.02] });
+    const huelse = b.netz().geometry,
+      bogen = [[0, HOCH], [0, 0.37], [-0.09, 0.29], [-0.16, 0.17], [-0.12, 0.045], [0, 0], [0.12, 0.045], [0.165, 0.16], [0.15, 0.24]];
+    b.dazu(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bogen.map(([x, y]) => new THREE.Vector3(x, y, 0))), 40, 0.042, 10), EISEN);
+    b.kugel(0.055, EISEN, { p: [0.15, 0.25, 0] });
+    b.kugel(0.062, EISEN, { p: [0, HOCH, 0] });
+    rollhaken = { huelse, haken: b.netz().geometry };
+  }
+  const g = new THREE.Group(), st = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.25 }),
+    huelse = new THREE.Mesh(rollhaken.huelse.clone(), st), haken = new THREE.Mesh(rollhaken.haken.clone(), st),
+    seil = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 8), new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.9 })),
+    haken2 = new THREE.Mesh(rollhaken.haken.clone(), st), seil2 = new THREE.Mesh(seil.geometry.clone(), seil.material), KLEIN = 0.6;
+  for (const m of [huelse, haken, seil, haken2, seil2]) m.castShadow = true;
+  for (const m of [haken, haken2]) m.rotation.set(0, -0.3, 0, "ZYX"); // Ring und Haken stehen wie zwei Kettenglieder zueinander
+  haken2.scale.setScalar(KLEIN);
+  g.add(huelse, haken, seil, haken2, seil2);
+  const oben = new THREE.Vector3(), unten = new THREE.Vector3(), zug = new THREE.Vector3(), HOCHAUF = new THREE.Vector3(0, 1, 0);
+  /** Haken in den Punkt p, in Richtung Hülse geneigt, das Seil gespannt dazwischen */
+  const haenge = (h, s, [x, y, z], hoch) => {
+    const n = Math.atan2(x - oben.x, Math.max(0.2, oben.y - y));
+    h.position.set(x, y, z);
+    h.rotation.z = n;
+    unten.set(x - Math.sin(n) * hoch, Math.min(oben.y - 0.02, y + Math.cos(n) * hoch), z);
+    zug.subVectors(oben, unten);
+    s.scale.y = zug.length();
+    s.position.addVectors(oben, unten).multiplyScalar(0.5);
+    s.quaternion.setFromUnitVectors(HOCHAUF, zug.normalize());
+  };
+  return {
+    g,
+    stelle(ring, schiene, hx, oese, halt) {
+      huelse.position.set(hx, schiene + 0.05, 0);
+      oben.set(hx, schiene - 0.08, 0);
+      haenge(haken, seil, ring, HOCH);
+      haken2.visible = seil2.visible = halt > 0.02;
+      if (halt > 0.02) haenge(haken2, seil2, [hx + (oese.x - hx) * halt, schiene - 0.35 + (oese.y - schiene + 0.35) * halt, oese.z * halt], HOCH * KLEIN);
+    },
+  };
+}
+
+/** Kelle, ihr Ring liegt im Punkt (0|0|0) im Haken. anteil in Litern bestimmt die Größe des Kellentopfs */
 export function baueKelle(k, anteil) {
   const g = new THREE.Group(), R = 0.36 + 0.2 * Math.cbrt(anteil), farbe = saft(k.n), b = new Bau(), KUPFER = 0xc98350;
-  b.ring(0.11, 0.035, 0x6b4a33, { p: [0, -0.1, 0] });
-  b.rolle(0.05, 0.06, 0.95, 0x8a5a36, { p: [0, -0.68, 0], n: 12 });
-  b.rolle(0.045, 0.045, 0.3, KUPFER, { p: [0, -1.25, 0], n: 12 });
+  b.dazu(new THREE.TorusGeometry(0.15, 0.036, 10, 28), KUPFER, { p: [0, -0.075, 0], r: [0, 0.95, 0] });
+  b.rolle(0.05, 0.062, 0.62, 0x8a5a36, { p: [0, -0.56, 0], n: 12 });
+  b.rolle(0.045, 0.045, 0.26, KUPFER, { p: [0, -0.96, 0], n: 12 });
   g.add(b.netz());
   const topf = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58),
     new THREE.MeshStandardMaterial({ color: KUPFER, roughness: 0.32, metalness: 0.35, side: THREE.DoubleSide }));
-  const ty = -1.32 - R * 0.35;
+  const ty = -1.0 - R * 0.35;
   topf.position.y = ty;
   topf.castShadow = true;
   const rand = new THREE.Mesh(new THREE.TorusGeometry(R * 0.97, 0.035, 10, 36), topf.material);
@@ -138,8 +188,16 @@ export function baueKelle(k, anteil) {
   });
   const schild = new THREE.Mesh(new THREE.CircleGeometry(0.47, 40), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
   schild.position.set(0, ty - 0.08, R + 0.05);
+  // Zwei Ösen am Rand: Hier fasst beim Gießen das zweite Seil
+  const oese = [R + 0.07, ty + R * 0.25];
+  for (const x of [-1, 1]) {
+    const o = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.026, 8, 18), topf.material);
+    o.position.set(x * oese[0], oese[1], 0);
+    g.add(o);
+  }
   g.add(topf, rand, spiegel, schild);
-  return { g, k, spiegel, schild, topf: ty, R, farbe, tief: -ty + R };
+  // tief: So weit reicht die Kelle mit ihrem Schild unter den Ring
+  return { g, k, spiegel, schild, topf: ty, R, farbe, oese, tief: -ty + Math.max(R, 0.56) };
 }
 
 /** Schnitt durch den geplatzten Krug: Schichten gleichnamig beschriftet, Strich beim Fassungsvermögen, daneben der Überstand als Bruch */

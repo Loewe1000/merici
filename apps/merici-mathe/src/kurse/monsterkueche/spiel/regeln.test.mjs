@@ -4,6 +4,7 @@ import { wuerfel } from "../../spielwerk/zufall.js";
 import { ARTEN } from "./arten.js";
 import { KAPITEL } from "./level.js";
 import * as R from "./regeln.js";
+import { gesucht, rat, tippBlick, tippZug } from "./tipps.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
   FEST = LEVEL.filter((l) => !l.zufall),
@@ -200,4 +201,127 @@ test("Ohne Mathematik klappt es meist nicht, mit ordentlichem Rechnen meist", (t
     assert.ok(q[1] >= 0.7, l.id);
     assert.ok(q[2] < (l.stellen === 2 ? 0.9 : 0.6), l.id); // bei wenigen Regeln verrät fast jede Zahl etwas, richtig streichen muss man trotzdem
   }
+});
+
+// ---------- Tippstufen ----------
+const pruefeText = (x) => {
+  const roh = x.replace(/<[^>]+>/g, "");
+  assert.ok(!/[–—*]|undefined|NaN| {2}/.test(roh) && roh.length <= 150 && roh.endsWith("."), roh);
+};
+/** Folgt Stufe 3 Wort für Wort und wählt beim Wurf irgendeine Zahl, auf die der Tipp passt. Gibt zurück, ob es am Ende raten musste */
+function nachTipp(p, w, stoer = () => {}) {
+  let dran = 0,
+    geraten = false;
+  for (let i = 0; i < 300 && !R.alleSatt(p); i++) {
+    stoer(p, w, i);
+    const t = rat(p, dran),
+      g = t.gast,
+      m = R.offen(p, g);
+    const hier = p.gaeste[dran];
+    for (const x of [tippBlick(t), tippBlick(t, hier), tippZug(t), tippZug(t, hier)]) pruefeText(x);
+    // Bei einem anderen Gast beginnt der Tipp mit dem Wechsel, sonst ginge der Wurf ins falsche Maul
+    if (t.art !== "nichts") assert.equal(tippZug(t, hier).startsWith(`Tippe auf ${ARTEN[g.monster].name}`), g !== hier, tippZug(t, hier));
+    dran = p.gaeste.indexOf(g);
+    if (t.art === "zurueck") assert.ok(g.gestrichen.includes(t.regel) && m.includes(t.regel) && t.zahl === m.filter((r) => g.gestrichen.includes(r)).length);
+    if (t.art === "streichen") assert.notEqual(R.passt(t.regel, t.zahl), g.gefressen.includes(t.zahl));
+    if (t.art === "streichen" || t.art === "vergeben") assert.ok(!m.includes(t.regel) && !g.gestrichen.includes(t.regel));
+    if (["zurueck", "streichen", "vergeben"].includes(t.art)) R.streiche(g, t.regel);
+    else if (t.art === "nennen") assert.ok(R.tippe(p, g, t.regel).richtig);
+    else if (t.art === "raten") {
+      geraten = true;
+      if (R.tippe(p, g, w.wahl(t.regeln)).aus) return { geraten, satt: false };
+      R.oeffne(p, g);
+    } else {
+      const zahl = t.art === "werfen" ? w.wahl(t.zahlen) : null,
+        karten = R.alleZuege(p).filter((k) => !R.hindernis(p, g, k) && (zahl === null || R.zahlAus(k) === zahl));
+      if (zahl !== null) {
+        assert.ok(R.passt(t.ja, zahl) && !R.passt(t.nein, zahl) && zahl % 10 === t.ende);
+        assert.ok(!tippZug(t).includes(zahl), "die Zahl selbst steht nicht im Tipp");
+        assert.ok(t.zahlen.every((n) => new Set(m.map((r) => R.passt(r, n))).size === 2), "jede solche Zahl schließt etwas aus");
+      }
+      assert.ok(R.wirf(p, g, w.wahl(karten)));
+    }
+  }
+  return { geraten, satt: R.alleSatt(p) };
+}
+test("Tipps: Wer Stufe 3 folgt, macht in jedem Level alle Gäste satt, ohne zu raten", () => {
+  for (const l of LEVEL)
+    for (let i = 1; i <= 50; i++) assert.deepEqual(nachTipp(R.neuePartie(l, i, i === 1 && !!l.fest), wuerfel(i)), { geraten: false, satt: true }, `${l.id}, Saat ${i}`);
+});
+test("Tipps: nach Fehlern weiter vom jetzigen Stand aus", (t) => {
+  // das Kind streicht zwischendurch wild und verschwendet am Anfang eine Portion
+  const stoer = (p, w, i) => {
+    const g = w.wahl(p.gaeste.filter((x) => !x.satt));
+    if (i % 5 === 1 && i < 30) R.streiche(g, w.wahl(p.regeln));
+    if (i === 2) R.wirf(p, g, w.wahl(R.alleZuege(p).filter((k) => !R.hindernis(p, g, k))));
+  };
+  let satt = 0,
+    alle = 0;
+  for (const l of LEVEL.slice(1))
+    for (let i = 1; i <= 30; i++) (satt += nachTipp(R.neuePartie(l, i), wuerfel(i), stoer).satt), alle++;
+  t.diagnostic(`mit Fehlern satt: ${satt} von ${alle}`);
+  assert.ok(satt / alle > 0.95, `${satt} von ${alle}`);
+});
+test("Tipps verraten kein Geheimnis: andere geheime Regel, gleicher Zettel, gleicher Tipp", () => {
+  for (const l of LEVEL)
+    for (let i = 1; i <= 10; i++) {
+      const p = R.neuePartie(l, i),
+        w = wuerfel(i);
+      for (let k = 0; k < 3; k++) R.wirf(p, w.wahl(p.gaeste), w.wahl(R.alleZuege(p)));
+      const texte = () => ((t) => tippBlick(t) + tippZug(t))(rat(p, 0)),
+        vorher = texte();
+      for (const g of p.gaeste) g.regel = "7";
+      assert.equal(texte(), vorher, l.id);
+    }
+});
+test("Gesuchte Zahl: Die Beschreibung mit Teilern meint genau die richtigen Zahlen", () => {
+  assert.equal(gesucht("3", "9"), "die durch 3, aber nicht durch 9 teilbar ist");
+  assert.equal(gesucht("2-3", "2-4"), "die durch 4, aber nicht durch 3 teilbar ist");
+  for (const a of ALLE)
+    for (const b of ALLE) {
+      const zahlen = Array.from({ length: 900 }, (_, i) => i + 100),
+        gut = zahlen.filter((n) => R.passt(a, n) && !R.passt(b, n));
+      if (a === b || !gut.length) continue;
+      const [ja, nein = ""] = gesucht(a, b).split("aber nicht"),
+        teiler = (x) => [...x.matchAll(/durch (\d+)/g)].map((t) => +t[1]);
+      if (/passt/.test(ja)) continue; // nennt die beiden Regeln beim Namen
+      assert.deepEqual(zahlen.filter((n) => teiler(ja).every((t) => n % t === 0) && teiler(nein).every((t) => n % t)), gut, `${a} ohne ${b}`);
+    }
+});
+test("Tipps ohne Portionen: erst raten lassen, beim Streichen auf Verdacht nicht zurückrufen", () => {
+  const p = R.neuePartie(LEVEL[4], 3),
+    g = p.gaeste[1];
+  p.portionen = 0;
+  const t = rat(p, 1),
+    m = R.offen(p, g);
+  assert.deepEqual([t.art, t.gast, t.regeln], ["raten", g, m]);
+  assert.match(tippBlick(t), /beendet den Abend/);
+  assert.match(tippZug(t), /Streiche bei Bolle alle Regeln bis auf eine/);
+  // Das Kind streicht auf Verdacht, bis eine Regel übrig ist: Der Tipp bleibt dabei
+  for (const r of m.slice(1)) {
+    R.streiche(g, r);
+    assert.equal(rat(p, 1).art, "raten");
+    assert.ok(!rat(p, 1).regeln.includes(r));
+  }
+  assert.match(tippZug(rat(p, 1)), new RegExp(`^Die Notizen verraten nicht mehr, jetzt musst du raten. Nenne „durch ${m[0]}“`));
+  R.streiche(g, m[0]);
+  assert.equal(rat(p, 1).art, "zurueck"); // alles gestrichen
+  p.portionen = 1;
+  R.streiche(g, m[0]);
+  assert.equal(rat(p, 1).art, "zurueck"); // mit Portionen lohnt sich ein Wurf mehr als eine Vermutung
+  for (const x of p.gaeste) x.satt = true;
+  assert.equal(rat(p).art, "fertig");
+});
+test("Tipps: Zahl der zu viel gestrichenen Regeln, „nicht zu beiden“ nur wenn beides geht, Level 9 beginnt wie in Stufe 1 mit 2 und 3", () => {
+  const p = R.neuePartie(LEVEL[8], 1);
+  for (const r of p.regeln.slice(0, 7)) R.streiche(p.gaeste[0], r);
+  assert.match(tippBlick(rat(p)), /sind 7 Regeln zu viel gestrichen/);
+  p.gaeste[0].gestrichen = [p.regeln[0]];
+  assert.match(tippBlick(rat(p)), /ist eine Regel zu viel gestrichen/);
+  const blick = (ja, nein) => tippBlick({ art: "werfen", gast: p.gaeste[0], regeln: p.regeln, ja, nein });
+  assert.match(blick("2", "3"), /aber nicht zu beiden\.$/);
+  assert.match(blick("2-3", "9"), /„durch 9“ passt\.$/);
+  let zweiDrei = 0;
+  for (let i = 1; i <= 40; i++) zweiDrei += [rat(R.neuePartie(LEVEL[8], i))].filter((t) => [t.ja, t.nein].sort().join() === "2,3").length;
+  assert.ok(zweiDrei >= 36, `${zweiDrei} von 40`);
 });

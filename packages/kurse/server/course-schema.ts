@@ -12,6 +12,18 @@ const courseLabsSql = `-- Freies Experimentieren (Labor) je Kurs und Klasse
     PRIMARY KEY (class_id, course_id)
   );`;
 
+// Festgelegte Einstellungen (nur Apps mit settings im Katalog): eine Zeile je Klasse, Kurs und Einstellung; keine Zeile = das Kind wählt.
+// Entsteht erst beim ersten Gebrauch, auch auf neuen Datenbanken (ensureCourseSettingsTable).
+const courseSettingsSql = `CREATE TABLE IF NOT EXISTS course_settings (
+    class_id   TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    course_id  TEXT NOT NULL,
+    setting_id TEXT NOT NULL,
+    value      TEXT NOT NULL,
+    updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (class_id, course_id, setting_id)
+  );`;
+
 export const courseSchemaSql = `
   -- letzter Stand je Kind und Level (nur die aktuelle Fassung des Levels)
   CREATE TABLE IF NOT EXISTS course_drafts (
@@ -130,4 +142,12 @@ export function ensureCourseLabsTable(db: { exec(sql: string): void }): void {
   if (labsEnsured.has(db)) return;
   db.exec(courseLabsSql);
   labsEnsured.add(db);
+}
+
+/** Tabelle course_settings anlegen, falls sie fehlt; je Datenbank-Objekt einmal, vor jedem Lesen und Schreiben (wie course_labs). */
+const settingsEnsured = new WeakSet<object>();
+export function ensureCourseSettingsTable(db: { exec(sql: string): void }): void {
+  if (settingsEnsured.has(db)) return;
+  db.exec(courseSettingsSql);
+  settingsEnsured.add(db);
 }

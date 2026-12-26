@@ -1,6 +1,7 @@
 // Kurse, deren Level im Browser geprüft werden (Kinderseite): Form eines Kurses, Fortschritt und Freigaben.
 // Reine Logik ohne React und ohne App. Jede App bringt ihre Kurse als Liste `KinderKurs[]` mit; Kapitel- und Level-ids
 // sind über alle Kurse einer App eindeutig (Fortschritt und Freigaben kennen nur diese ids).
+import type { KursEinstellung, KursWerte } from "../../shared/kurs-einstellung.ts";
 
 export interface KinderLevel { id: string; titel: string; /** freiwillig: zählt nicht für den Fortschritt */ zusatz?: boolean }
 export interface KinderKapitel { id: string; titel: string; /** ein Satz unter der Überschrift */ frage?: string; level: readonly KinderLevel[] }
@@ -15,6 +16,8 @@ export interface KinderKurs {
   thema?: string;
   /** Vorschaubild (16 : 10) */
   bild?: string;
+  /** legt die Lehrkraft je Klasse fest, sonst wählt das Kind */
+  einstellungen?: readonly KursEinstellung[];
   kapitel: readonly KinderKapitel[];
 }
 
@@ -35,6 +38,8 @@ export interface KursZugang {
   unlockedTaskIds: string[];
   visibleCourseIds: string[];
   locked: Record<string, "not_released" | "sequence">;
+  /** von der Lehrkraft festgelegte Einstellungen; fehlt, wenn nichts festgelegt ist (oder beim alten Server) */
+  settings?: KursWerte;
 }
 
 export const leererStand = (): LevelStand => ({ geschafft: false, versuche: 0, tipps: 0 });

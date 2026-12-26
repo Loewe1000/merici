@@ -150,7 +150,7 @@ export function aehnlich(l, z, _rest, ziel, _zufall, _andere, verguckt = () => 0
 }
 
 /** Wie gut passt z in Kiste i, wenn davor schon „davor“ steht? 0 ist genau richtig. */
-const guete = (z, i, n, davor, ziel) => Math.abs(davor + (z + 0.5) * wertigkeit(i, n) - ziel) / wertigkeit(i, n);
+export const guete = (z, i, n, davor, ziel) => Math.abs(davor + (z + 0.5) * wertigkeit(i, n) - ziel) / wertigkeit(i, n);
 function chanceBesser(z, i, n, davor, rest, zuege, ziel) {
   const g = guete(z, i, n, davor, ziel),
     m = rest.length,
@@ -191,11 +191,15 @@ const zuEnde = (l, folge, m, ziel) => {
   for (let k = 0; k < m; k++) l = lege(l, faustregel(l, folge[k], folge.slice(k + 1), ziel), folge[k]);
   return l;
 };
-/** Bewertet jeden freien Ort: Rest zufällig ziehen, beide Seiten nach Faustregel zu Ende legen lassen, Siege zählen. */
+/**
+ * Bewertet jeden freien Ort: Rest zufällig ziehen, beide Seiten nach Faustregel zu Ende legen lassen, Siege zählen.
+ * → [{ ort, wert, chance (Anteil der Proben, in denen die andere nicht näher liegt) }], der beste zuerst
+ */
 export function bewerte(l, z, rest, ziel, zufall, andere, proben = 50) {
   const orte = frei(l),
     m = orte.length - 1,
     wert = orte.map(() => 0),
+    offen = orte.map(() => 0),
     g = andere ?? l,
     weit = 10 ** l.platz.length * 0.15;
   for (let p = 0; p < proben; p++) {
@@ -203,10 +207,12 @@ export function bewerte(l, z, rest, ziel, zufall, andere, proben = 50) {
       b = zuEnde(lege(g, faustregel(g, z, rest, ziel), z), folge, m, ziel);
     orte.forEach((ort, i) => {
       const a = zuEnde(lege(l, ort, z), folge, m, ziel);
-      wert[i] += (wertung(a, b, ziel) - abstand(a, ziel) / weit) / proben;
+      const w = wertung(a, b, ziel);
+      if (w >= 0) offen[i]++;
+      wert[i] += (w - abstand(a, ziel) / weit) / proben;
     });
   }
-  return orte.map((ort, i) => ({ ort, wert: wert[i] })).sort((a, b) => b.wert - a.wert);
+  return orte.map((ort, i) => ({ ort, wert: wert[i], chance: offen[i] / proben })).sort((a, b) => b.wert - a.wert);
 }
 export const vorausschauend = (l, z, rest, ziel, zufall, andere) =>
   frei(l).length === 1 ? frei(l)[0] : bewerte(l, z, rest, ziel, zufall, andere)[0].ort;
@@ -219,6 +225,14 @@ export const GEGNERIN = {
   3: (l, z, rest, ziel, zufall, andere) =>
     zufall() < 0.2 ? vorausschauend(l, z, rest, ziel, zufall, andere) : GEGNERIN[2](l, z, rest, ziel, zufall),
 };
+
+/** Spielweise zur Angabe im Level, auch dazwischen: 1.75 spielt drei von vier Zügen wie 2 und einen wie 1 */
+export function spielweise(staerke) {
+  const unten = Math.floor(staerke),
+    mehr = staerke - unten;
+  if (!mehr) return GEGNERIN[unten];
+  return (l, z, rest, ziel, zufall, andere) => GEGNERIN[unten + (zufall() < mehr ? 1 : 0)](l, z, rest, ziel, zufall, andere);
+}
 
 // ---------- Partie ----------
 
@@ -253,7 +267,7 @@ export function zufallslevel(level, saat) {
   };
 }
 /** Eine Partie ohne Bild, für Tests und Messungen. ich und sie: Spielweisen */
-export function spiele(level, saat, ich, sie = GEGNERIN[level.gegnerin]) {
+export function spiele(level, saat, ich, sie = spielweise(level.gegnerin)) {
   const zufall = wuerfel(saat ^ 0x5bd1e995).zahl;
   let a = 0,
     b = 0,

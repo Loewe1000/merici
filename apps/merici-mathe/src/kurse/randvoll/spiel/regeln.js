@@ -129,7 +129,7 @@ export function pruefeZiel(p) {
 
 // ---------- Löser ----------
 /** Wie gut lässt sich eine Lücke später noch schließen? Aus den Kellen des Levels: Anteil, der genau passt oder hineingeht */
-function lueckenwert(folge) {
+export function lueckenwert(folge) {
   const n = folge.length,
     wert = new Map();
   return (l) => {

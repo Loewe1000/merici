@@ -71,7 +71,8 @@ export function bauePapier() {
       return t;
     };
   const tv = textur(seiten.vorn),
-    th = textur(seiten.hinten);
+    th = textur(seiten.hinten),
+    licht = [textur(seiten.papier), textur(seiten.tinte)];
   const dreiecke = teile(FEIN),
     grob = teile(1);
   const anz = dreiecke.length * 3,
@@ -123,6 +124,24 @@ export function bauePapier() {
     netz.receiveShadow = true;
     gruppe.add(netz);
   }
+  // Leuchttisch: dasselbe Netz noch einmal, ein Stück zur Kamera gerückt. So scheint jede Lage durch die darüber und wandert beim Falten mit
+  const durch = licht.map((map, i) => {
+    const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vec4 davor = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.2, 0.0));
+        gl_Position.z = davor.z / davor.w * gl_Position.w;`,
+      );
+    };
+    const netz = new THREE.Mesh(geo, m);
+    netz.renderOrder = 1 + i;
+    netz.visible = false;
+    gruppe.add(netz);
+    return netz;
+  });
+  let hell = false;
   // Schatten zwischen den Lagen
   const schatten = Array.from({ length: 4 }, () => {
     const m = new THREE.Mesh(
@@ -139,7 +158,7 @@ export function bauePapier() {
   /** liste: [{ t, oben, ab }], ab = Teil der Bewegung, von dem an es dort dunkel ist */
   function maleDunkel(liste) {
     const d = maske.image.data.fill(0);
-    for (const { t, oben, ab = 0 } of liste) {
+    for (const { t, oben, ab = 0 } of hell ? [] : liste) {
       const o = (t.i * 4 + t.q) * 4 + oben;
       d[o] = Math.min(d[o] || 255, Math.max(2, Math.ceil(ab * 255)));
     }
@@ -170,7 +189,7 @@ export function bauePapier() {
         m.userData.k = k;
       }
       m.position.y = UNTEN + (l - 0.5) * DICKE;
-      m.material.opacity = staerke;
+      m.material.opacity = staerke * (hell ? 0.42 : 1); // auf der hellen Scheibe genügt weniger
     });
   }
   function fertig() {
@@ -317,8 +336,16 @@ export function bauePapier() {
     male(o) {
       seiten.male(o);
       loecher = o.loecher;
+      hell = !!o.licht;
       tv.needsUpdate = th.needsUpdate = true;
+      if (hell) licht.forEach((t) => (t.needsUpdate = true));
     },
+    /** Wie stark die Lagen durchscheinen, 0 bis 1 */
+    durchlicht: (k) =>
+      durch.forEach((n, i) => {
+        n.visible = k > 0;
+        n.material.opacity = k * [1, 0.72][i];
+      }),
     /** Licht von hinten, 0 bis 1 */
     leuchte: (k) => (mv.emissiveIntensity = mh.emissiveIntensity = HELL + 0.35 * k),
     schattenAn: (an) => schatten.forEach((m) => (m.visible = an && m.visible)),

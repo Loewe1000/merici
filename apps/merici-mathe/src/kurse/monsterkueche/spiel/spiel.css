@@ -46,7 +46,7 @@
 #regeln .reihe { min-height: var(--t); }
 #frage { font-weight: 700; font-size: 1.1rem; line-height: 1.2; }
 #frage.neu { color: var(--nein); }
-#unten { display: grid; }
+#unten { display: grid; min-height: 6.45rem; } /* Platz für die Belege, auch bei nur einer Reihe Regeln: Das Bedienfeld wächst nie */
 #unten > * { grid-area: 1 / 1; min-width: 0; }
 #wahl.weg { visibility: hidden; }
 #wahl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
@@ -55,7 +55,7 @@
 .regel.lang .mathe { font-size: 1.22rem; }
 .regel.weg { background: transparent; border-color: var(--kante); color: #8d7a62; }
 .regel.weg::after { content: ""; position: absolute; inset: 0 14%; margin: auto; height: 2.5px; background: var(--nein); transform: rotate(-14deg); border-radius: 2px; }
-#belege { display: grid; align-content: center; gap: 0.35rem; font-size: 1.05rem; line-height: 1.3; }
+#belege { display: grid; align-content: center; gap: 0.3rem; font-size: 1rem; line-height: 1.2; }
 #belege b { font-weight: 700; }
 #belege .ja b { color: var(--ja); }
 #belege .nein b { color: var(--nein); }
@@ -68,6 +68,7 @@
 .schild.hinten span { display: block; line-height: 1.15; max-width: 5.2rem; margin: 0 auto; white-space: normal; text-wrap: balance; }
 .schild.an { background: var(--haupt); border-color: #0f403e; color: #fff; }
 .schild.satt { background: #fffaf0; color: #33261d; border-color: #c9a874; }
+.schild.gemeint { outline: 3px solid var(--haupt); outline-offset: 2px; }
 .schild.satt.an { border-color: var(--haupt); box-shadow: 0 0 0 1.5px var(--haupt); }
 
 #zaehler svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
@@ -110,10 +111,14 @@
   #regeln { padding-top: 0.45rem; gap: 0.35rem; }
   #wahl { gap: 0.4rem; }
   .regel { height: 44px; }
+  #frage { font-size: 0.95rem; } /* sonst brechen lange Namen um */
+  #regeln #nennen { padding-inline: 0.55rem; } /* als Hauptknopf nicht breiter als vorher */
+  #unten { min-height: 5rem; }
   .regel.lang .mathe { font-size: 1.08rem; }
-  #belege { font-size: 0.9rem; line-height: 1.2; gap: 0.25rem; }
+  #belege { font-size: 0.9rem; line-height: 1.05; gap: 0.2rem; }
   .schild { font-size: 0.95rem; padding: 0.1rem 0.5rem; }
   .schild span { display: block; line-height: 1.15; }
+  .eng:not(.fremd) .schild:not(.an), .eng.fremd .schild:not(.gemeint) { visibility: hidden; } /* Karte offen, die Bühne ist klein */
   .buch { padding: 0.7rem; }
   .buch h2 { font-size: 1.2rem; }
   .buch h2 span { font-size: 1rem; white-space: nowrap; margin-left: 0.2rem; }
@@ -130,6 +135,7 @@
   #regeln { width: auto; border: 0; padding: 0; gap: 0.25rem; }
   #wahl { gap: 0.3rem; }
   .regel { height: 44px; }
+  #unten { min-height: 0; }
   .regel .mathe { font-size: 1.3rem; }
   .regel.lang .mathe { font-size: 1.05rem; }
   #frage { font-size: 1rem; }

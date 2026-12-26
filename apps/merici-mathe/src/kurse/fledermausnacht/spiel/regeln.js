@@ -1,6 +1,7 @@
 // Regeln der Fledermausnacht ohne DOM und three.js. Alle Strecken sind ganze Zahlen in Hundertstel Kilometer (80 = 0,8 km).
 import { wuerfel } from "../../spielwerk/zufall.js";
-import { ANLAGEN } from "./karten.js";
+import { ANLAGEN, MITTE } from "./karten.js";
+import { lage } from "./lage.js";
 
 export const HOEHLE = 0;
 /** Plätze mit Faltern: Schlüssel → Artikel für die Sätze */
@@ -27,13 +28,13 @@ export function baueKarte(l) {
     spiegel = !!l.spiegel;
   return {
     orte: a.orte.map(([x, z], i) => ({
-      x: spiegel ? 16 - x : x,
+      x: spiegel ? 2 * MITTE.x - x : x,
       z,
       platz: i === HOEHLE ? "hoehle" : l.beeren?.[i] ? "beere" : l.plaetze[i - 1],
       falter: i === HOEHLE || l.beeren?.[i] ? 0 : l.falter[i - 1],
       beere: l.beeren?.[i] ?? 0,
     })),
-    wege: a.wege.map(([von, nach, bogen], i) => ({ von, nach, bogen: spiegel ? -bogen : bogen, d: l.laengen[i], meter: !!l.meter?.includes(i) })),
+    wege: a.wege.map(([von, nach], i) => ({ von, nach, d: l.laengen[i], meter: !!l.meter?.includes(i) })),
     kraft: l.kraft,
     naechte: l.naechte ?? 1,
     ziel: l.ziel,
@@ -121,7 +122,8 @@ export function heimkehren(k, st) {
     for (let s = h.ab, z = 0; s !== undefined && z++ < 99; s = s === st.ort ? undefined : von.get(s)) orte.unshift(s % n);
     return orte.slice(1);
   };
-  return { heim, wert, nurFalter, weg };
+  const plaetze = (m) => [...bit].reduce((s, [i, b]) => s + (m & b && st.falter[i] ? 1 << i : 0), 0); // Falterplätze als Bits der Orte
+  return { heim, wert, nurFalter, weg, plaetze };
 }
 /** Bestmöglicher Fang in `naechte` Nächten ab dem Abend st, mit einer Folge von Runden (Orte je Nacht) */
 export function bestes(k, st, naechte = 1) {
@@ -149,6 +151,34 @@ export function restDerNacht(k, st) {
   let b = null;
   for (const [m, h] of heim) if (!b || wert(m) > b.falter || (wert(m) === b.falter && h.rest > b.rest)) b = { falter: wert(m), rest: h.rest, h };
   return b && { falter: b.falter, weg: weg(b.h) };
+}
+/**
+ * Was vom Stand st aus, mitten in der Nacht, bis zum letzten Morgen noch geht: { falter (alle, die dann daheim sind), heute (neu dazu in dieser
+ * Nacht), weg (Orte bis zur Höhle) } oder null, wenn kein Heimweg mehr reicht. Bei gleichem Ausgang holt sie heute möglichst viel.
+ */
+export function aussicht(k, st) {
+  const faenge = (s) => {
+      const { heim, plaetze, weg } = heimkehren(k, s),
+        aus = new Map();
+      for (const [m, h] of heim) {
+        const p = plaetze(m);
+        if (!aus.has(p) || aus.get(p).h.rest < h.rest) aus.set(p, { h, weg });
+      }
+      return aus;
+    },
+    wert = (p) => st.falter.reduce((s, n, i) => s + ((p >> i) & 1 ? n : 0), 0);
+  let spaeter = new Set([0]);
+  if (st.nacht < k.naechte) {
+    const naechste = [...faenge(abend(k, st)).keys()];
+    for (let n = st.nacht; n < k.naechte; n++) spaeter = new Set([...spaeter].flatMap((a) => naechste.map((b) => a | b)));
+  }
+  let best = null;
+  for (const [p, { h, weg }] of faenge(st))
+    for (const q of spaeter) {
+      const guete = wert(p | q) * 1e6 + wert(p) * 1e4 + h.rest;
+      if (!best || guete > best.guete) best = { guete, p, q, h, weg };
+    }
+  return best && { falter: st.daheim + st.beutel + wert(best.p | best.q), heute: wert(best.p), weg: best.weg(best.h) };
 }
 /** Kürzester Heimweg von jedem Ort in Hundertstel */
 export function heimwege(k) {
@@ -185,7 +215,9 @@ export const KINDER = {
   halbe: { passt: (rest, d, h, k) => rest - d >= k.kraft * 0.4 },
   komma: { rest: (k, st, sieht) => (sieht ? st.rest : k.kraft + st.flug.reduce((s, f) => s + f.plus, 0) - falschPlus(st.flug.map((f) => f.d))),
     passt: (rest, d, h) => falschPlus([d, h]) <= rest },
-  augenmass: { laenge: (w) => w.gemalt, passt: (rest, d, h) => d + h <= rest },
+  // vergleichen die gezeichneten Wege mit den Augen, statt zu rechnen. streut: [Maßstab der Karte, jeder Weg]
+  augenmass: { laenge: (w) => w.gemalt, passt: (rest, d, h) => d + h <= rest, streut: [0.08, 0.1] },
+  scharfauge: { laenge: (w) => w.gemalt, passt: (rest, d, h) => d + h <= rest, streut: [0, 0.05] },
   ueberschlag: { laenge: (w) => Math.round(w.d / 50) * 50, passt: (rest, d, h) => d + h <= rest },
   // rundet jede Strecke auf Zehntel
   zehntel: { laenge: (w) => Math.round(w.d / 10) * 10, passt: (rest, d, h) => d + h <= rest },
@@ -193,17 +225,17 @@ export const KINDER = {
 };
 /** eine Nacht eines gedachten Kindes. Gibt den Stand am Morgen zurück */
 export function kindNacht(k, st, art, w, sieht = true) {
-  const kind = KINDER[art];
+  const kind = KINDER[art],
+    L = kind?.laenge ?? ((x) => x.d),
+    gefuehlt = { ...k, wege: k.wege.map((x) => ({ ...x, d: L(x) })) },
+    heim = heimwege(gefuehlt);
   for (let zug = 0; zug < 30 && st.phase === "unterwegs"; zug++) {
     const nb = nachbarn(k, st.ort);
     if (!kind) {
       st = fliege(k, st, w.wahl(nb).ort);
       continue;
     }
-    const L = kind.laenge ?? ((x) => x.d),
-      gefuehlt = { ...k, wege: k.wege.map((x) => ({ ...x, d: L(x) })) },
-      heim = heimwege(gefuehlt),
-      rest = kind.rest ? kind.rest(k, st, sieht) : sieht ? st.rest : k.kraft + st.flug.reduce((s, f) => s + f.plus - L(k.wege[f.weg]), 0),
+    const rest = kind.rest ? kind.rest(k, st, sieht) : sieht ? st.rest : k.kraft + st.flug.reduce((s, f) => s + f.plus - L(k.wege[f.weg]), 0),
       gut = nb.map((x) => ({ ...x, d: gefuehlt.wege[x.weg].d }))
         .filter((x) => x.ort !== HOEHLE && (st.falter[x.ort] || st.beeren[x.ort])
         && kind.passt(rest + 0, x.d, Math.max(0, heim[x.ort] - st.beeren[x.ort]), k));
@@ -224,10 +256,11 @@ export function messe(k, art, { partien = 200, saat = 5, sieht = true } = {}) {
   let sieg = 0,
     fang = 0;
   for (let p = 0; p < partien; p++) {
+    const gesehen = KINDER[art]?.streut ? mitAugenmass(k, w, ...KINDER[art].streut) : k;
     let st = beginn(k);
     for (let n = 1; ; n++) {
       const vor = st,
-        m = kindNacht(k, st, art, w, sieht),
+        m = kindNacht(gesehen, st, art, w, sieht),
         daheim = m.phase === "daheim";
       const ab = { nacht: n, daheim: daheim ? m.daheim : vor.daheim, falter: daheim ? m.falter : vor.falter };
       if (n >= k.naechte) {
@@ -242,22 +275,37 @@ export function messe(k, art, { partien = 200, saat = 5, sieht = true } = {}) {
 }
 const ALLE = Object.keys(PLAETZE).filter((p) => p !== "beere" && p !== "hoehle");
 /**
+ * Längen für einen Grundriss: jede mindestens so groß wie die Luftlinie, manche Wege schlängeln sich und sind dann länger.
+ * schritt: 5 = auch Hundertstel, 10 = nur Zehntel. weit: höchstens so vielfach wie die Luftlinie
+ */
+export function wuerfleLaengen(w, anlage, { schritt = 5, weit = 1.4, einheit = 6.2 + w.zahl() * 1.8 } = {}) {
+  const { orte, wege } = ANLAGEN[anlage];
+  return wege.map(([a, b]) => {
+    const c = Math.hypot(orte[a][0] - orte[b][0], orte[a][1] - orte[b][1]),
+      luft = (c / einheit) * (100 / schritt),
+      von = Math.ceil(luft - 0.2),
+      bis = Math.max(von, Math.floor(luft * (1 + (weit - 1) * Math.min(1, 4 / c)))); // lange Wege schwängen sonst zu weit aus
+    return Math.round(von + (bis - von) * w.zahl() ** 1.5) * schritt;
+  });
+}
+/** Alle Wege und Bauwerke haben quer und hochkant Platz */
+export const passtInsBild = (k) => lage(k).enge < 0.6 && lage(k, true).enge < 0.6;
+/**
  * Neue Karte, immer schaffbar: Das Ziel liegt knapp unter dem Bestwert und verlangt Beeren oder zwei Nächte.
- * Überschlagen und Raten reichen selten.
+ * Überschlagen, Augenmaß und Raten reichen selten.
  */
 export function zufallsLevel(saat) {
   const w = wuerfel(saat);
   let ersatz = null;
-  for (let v = 0; v < 90; v++) {
+  for (let v = 0; v < 400 && (v < 200 || !ersatz); v++) {
     const anlage = w.wahl(["kranz", "stern", "faecher", "wald"]),
-      a = ANLAGEN[anlage],
-      n = a.orte.length - 1,
+      n = ANLAGEN[anlage].orte.length - 1,
       naechte = w.zahl() < 0.4 ? 2 : 1,
       plaetze = w.mische(ALLE).slice(0, n),
       falter = plaetze.map(() => w.wahl([1, 1, 2, 2, 3])),
       beeren = {};
     for (const o of w.mische(plaetze.map((_, i) => i + 1)).slice(0, n > 7 ? 2 : 1)) (beeren[o] = w.ganz(8, 16) * 5), (falter[o - 1] = 0);
-    const laengen = a.wege.map(() => (w.zahl() < 0.45 ? w.ganz(3, 12) * 10 : w.ganz(6, 23) * 5)),
+    const laengen = wuerfleLaengen(w, anlage),
       meter = w.zahl() < 0.5 ? laengen.map((_, i) => i).filter(() => w.zahl() < 0.4) : [],
       l = { anlage, spiegel: w.zahl() < 0.5, plaetze, falter, beeren, laengen, meter, kraft: w.wahl([250, 280, 300, 320, 350]), naechte, ziel: 1 },
       k = baueKarte(l),
@@ -267,17 +315,22 @@ export function zufallsLevel(saat) {
     k.ziel = l.ziel = best.falter - 1;
     if (l.ziel < 4 || (naechte > 1 && bestes(k, beginn(k), 1).falter >= l.ziel)) continue;
     const kann = messe(k, "rechnet", { partien: 50 }).sieg;
-    if (kann < 0.55 && ersatz) continue;
-    const ohne = (art) => messe(k, art, { partien: 40, sieht: false }).sieg,
-      schlecht = Math.max(ohne("halbe") * 1.75, ohne("komma") * 1.75, ohne("ueberschlag"));
-    if (!ersatz || kann - schlecht > ersatz.wert) ersatz = { wert: kann - schlecht, l };
-    if (kann >= 0.55 && schlecht < 0.35) return l;
+    if (kann < 0.55 && v < 100) continue;
+    let ohne = 0; // so weit kommen Kinder, die nicht genau rechnen
+    for (const [art, zaehlt] of [["scharfauge", 0.8], ["ueberschlag", 1], ["komma", 1.75], ["halbe", 1.75]])
+      if (ohne < 0.35 || v >= 100) ohne = Math.max(ohne, zaehlt * messe(k, art, { partien: 40, sieht: false }).sieg);
+    const wert = kann - ohne,
+      gut = kann >= 0.55 && ohne < 0.35;
+    // Die Lage im Bild zu prüfen dauert am längsten, darum zuletzt. Erst nach vielen Versuchen zählt auch eine schwächere Karte
+    if ((!gut && (v < 100 || (ersatz && wert <= ersatz.wert))) || !passtInsBild(k)) continue;
+    if (gut) return l;
+    ersatz = { wert, l };
   }
   return ersatz.l;
 }
-/** Länge eines gezeichneten Wegs, auf die mittlere wirkliche Länge gebracht (für das Kind mit Augenmaß) */
-export function mitAugenmass(k) {
-  const g = k.wege.map((w) => Math.hypot(k.orte[w.von].x - k.orte[w.nach].x, k.orte[w.von].z - k.orte[w.nach].z)),
-    f = k.wege.reduce((s, w) => s + w.d, 0) / g.reduce((s, x) => s + x, 0);
-  return { ...k, wege: k.wege.map((w, i) => ({ ...w, gemalt: g[i] * f })) };
+/** So sieht ein Kind mit Augenmaß die Karte: ganze Karte und jeder Weg um etwa so viel falsch geschätzt */
+export function mitAugenmass(k, w, karte, weg) {
+  const irrt = (x) => 1 + x * (w.zahl() + w.zahl() + w.zahl() + w.zahl() - 2) * 1.73, // x: Streuung
+    alles = irrt(karte);
+  return { ...k, wege: k.wege.map((x) => ({ ...x, gemalt: x.d * alles * irrt(weg) })) };
 }

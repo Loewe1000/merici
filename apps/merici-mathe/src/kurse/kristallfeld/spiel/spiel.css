@@ -1,0 +1,105 @@
+/* Kristallfeld: dunkler Weltraum. Orange = m, Blau = b, Pink = Strahl und Hauptknopf. */
+:host {
+  color-scheme: dark;
+  --papier: #29214d;
+  --kante: #51478a;
+  --text: #f8eddd;
+  --leise: #cdc3df;
+  --druck: #3a3069;
+  --haupt: #d23b61;
+  --haupt-tief: #a82c4c;
+  --m: #ffb14d;
+  --b: #62c9ff;
+  --seite: 20rem;
+}
+#blatt { background: #191340; }
+button:focus-visible { outline-color: #fff; }
+.taste { background: transparent; }
+#ring { border-color: #fff; }
+#karte .v, #karte .mathe { font-size: 1.12em; }
+/* Die Karte liegt über dem Satz, darunter soll nichts hervorschauen */
+#blatt:has(#karte:not([hidden])) :is(#satz, #liste) { visibility: hidden; }
+.schritte .da { background: var(--text); }
+.farbe-m { color: var(--m); }
+.farbe-b { color: var(--b); }
+.strich { margin: 0 0.18em; }
+#zaehler b { font-size: 1.3em; }
+#zaehler .gut { color: #8fe3b0; }
+
+/* Bedienfeld: Satz, Gleichung mit Stellern, Feuern */
+#satz { min-height: 1.35em; }
+#satz:empty { display: block; }
+#satz .mathe { font-size: 1.1em; }
+#satz .br { font-size: 0.78em; }
+.gleichung { display: flex; align-items: center; font-size: 2.5rem; line-height: 1; }
+.gleichung > .v { padding: 0; }
+.gleichung > span { margin: 0 0.24em; }
+.steller.b { margin-left: 0.24em; }
+.steller { display: grid; justify-items: center; }
+.steller button { position: relative; width: 4.4rem; height: 1.9rem; display: grid; place-items: center; border-radius: 0.5rem; border: 1.5px solid var(--kante); color: inherit; }
+.steller button::before { content: ""; position: absolute; width: max(100%, 48px); height: 46px; }
+.steller button:first-child::before { bottom: -2px; }
+.steller button:last-child::before { top: -2px; }
+.steller button:active { background: var(--druck); }
+.steller button[aria-disabled="true"] { opacity: 0.35; }
+.steller svg { width: 1.5rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.steller output { height: 3.6rem; display: grid; align-items: center; column-gap: 0.12em; }
+.steller output span { white-space: nowrap; }
+.steller.m { color: var(--m); margin-left: 0.06em; }
+.steller.b { color: var(--b); }
+.steller.m output { grid-template-columns: 0.62em minmax(0.6em, auto) 0.2em; justify-items: center; }
+.steller.b output { grid-template-columns: 0.98em 0.55em; justify-items: center; }
+.steller .br { font-size: 0.66em; display: flex; margin: 0; }
+#feuern { flex-direction: column; gap: 0; height: auto; min-height: max(56px, 4.4rem); line-height: 1.15; }
+#feuern small { font-size: 1rem; font-weight: 500; }
+#feuern[aria-disabled="true"] { opacity: 0.45; }
+
+/* Schilder auf der Tafel */
+.chip, .spur, .plus { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; line-height: 1.1; }
+.chip { min-width: 1.7em; padding: 0.12em 0.35em; border-radius: 0.35em; text-align: center; font: 400 1.35rem/1.1 "Mathe", sans-serif; color: #1d1433; }
+.chip.b { background: var(--b); }
+.chip.rechts, .chip.hoch { background: var(--m); }
+.chip.daneben { background: #fff; z-index: 1; }
+.chip .br { font-size: 0.74em; }
+.spur { padding: 0.12em 0.4em; border-radius: 0.35em; background: #1d1a4bd9; font-size: 1.3rem; }
+#liste { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.35rem; }
+#schilder #liste { position: absolute; }
+#pult #liste { flex: none; height: 3.7rem; justify-content: center; }
+#liste .spur { position: static; transform: none; background: #1d1a4b; padding: 0.05rem 0.5rem; font-size: 1.15rem; line-height: 1.5rem; display: flex; align-items: center; gap: 0.35rem; }
+#liste .spur::before { content: ""; width: 1rem; height: 3px; border-radius: 2px; background: currentColor; }
+#liste.viele { row-gap: 0.15rem; }
+#pult #liste.viele { height: auto; }
+#liste.viele .spur { font-size: 0.98rem; line-height: 1.25rem; padding: 0 0.35rem; }
+.plus { font: 700 calc(1.5rem + var(--stark) * 0.16rem)/1 Jost, sans-serif; color: #fff; padding: 0.08em 0.3em; border-radius: 0.4em; background: #1d1a4bcc; animation: plopp 0.22s ease-out; transition: opacity 0.35s; }
+.plus.minus { color: #ff9a9f; }
+.plus.weg { opacity: 0; }
+@keyframes plopp { from { scale: 0.4; } 60% { scale: 1.15; } }
+
+@media (orientation: landscape) and (min-height: 501px) {
+  #pult { inset: auto auto 0.8rem 50%; translate: -50% 0; width: min(54rem, 100% - 1.6rem); flex-direction: row; align-items: center; gap: 1.2rem; padding: 0.6rem 1.1rem; }
+  #satz { flex: 1 1 0; text-align: left; }
+  #feld { flex: none; gap: 1.6rem; }
+}
+@media (orientation: portrait) and (min-width: 561px) {
+  #feld { gap: 3rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #pult { min-height: 13.7rem; }
+  #name { font-size: 1.05rem; }
+  #satz { min-height: 3.1em; display: grid; align-content: center; }
+  .gleichung { font-size: 2.1rem; }
+  .gleichung > span { margin: 0 0.12em; }
+  .steller.b { margin-left: 0.1em; }
+  .steller button { width: 3.7rem; height: 2.1rem; }
+  #feld { justify-content: space-between; gap: 0.4rem; }
+  .steller output { height: 3.2rem; }
+  .plus { font-size: calc(1.1rem + var(--stark) * 0.1rem); }
+  #feuern { min-width: 0; padding: 0.4rem 0.8rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gleichung { font-size: 2rem; }
+  .steller output { height: 3rem; }
+  #satz { min-height: 3.75em; display: grid; align-content: center; }
+  #feuern { min-height: 48px; width: 100%; flex-direction: row; gap: 0.6rem; }
+  .plus { font-size: calc(1.1rem + var(--stark) * 0.1rem); }
+}

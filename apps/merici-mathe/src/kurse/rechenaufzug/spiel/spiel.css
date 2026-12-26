@@ -103,9 +103,7 @@ header {
 }
 #term .satz {
   font:
-    400 2.3rem/1 "Mathe",
-    "Latin Modern Math",
-    serif;
+    400 2.3rem/1 "Mathe", sans-serif;
   display: inline-flex;
   align-items: center;
   height: 100%;
@@ -170,9 +168,7 @@ header {
   flex: none;
   border-radius: 50%;
   font:
-    400 1.75rem/1 "Mathe",
-    "Latin Modern Math",
-    serif;
+    400 1.75rem/1 "Mathe", sans-serif;
   display: grid;
   place-items: center;
   border: 2px solid var(--kante);
@@ -368,6 +364,10 @@ header {
 .etage.spuk {
   background: #3f6f78;
   color: #eafffb;
+}
+.etage.gemeint {
+  background: var(--gold);
+  box-shadow: 0 0 0 2.5px var(--haupt);
 }
 .etage.leer {
   opacity: 0.4;
@@ -657,4 +657,9 @@ header {
     grid-template-columns: repeat(7, 44px);
     gap: 4px;
   }
+}
+/* Am Handy ist die Karte flach, damit vom Haus und vom Ring möglichst viel zu sehen bleibt */
+@media (orientation: portrait) and (max-width: 560px), (max-height: 500px) {
+  #karte { padding: 0.5rem 0.9rem 0.2rem; }
+  #karte p { margin: 0; line-height: 1.25; }
 }

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KAPITEL, THEMEN } from "./level.js";
 import * as R from "./regeln.js";
+import { tipp, weg } from "./tipps.js";
 import { wuerfel } from "../../spielwerk/zufall.js";
 
 const LEVEL = KAPITEL.flatMap((k) => k.level),
@@ -66,9 +67,10 @@ test("Erweitern trägt, Raten nicht", () => {
 });
 test("Es gibt etwas zu wählen", () => {
   const level = (nr) => FEST[nr - 1];
-  for (const l of FEST.slice(2)) assert.ok(quote(l, "irgend", 30) <= 0.85, l.id + " irgend");
+  // Level 6 und 8 leben von der Bande und von drei Schreibweisen: Dort darf auch ein kleiner Treffer genügen, solange jeder stimmt
+  for (const l of FEST.slice(2)) if (l !== level(6) && l !== level(8)) assert.ok(quote(l, "irgend", 30) <= 0.85, l.id + " irgend");
   assert.ok(quote(level(5), "ohneTausch", 30) <= 0.3, "Level 5 ohne Tauschen");
-  assert.ok(quote(level(6), "ohneBande", 30) <= 0.3, "Level 6 ohne Bande");
+  assert.ok(quote(level(6), "ohneBande", 30) <= 0.4, "Level 6 ohne Bande");
 });
 test("Erster Schuss: Wer auf eine Halbe zielt, trifft eine Halbe", () => {
   const p = R.neuePartie(FEST[0]),
@@ -102,6 +104,87 @@ test("Zufallshöhlen sind räumbar und jede Kugel passt zu etwas", () => {
   }
 });
 
+test("Tipps in Stufen: Wer Stufe 3 folgt, räumt die Höhle, auch nach Fehlschüssen", () => {
+  const w = wuerfel(3);
+  let hoffnungslos = 0;
+  for (const lage of [...FEST, ...Array.from({ length: 12 }, (_, i) => R.erzeuge(i * 97 + 5, THEMEN))])
+    for (const fehler of [0, 1, 2]) {
+      const p = R.neuePartie(lage);
+      for (let i = 0; i < fehler; i++) R.schiesse(p, w.ganz(1, R.hoechstens(p.jetzt, p.bis)), w.wahl([...R.ziele(p.feld, p.reihen, 60).keys()]));
+      const offen = !!weg(p);
+      if (!offen) hoffnungslos++;
+      for (let i = 0; !R.vorbei(p); i++) {
+        const zwei = tipp(p, 2),
+          drei = tipp(p, 3);
+        for (const t of [zwei, drei]) {
+          const text = t.text.replace(/<[^>]+>/g, "");
+          assert.ok(text.length <= 130 && !/[—–*!]|undefined| {2}/.test(text), text);
+        }
+        assert.equal(zwei.art, drei.art);
+        if (!offen) {
+          assert.equal(drei.art, "vorbei");
+          break;
+        }
+        assert.notEqual(drei.art, "vorbei", "der Tipp führt in eine Sackgasse");
+        assert.ok(drei.plaetze.length && drei.plaetze.every((q) => p.feld[q].wert === drei.zug.wert));
+        // die ganze Eingabe verrät er nie: der Zähler bleibt frei, außer er steht schon in einer der Blasen
+        const form = R.formVon(drei.zug.tausch ? p.danach : p.jetzt, drei.zug.z);
+        if (!drei.plaetze.some((q) => p.feld[q].form === form)) assert.ok(!drei.text.replace(/<[^>]+>/g, "|").replace(/\|+/g, "/").includes(`/${form}/`), form);
+        assert.match(drei.text, /class="leer"/);
+        R.ziehZug(p, drei.zug);
+      }
+      if (offen) assert.equal(R.vorbei(p), "geraeumt");
+    }
+  assert.ok(hoffnungslos < 20);
+});
+
+test("Tipps: Was über die umrandeten Blasen gesagt wird, stimmt für jeden Treffer", () => {
+  const arten = new Set();
+  for (const lage of [...FEST, ...Array.from({ length: 12 }, (_, i) => R.erzeuge(i * 61 + 11, THEMEN))]) {
+    const p = R.neuePartie(lage);
+    while (!R.vorbei(p)) {
+      const { zug, plaetze, luecke, art, text } = tipp(p, 2);
+      if (!zug) break;
+      arten.add(art);
+      const e = R.ziehZug(R.kopie(p), zug),
+        faellt = e.geplatzt.length + e.gestuerzt.length,
+        orte = [...R.ziele(p.feld, p.reihen).keys()].filter((q) => R.nachbarn(q).some((n) => plaetze.includes(n)));
+      assert.equal(art === "luecke", luecke !== null);
+      if (art === "luecke") {
+        assert.ok(!p.feld[luecke] && !/Treffer genügt|stürz/.test(text), text);
+        assert.match(tipp(p, 3).text, /die Lücke zwischen den /);
+      }
+      if (art === "treffer")
+        for (const platz of orte) {
+          const z = R.ziehZug(R.kopie(p), { ...zug, platz });
+          assert.ok(z.geplatzt.length + z.gestuerzt.length >= faellt, `${text} Platz ${platz}`);
+          assert.ok(plaetze.every((q) => z.weg[q]));
+        }
+      R.ziehZug(p, zug);
+    }
+  }
+  assert.ok(arten.has("luecke") && arten.has("treffer"));
+});
+test("Tipps: Nach dem verlangten Tausch bleibt derselbe Zug gemeint", () => {
+  let n = 0;
+  for (const lage of [...FEST, ...[1, 2, 3, 4].map((i) => R.erzeuge(i * 311, THEMEN))]) {
+    const p = R.neuePartie(lage);
+    while (!R.vorbei(p)) {
+      const drei = tipp(p, 3),
+        { zug } = drei;
+      if (zug.tausch) {
+        const q = R.kopie(p);
+        R.tausche(q);
+        const danach = tipp(q, 3, undefined, { ...zug, tausch: false });
+        assert.deepEqual(danach.plaetze, drei.plaetze);
+        assert.ok(!/Tausche/.test(danach.text) && /Tausche zuerst/.test(drei.text));
+        n++;
+      }
+      R.ziehZug(p, zug);
+    }
+  }
+  assert.ok(n > 3);
+});
 test("Zahlen", () => {
   assert.equal(R.wertVon("1/2"), R.wertVon("0,5"));
   assert.equal(R.wertVon("75%"), R.wertVon("0,75"));

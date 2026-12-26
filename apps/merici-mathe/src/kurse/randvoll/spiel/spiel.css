@@ -26,6 +26,9 @@
   #blatt:not(.giesst):has(#karte:not([hidden])) #satz { visibility: hidden; }
 }
 @media (orientation: portrait) and (max-width: 560px) {
+  /* Drei Zeilen Tipp sollen den Krug mit dem Ring nicht anschneiden */
+  #karte { padding: 0.45rem 0.9rem 0.3rem; }
+  #karte p { font-size: 1.1rem; line-height: 1.3; margin-bottom: 0.1rem; }
   #pult { min-height: 6.2rem; }
   #satz { font-size: 1.1rem; line-height: 1.45; }
   /* Der Stand rückt auf das Vordach, damit der Name des Levels ganz zu lesen ist */

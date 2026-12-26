@@ -4,6 +4,8 @@
 }
 #blatt { background: #bcdcdc; }
 #feld { gap: 1.4rem; }
+#reihe { display: flex; align-items: center; gap: 0.8rem; }
+#reihe > span { font-size: 1.1rem; font-weight: 500; color: var(--leise); }
 #folge { display: flex; gap: 0.5rem; }
 .platz { position: relative; width: 3.6rem; height: 3.6rem; min-width: 44px; min-height: 44px; border-radius: 0.6rem; border: 1.5px solid var(--holz); background: #f3dfc2; color: #5c3216; font-size: 1.7rem; font-weight: 700; display: grid; place-items: center; padding-top: 0.5rem; opacity: 1 !important; }
 .platz small { position: absolute; left: 0.35rem; top: 0.15rem; font-size: 0.95rem; line-height: 1.2; font-weight: 500; color: var(--leise); }
@@ -11,11 +13,14 @@
 .platz.dran { background: #24506e; color: #fff; border-color: #24506e; }
 .platz.dran small { color: #dcebf2; }
 .platz:not(.leer) { touch-action: none; }
+.platz.wartet { color: transparent; }
+.platz.fliegt { position: absolute; z-index: 5; pointer-events: none; margin: 0; }
+.platz.fliegt small { visibility: hidden; }
 .platz.gezogen { z-index: 3; box-shadow: 0 4px 10px rgba(40, 30, 15, 0.28); }
 .platz.ablage { border-color: var(--haupt); background: #dcebf0; }
 #tasten { display: flex; gap: 0.6rem; align-items: center; }
 #tasten .taste { height: 3.4rem; }
-#tasten .haupt:disabled { opacity: 1; background: #a9b4b6; }
+#tasten .haupt:disabled, #tasten .haupt.matt { opacity: 1; background: #a9b4b6; }
 .kurz-text { display: none; }
 .vorrat { display: inline-flex; align-items: center; margin-left: 0.5rem; }
 .tropfen { width: 1.15rem; height: 1.15rem; margin-right: 0.15rem; fill: #2b86a6; }
@@ -32,6 +37,13 @@
 .ziel b { font-size: 1.4rem; }
 .torknopf { pointer-events: auto; width: max(48px, 3.1rem); height: max(48px, 3.1rem); border-radius: 50%; background: #fff6e2; border: 3px solid var(--holz); color: #5c3216; font: 700 1.5rem/1 Jost, system-ui, sans-serif; display: grid; place-items: center; }
 .torknopf:active { background: #f3dfc2; }
+.torknopf small { position: absolute; left: 50%; top: calc(100% - 0.45rem); transform: translateX(-50%); padding: 0.1rem 0.45rem 0.15rem; border-radius: 0.5rem; background: #24506e; color: #fff; font-size: 1.05rem; line-height: 1.1; font-weight: 600; white-space: nowrap; }
+.torknopf small:empty { display: none; }
+.torknopf::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid #fff; opacity: 0; pointer-events: none; }
+.torknopf.lockt::after { animation: ring 2s ease-out infinite; }
+.torknopf.winkt::after { animation: ring 0.9s ease-out 2; }
+@keyframes ring { 0% { opacity: 0.95; transform: none; } 60%, 100% { opacity: 0; transform: scale(1.75); } }
+@media (prefers-reduced-motion: reduce) { .torknopf::after { animation: none !important; } }
 .torknopf:disabled { opacity: 1; cursor: default; }
 .laeuft .torknopf { visibility: hidden; }
 .formel { background: var(--papier); border: 1.5px solid var(--kante); border-radius: 0.6rem; padding: 0.35rem 0.7rem; font-size: 1.7rem; line-height: 1.1; display: flex; align-items: center; z-index: 2; }
@@ -70,6 +82,12 @@
 .formel.da .wert { visibility: visible; }
 .doppelt { font: 500 1.05rem/1 Jost, system-ui, sans-serif; color: #4a3f33; background: #e6dfd1; border-radius: 0.3rem; padding: 0.15rem 0.35rem 0.2rem; text-align: center; }
 #karte .mathe { font-size: 1.4em; }
+#karte.oben:not([hidden]) { display: flex; align-items: center; gap: 0.9rem; padding: 0.4rem 0.6rem 0.4rem 0.9rem; } /* flach über den Toren, die Knöpfe daneben */
+#karte.oben p { flex: 1; margin: 0; font-size: 1.08rem; line-height: 1.25; }
+#karte.oben .mathe { font-size: 1.3em; }
+#karte.oben footer { flex-direction: column; align-items: stretch; gap: 0; min-height: 0; text-align: center; }
+#karte.oben .haupt { margin: 0; }
+#karte.oben .schritte { order: 1; justify-content: center; margin: 0.35rem 0 0; }
 @media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) { .doppelt { font-size: 0.875rem; } }
 @media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
   .ziel small { display: none; } /* steht im Satz, die Richtung zeigt der grüne Bereich */
@@ -81,4 +99,8 @@
   header { gap: 0.25rem; }
   .vorrat { margin-left: 0.1rem; }
   #zaehler:not(:empty) { padding-left: 0.45rem; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #reihe > span { display: none; } /* steht im Satz */
+  .torknopf small { font-size: 0.875rem; padding: 0 0.3rem 0.05rem; }
 }

@@ -157,6 +157,11 @@ export function baueSchilder(r, sz) {
       wochen = Array.from({ length: ende + 1 }, (_, i) => ({ a: i / ende, el: kasten(marken, "marke", i) }));
       ordne();
     },
+    /** Schilder neu beschriften, liste wie bei neu: [html] */
+    schreibe(liste) {
+      zahlen.forEach((z, i) => (z.el.innerHTML = liste[i]));
+      ordne();
+    },
     /** Schilder zu ihren Stellen oder zurück unter das Glas */
     glas(an) {
       if (imGlas === an) return;
@@ -168,7 +173,11 @@ export function baueSchilder(r, sz) {
     /** Schild i der Fliegen: art „rot“, „blau“, „fehlt“ oder leer */
     faerbe(i, art) {
       const z = zahlen.filter((q) => !q.spinne)[i];
-      z.el.className = "zahl " + art;
+      z.el.className = "zahl " + art + (z.gemeint ? " gemeint" : "");
+    },
+    /** Diese Fliegen (Nummern) meint der offene Tipp */
+    meine(liste) {
+      zahlen.filter((q) => !q.spinne).forEach((z, i) => z.el.classList.toggle("gemeint", (z.gemeint = liste.includes(i))));
     },
     spinne: (i, an) => zahlen.filter((q) => q.spinne)[i].el.classList.toggle("getroffen", an),
     /** Landezahl über der Leine */
@@ -185,6 +194,8 @@ export function baueSchilder(r, sz) {
       ordneLande();
     },
     blass: (an) => feld.classList.toggle("blass", an),
+    /** Stehen Landezahlen über der Leine? */
+    gelandet: () => lande.length > 0,
     landeWeg() {
       for (const l of lande) (l.el.remove(), l.faden.remove());
       lande = [];

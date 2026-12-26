@@ -16,7 +16,7 @@ export const KAPITEL = [
     level: [
       {
         id: "schleuse-1",
-        name: "Zwei Öffnungen",
+        name: "Zwei Züge",
         laeufe: 4,
         schleusen: [s([12, 2, 8], 1, 2, min(8)), s([6, 2, 14], 1, 2, min(9)), s([10, 8, 8, 16], 1, 2, min(10))],
         text: "Bring das Boot mit 4 Läufen durch 3 Schleusen. Die Reihenfolge der Tore entscheidet.",
@@ -24,7 +24,7 @@ export const KAPITEL = [
       },
       {
         id: "schleuse-2",
-        name: "Drei Öffnungen",
+        name: "Drei Züge",
         laeufe: 5,
         schleusen: [s([4, 6, 14, 16], 1, 3, min(11.5)), s([6, 12, 14, 4], 3, 3, min(9.5))],
         text: "Jetzt darfst du dreimal öffnen. Bring das Boot mit 5 Läufen durch 2 Schleusen.",
@@ -57,7 +57,7 @@ export const KAPITEL = [
         name: "Fünf Becken",
         laeufe: 6,
         schleusen: [s([6, 14, 2, 4, 16], 2, 4, min(9)), s([2, 10, 16, 12, 4], 2, 4, max(9.5))],
-        text: "5 Becken und 4 Öffnungen. Bring das Boot mit 6 Läufen durch 2 Schleusen.",
+        text: "5 Becken, und du darfst viermal öffnen. Bring das Boot mit 6 Läufen durch 2 Schleusen.",
         tipp: "Ein Tor am Boot bringt es auf halben Weg zum Nachbarbecken. Bereite ein Nachbarbecken vorher gut vor.",
       },
       {

@@ -9,7 +9,9 @@
 import type { Config } from "@app/server/config.ts";
 import { all, get, type Db, type UserRow } from "@app/server/db.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
+import { settingsOfStudent } from "./course-settings.ts";
 import { ensureCourseLabsTable } from "./course-schema.ts";
+import type { KursWerte } from "../src/shared/kurs-einstellung.ts";
 import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { readPublished } from "@schule/kern/server/entwurf.ts";
 import { isDraftCourseLevel, type CourseDraftFlags } from "@schule/kern/src/shared/entwurf.ts";
@@ -92,6 +94,8 @@ export interface CourseAccess {
   visibleCourseIds: string[];
   /** Kurse, in denen das freie Experimentieren (Labor) offen ist: Lehrkraft/Demo/Voreinstellung „offen“ alle Labor-Kurse, sonst die Freischaltung der Klasse (course_labs) für sichtbare Kurse. */
   openLabCourseIds: string[];
+  /** Einstellungen, die eine Klasse des Kindes festgelegt hat (Kurs → Einstellung → Wert); fehlt, wenn es keine gibt. */
+  settings?: KursWerte;
   /** Für gesperrte Level: warum. */
   locked: Record<string, "not_released" | "sequence">;
   /** Nur für Admins: Level, die noch Entwurf sind (sichtbar mit Abzeichen „Entwurf“; für alle anderen fehlen sie ganz). */
@@ -188,7 +192,9 @@ export function courseAccess(db: Db, config: Pick<Config, "coursesOpenByDefault"
   // Entwürfe: für Admins mit Abzeichen, für alle anderen gar nicht da
   const available = seesDrafts || allDrafts.size === 0 ? COURSE_TASKS : COURSE_TASKS.filter((task) => !allDrafts.has(task.id));
   const aus = abgewaehlteLevel(db, user);
-  const info = { ...(seesDrafts && allDrafts.size > 0 ? { draftTaskIds: [...allDrafts] } : {}), ...(aus.size > 0 ? { abgewaehlt: [...aus] } : {}) };
+  // auch im Demo-Modus und bei „alles offen“; Lehrkräfte sind in keiner Klasse Kind und bekommen nichts Festes
+  const settings = settingsOfStudent(db, user.id);
+  const info = { ...(Object.keys(settings).length > 0 ? { settings } : {}), ...(seesDrafts && allDrafts.size > 0 ? { draftTaskIds: [...allDrafts] } : {}), ...(aus.size > 0 ? { abgewaehlt: [...aus] } : {}) };
   if (everything) {
     const offen = user.role === "teacher" ? available : available.filter((task) => !aus.has(task.id));
     const locked: CourseAccess["locked"] = Object.fromEntries(available.filter((task) => !offen.includes(task)).map((task) => [task.id, "not_released" as const]));

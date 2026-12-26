@@ -1,10 +1,12 @@
 // Ablauf und Bedienung: Netz wählen, vier Pfosten stecken, fangen. Regeln in regeln.js, Bild in szene.js und zeichnung.js.
 import { neueSaat } from "../../spielwerk/zufall.js";
+import { neueLage } from "./erzeuger.js";
+import { gehtNoch, hole } from "./loeser.js";
 import {
-  ECKE, FADEN, NETZE, alsPunkt, erzeuge, fertig, gleichLang, grundText, keinViereck, neuePartie, ordne, parallel, pfeil, rechterWinkel, schritte,
-    wirf,
+  ECKE, FADEN, NETZE, alsPunkt, fertig, gleichLang, grundText, keinViereck, neuePartie, ordne, parallel, pfeil, rechterWinkel, schritte, wirf,
 } from "./regeln.js";
-import { gehtNoch } from "./loeser.js";
+import { rutsche } from "./rutschen.js";
+import { rat, tippGruppe, tippPfosten } from "./tipps.js";
 import { baueZeichnung } from "./zeichnung.js";
 
 // Sinnbilder der Netze, bewusst gedreht: Ein Quadrat bleibt auch schräg ein Quadrat
@@ -25,6 +27,7 @@ function sinnbild(art) {
 }
 const SPULE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="garn" d="M5 6h10v8H5z"/><path class="holz" d="M3 3.5h14v2.6H3zM3 13.9h14v2.6H3z"/></svg>',
   WURM = '<svg viewBox="0 0 20 24" aria-hidden="true"><circle class="bauch" cx="10" cy="16" r="6.4"/><circle class="kopf" cx="10" cy="7.6" r="5"/><circle class="auge" cx="8" cy="7.4" r="1.5"/><circle class="auge" cx="12" cy="7.4" r="1.5"/></svg>';
+const KREUZ = '<svg viewBox="0 0 48 48" aria-hidden="true"><path class="kreuz strich" d="M13 13L35 35M35 13L13 35"/></svg>';
 const mal = (n) => (n === 1 ? "einmal" : n === 2 ? "zweimal" : "dreimal");
 /** Doppelt getippt zählt einmal, sonst überspringt „Weiter“ ein Level */
 const einmal = (tu) => { let da = false; return () => void (da || ((da = true), tu())); };
@@ -52,6 +55,10 @@ export function baueSpiel(r, s) {
     zieht = null, // Pfosten unter dem Finger
     nurHier = null, // Einführung: { netz } nur dieses Netz, { punkte } nur diese Pfosten, { fangen } nur der Knopf
     verloren = "", // Satz, sobald feststeht, dass die letzten Netze nicht mehr reichen
+    kreuzAb = 0,
+    kreuze = [], // Merkhilfe des Kindes: Gitterpunkte
+    merkt = false, // ein Tipp aufs Feld setzt ein Kreuz statt eines Pfostens
+    ratJetzt = null, // { zug, wahl, t } einmal gerechneter Rat für die Tippstufen 2 und 3
     neustartAb = 0, // „Leeren“ wird zu „Neustart“: ein Doppeltipp soll die Partie nicht löschen
     raffer = 1;
 
@@ -60,11 +67,14 @@ export function baueSpiel(r, s) {
     igelBei = (p) => pa.igel.find((g) => !g.versteckt && g.ort[0] === p[0] && g.ort[1] === p[1]),
     belegt = () => [...pa.wuermer.filter((v) => !v.weg).map((v) => v.ort), ...pa.igel.filter((g) => !g.versteckt).map((g) => g.ort)],
     ziel = () => lage.ziel,
+    mitKreuzen = () => !!(lage.pfeile || lage.versteckt),
+    kreuzBei = (p) => kreuze.findIndex((q) => String(q) === String(p)),
     /** Mit Faltern dabei sind es Tiere */
     wuermchen = (n) => `${n} ${lage.pfeile?.length > 1 ? (n === 1 ? "Tier" : "Tiere") : "Würmchen"}`;
 
   // ------------------------------------------------------------ Anzeige
   function grundsatz() {
+    if (merkt) return r.satz("<b>Kreuze</b> Tippe auf Punkte, die du dir merken willst. Noch ein Tipp nimmt das Kreuz weg.");
     if (wahl >= 0) return r.satz(`<b>${NETZE[pa.netze[wahl].art].name}</b> ${NETZE[pa.netze[wahl].art].regel}`);
     const rest = pa.wuermer.length - pa.gefangen;
     if (geschafft) return r.satz(`Das Ziel ist erreicht. ${rest === 1 ? `${wuermchen(1)} fliegt` : `${wuermchen(rest)} fliegen`} noch.`);
@@ -82,7 +92,7 @@ export function baueSpiel(r, s) {
   }
   function zeigeNetze() {
     $("netze").innerHTML = "";
-    $("blatt").classList.toggle("viele", pa.netze.length > 3); // am Handy quer dann zwei Reihen
+    $("blatt").classList.toggle("viele", pa.netze.length + mitKreuzen() > 3); // am Handy quer dann zwei Reihen
     pa.netze.forEach((n, i) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -94,10 +104,33 @@ export function baueSpiel(r, s) {
       b.addEventListener("click", () => waehle(i));
       $("netze").append(b);
     });
+    if (!mitKreuzen()) return;
+    const k = document.createElement("button");
+    k.type = "button";
+    k.id = "kreuze";
+    k.className = "netz" + (merkt ? " an" : "");
+    k.setAttribute("aria-pressed", String(merkt));
+    k.innerHTML = `${KREUZ}<span class="wort">Kreuze</span>`;
+    k.addEventListener("click", () => {
+      if (laeuft || vorbei || (nurHier && !nurHier.kreuz)) return;
+      klang.tipp();
+      merkt = !merkt || !!nurHier;
+      fehlerWeg();
+      zeigeNetze();
+      zeigeTasten();
+      viereckHinweis() || grundsatz();
+    });
+    $("netze").append(k);
   }
   function zeigeTasten() {
     const e = punkte.length === 4 && !keinViereck(punkte.map((p) => p.ort));
     $("fangen").disabled = laeuft || !e || wahl < 0;
+    if (merkt) {
+      $("leeren").textContent = "Leeren";
+      $("leeren").disabled = laeuft || !kreuze.length;
+      $("fertig").hidden = !geschafft || vorbei;
+      return;
+    }
     const neustart = !punkte.length && !geschafft && !nurHier && (pa.zug > 0 || pa.faden < FADEN);
     if (neustart && $("leeren").textContent !== "Neustart") neustartAb = performance.now() + 700;
     $("leeren").textContent = neustart ? "Neustart" : "Leeren";
@@ -140,9 +173,10 @@ export function baueSpiel(r, s) {
   // ------------------------------------------------------------ Handeln
   function waehle(i) {
     if (laeuft || vorbei || pa.netze[i].fang !== null) return;
-    if (nurHier?.netz !== undefined && nurHier.netz !== i) return;
+    if (nurHier?.kreuz || (nurHier?.netz !== undefined && nurHier.netz !== i)) return;
     klang.tipp();
-    wahl = wahl === i && !nurHier ? -1 : i;
+    wahl = wahl === i && !nurHier && !merkt ? -1 : i;
+    merkt = false;
     fehlerWeg();
     zeigeNetze();
     zeigeTasten();
@@ -150,11 +184,29 @@ export function baueSpiel(r, s) {
   }
   /** Vier Pfosten, aber kein Viereck: gleich sagen, warum. Das kostet nichts */
   function viereckHinweis() {
+    if (merkt) return false;
     const k = punkte.length === 4 && keinViereck(punkte.map((p) => p.ort));
     if (!k) return false;
     if (k.art === "reihe") r.satz(`${k.punkte.slice(0, 2).map(alsPunkt).join(", ")} und ${alsPunkt(k.punkte[2])} liegen auf einer Geraden. So entsteht kein Viereck.`, true);
     else r.satz(`Der Pfosten bei ${alsPunkt(k.punkte[0])} steht zu weit innen. So bekommt das Netz eine Delle.`, true);
     return true;
+  }
+  /** Kreuz setzen oder wegnehmen */
+  function setzeKreuz(p) {
+    const i = kreuzBei(p), soll = nurHier?.kreuz;
+    if (soll && String(p) !== String(soll)) {
+      klang.tipp();
+      const von = nurHier.von;
+      return r.satz(`Das ist der Punkt ${alsPunkt(p)}. Zähle von ${alsPunkt(von)} aus ${schritte([soll[0] - von[0], soll[1] - von[1]])}.`, true);
+    }
+    if (i >= 0 && performance.now() - kreuzAb < 350) return; // Doppeltipp
+    if (i >= 0) kreuze.splice(i, 1);
+    else kreuze.push(p);
+    kreuzAb = performance.now();
+    klang.ton(i >= 0 ? 300 : 620, { dauer: 0.07, staerke: 0.07, art: "triangle" });
+    zeichne.kreuze(kreuze);
+    zeigeTasten();
+    grundsatz();
   }
   function stecke(p) {
     punkte.push({ nr: nummer++, ort: p, seit: performance.now() });
@@ -177,6 +229,7 @@ export function baueSpiel(r, s) {
     if (laeuft || vorbei || zieht || e.button > 0) return;
     const p = zuPunkt(e);
     if (!p) return;
+    if (merkt) return setzeKreuz(p);
     const da = punkte[nrBei(p)]; // der nächste Gitterpunkt entscheidet, sonst greift man am Handy den Nachbarn
     if (nurHier) {
       if (da || !fehlt()) return;
@@ -189,12 +242,12 @@ export function baueSpiel(r, s) {
       if (!fehlt() && nurHier.dann) nurHier = { punkte: nurHier.dann }; // gleich weiter, die Karte folgt erst einen Moment später
       return geaendert();
     }
-    if (da) zieht = { nr: da.nr, neu: false, bewegt: false, id: e.pointerId };
+    if (da) zieht = { nr: da.nr, neu: false, bewegt: false, id: e.pointerId, ab: [e.clientX, e.clientY] };
     else {
       if (igelBei(p)) return klang.tipp(), r.satz(`Bei ${alsPunkt(p)} schläft ein Igel. Dort kann kein Pfosten stehen.`, true);
       if (punkte.length === 4) return r.satz("Alle vier Pfosten stehen. Ziehe einen weiter oder tippe ihn an, um ihn wegzunehmen.", true);
       stecke(p);
-      zieht = { nr: punkte.at(-1).nr, neu: true, bewegt: false, id: e.pointerId };
+      zieht = { nr: punkte.at(-1).nr, neu: true, bewegt: false, id: e.pointerId, ab: [e.clientX, e.clientY] };
     }
     try {
       $("bild").setPointerCapture(e.pointerId);
@@ -205,6 +258,8 @@ export function baueSpiel(r, s) {
   });
   r.hoer($("bild"), "pointermove", (e) => {
     if (!zieht || e.pointerId !== zieht.id) return;
+    if (zieht.ab && Math.hypot(e.clientX - zieht.ab[0], e.clientY - zieht.ab[1]) < 24) return; // Der Finger wackelt nur
+    zieht.ab = null;
     const p = zuPunkt(e), q = punkte.find((x) => x.nr === zieht.nr);
     if (!p || !q || (p[0] === q.ort[0] && p[1] === q.ort[1]) || nrBei(p) >= 0 || igelBei(p)) return;
     q.ort = p;
@@ -227,6 +282,12 @@ export function baueSpiel(r, s) {
   r.hoer($("bild"), "pointercancel", los);
   r.hoer($("leeren"), "click", () => {
     if (laeuft || nurHier) return;
+    if (merkt) {
+      klang.tipp();
+      kreuze = [];
+      zeichne.kreuze(kreuze);
+      return zeigeTasten();
+    }
     if (!punkte.length) {
       if (performance.now() < neustartAb) return;
       klang.tipp();
@@ -239,31 +300,46 @@ export function baueSpiel(r, s) {
   r.hoer($("fangen"), "click", () => void fange());
   r.hoer($("fertig"), "click", () => !laeuft && (klang.tipp(), beendePartie()));
 
-  /** Zeichen an der Figur: gleiche Seiten, Parallelen, rechte Winkel */
+  /** Zeichen an der Figur: gleich lange oder parallele Seiten in derselben Farbe, rechte Winkel */
   function zeichen(e) {
-    const gleich = [0, 0, 0, 0], par = [0, 0, 0, 0], vorwaerts = [true, true, false, false];
+    const paar = [0, 0, 0, 0];
     let n = 0;
-    for (let i = 0; i < 4; i++) {
-      if (gleich[i]) continue;
-      const mit = [0, 1, 2, 3].filter((j) => gleichLang(e, i, j));
-      if (mit.length > 1) (n++, mit.forEach((j) => (gleich[j] = n)));
+    const suche = (passt) => {
+      for (let i = 0; i < 4; i++) {
+        const mit = paar[i] ? [] : [0, 1, 2, 3].filter((j) => !paar[j] && (i === j || passt(i, j)));
+        if (mit.length > 1) {
+          n++;
+          for (const j of mit) paar[j] = n;
+        }
+      }
+    };
+    suche((i, j) => gleichLang(e, i, j));
+    // Beim Trapez zählen die Parallelen, auch wenn die Schenkel gleich lang sind
+    if (parallel(e, 0, 2) !== parallel(e, 1, 3)) {
+      paar.fill(0);
+      n = 0;
+      suche((i, j) => parallel(e, i, j));
     }
-    const rechte = [0, 1, 2, 3].filter((i) => rechterWinkel(e, i));
-    if (rechte.length < 4) [0, 1].forEach((i) => parallel(e, i, i + 2) && (par[i] = par[i + 2] = i + 1));
-    // Alle vier Seiten gleich: Parallelen wegen der Übersicht weglassen
-    if (n === 1 && gleich.every(Boolean)) par.fill(0);
-    return { gleich: par.some(Boolean) ? [0, 0, 0, 0] : gleich, parallel: par, vorwaerts, rechte };
+    return { paar, rechte: [0, 1, 2, 3].filter((i) => rechterWinkel(e, i)) };
   }
 
   async function fange() {
     if (laeuft || vorbei || $("fangen").disabled) return;
     if (nurHier && !nurHier.fangen) return;
+    if (!r.fuehrt() && !$("karte").hidden) {
+      r.karteZu(); // ein offener Tipp gilt nur bis zum Fang
+      karteFrei(false);
+    }
     const meine = ++lauf, weg = () => meine !== lauf;
     laeuft = true;
     const art = pa.netze[wahl].art,
       vorher = pa.wuermer.map((v) => v.ort),
       zuege = lage.pfeile ? pa.wuermer.filter((v) => !v.weg).map((v) => ({ nr: v.nr, p: pfeil(pa, v.s) })) : [],
       e = wirf(pa, wahl, punkte.map((p) => p.ort));
+    if (merkt) {
+      merkt = false;
+      zeigeNetze();
+    }
     zeigeTasten();
     fehlerWeg();
     if (e.art === "form") {
@@ -293,18 +369,24 @@ export function baueSpiel(r, s) {
       if (weg()) return;
       zeigeFaden();
       zeigePfosten();
-      r.satz(`Der Igel bei ${alsPunkt(g.ort)} liegt ${e.rand ? "auf dem Rand des Netzes" : "im Netz"}. Er wacht auf und reißt ein Loch hinein.`,
-        true);
+      r.satz(`Der Igel bei ${alsPunkt(g.ort)} liegt im Netz. Er wacht auf und reißt ein Loch hinein.`, true);
     } else {
       if (zuege.length) {
         klang.rausch({ dauer: 0.7, staerke: 0.07, von: 900, bis: 2600 });
         zeichne.pfeile([]);
         await s.ziehe(zuege.map(({ nr, p }) => ({ nr, nach: [vorher[nr][0] + p[0], vorher[nr][1] + p[1]] })), 0.75);
         if (weg()) return;
+        // Wo etwas gelandet ist, hat das Kreuz seinen Dienst getan. Kreuze für Igel und verrechnete bleiben stehen
+        const gelandet = new Set(zuege.map(({ nr, p }) => String([vorher[nr][0] + p[0], vorher[nr][1] + p[1]])));
+        kreuze = kreuze.filter((k) => !gelandet.has(String(k)));
+        zeichne.kreuze(kreuze);
       }
       klang.wusch();
-      await s.spanne(e.ecken, 0.38);
+      const da = pa.wuermer.map((v) => ({ nr: v.nr, s: v.s, ort: v.ort, weg: v.weg, innen: e.nummern.includes(v.nr) })).filter((v) => !v.weg || v.innen),
+        igel = pa.igel.filter((g) => !g.versteckt).map((g) => g.ort);
+      await Promise.all([s.spanne(e.ecken, 0.38), s.rutsche(rutsche(e.ecken, da, igel), 0.38)]);
       if (weg()) return;
+      s.leuchte(e.nummern);
       zeichne.pfosten([]);
       zeichne.figur(e.ecken, NETZE[e.figur].name, zeichen(e.ecken));
       [0, 1, 2].forEach((i) => klang.ton(392 * 2 ** (i * 0.33), { dauer: 0.16, staerke: 0.05, nach: i * 0.05 }));
@@ -312,7 +394,7 @@ export function baueSpiel(r, s) {
       if (weg()) return;
       zeichne.figur(null);
       punkte = [];
-      await s.fange(e.ecken, e.nummern, () => (klang.wumms(), klang.rausch({ dauer: 0.25, staerke: 0.16, von: 1800, bis: 400 })), (i) => {
+      await s.fange(e.ecken, e.nummern, e.rand, () => (klang.wumms(), klang.rausch({ dauer: 0.25, staerke: 0.16, von: 1800, bis: 400 })), (i) => {
         imGlas++;
         klang.fang(i);
         zeigeStand();
@@ -326,6 +408,10 @@ export function baueSpiel(r, s) {
       let satz = n ? `${wuermchen(n)} gefangen.` : "Im Netz war nichts.";
       if (zug && e.vorher > n && (geschafft || pa.gefangen < ziel()))
         satz += ` Vorher ${e.vorher === 1 ? "saß" : "saßen"} dort ${e.vorher}, dann ${zug}.`;
+      else if (e.rand.length && (geschafft || pa.gefangen < ziel()))
+        satz += ` ${wuermchen(e.rand.length)} ${e.rand.length === 1 ? "saß auf der Schnur und blieb" : "saßen auf der Schnur und blieben"} frei.`;
+      else if (e.knapp.length && (geschafft || pa.gefangen < ziel()))
+        satz += ` ${wuermchen(e.knapp.length)} ${e.knapp.length === 1 ? "saß" : "saßen"} knapp neben dem Netz.`;
       else if (zug && !n) satz += ` Vor dem Fang ${zug}.`;
       else if (n) satz += auch;
       if (!geschafft && pa.gefangen >= ziel()) {
@@ -338,6 +424,7 @@ export function baueSpiel(r, s) {
       zeigeNetze();
       zeigePfeile();
       zeigePfosten();
+      tippsNeu(); // neue Lage, also wieder von der ersten Stufe an
     }
     laeuft = false;
     zeigeTasten();
@@ -348,13 +435,13 @@ export function baueSpiel(r, s) {
     }
   }
 
-  /** Sagt ehrlich, wenn die letzten ein oder zwei Netze nicht mehr reichen. Rechnet erst, wenn das Bild wieder steht */
+  /** Sagt ehrlich, wenn die übrigen Netze nicht mehr reichen. Rechnet erst, wenn das Bild wieder steht */
   async function pruefeAussicht() {
     const meine = lauf, offen = pa.netze.filter((n) => n.fang === null).length;
-    if (verloren || offen > 2) return;
+    if (verloren) return;
     await new Promise((gut) => setTimeout(gut, 60));
     if (meine !== lauf || vorbei || gehtNoch(pa)) return;
-    verloren = `Mit ${offen > 1 ? "den letzten beiden Netzen" : "dem letzten Netz"} ist das Ziel nicht mehr zu schaffen.`;
+    verloren = `Mit ${offen > 2 ? "den übrigen Netzen" : offen > 1 ? "den letzten beiden Netzen" : "dem letzten Netz"} ist das Ziel nicht mehr zu schaffen.`;
     if (wahl < 0 && !punkte.length) r.satz(`${$("satz").innerHTML} ${verloren}`, true);
   }
 
@@ -383,8 +470,9 @@ export function baueSpiel(r, s) {
         if (volle) text += `<br>Nächte, in denen du alle gefangen hast: ${volle}`;
         r.ende({ titel: "Geschafft", text, knoepfe: [weiter, nochmal, { text: "Neue Lage", haupt: true, tu: () => beginne(wuerfle()) }] });
       } else {
-        const bisher = alt.rekord?.[level.id] ?? 0;
-        r.merke({ rekord: { ...alt.rekord, [level.id]: Math.max(bisher, n) } });
+        // „rekord“ stammt aus der Zeit, als der Rand noch zählte: andere Lagen, andere Höchstzahlen. Darum ein neuer Name
+        const bisher = Math.min(alle, alt.rekorde?.[level.id] ?? 0);
+        r.merke({ rekorde: { ...alt.rekorde, [level.id]: Math.max(bisher, n) } });
         if (bisher > n) text += `<br>Dein Rekord: ${bisher}`;
         r.ende({ titel: "Geschafft", text, knoepfe: [nochmal, { ...weiter, haupt: true }] });
       }
@@ -407,14 +495,42 @@ export function baueSpiel(r, s) {
   }
 
   // ------------------------------------------------------------ Beginn
-  const wuerfle = () => erzeuge(neueSaat(), level.wuerfel);
+  const wuerfle = () => neueLage(neueSaat(), level.wuerfel);
   /** Eine laufende Führung oder offene Karte wegräumen, auch beim Levelwechsel mittendrin */
   function fuehrungWeg() {
-    $("skip").click(); // beendet r.fuehre
-    $("karte").hidden = $("ring").hidden = $("auswahl").hidden = true;
+    r.karteZu();
+    $("auswahl").hidden = true;
     $("hilfe").setAttribute("aria-expanded", "false");
     nurHier = null;
     s.platz(null);
+  }
+  /** Stufe 1: Rat des Levels. Stufe 2: eine gute Gruppe und ihr Netz. Stufe 3: zwei Pfosten dieses Netzes. 2 und 3 aus dem jetzigen Stand */
+  function tippStufen() {
+    const hol = () => {
+        // Der Rat gilt für diesen Zug, bis das Kind ein anderes Netz in die Hand nimmt
+        const zug = `${partie}/${pa.zug}`, passt = ratJetzt?.zug === zug && (wahl < 0 || wahl === ratJetzt.wahl || wahl === ratJetzt.t.nr);
+        if (!passt) ratJetzt = { zug, wahl, t: rat(pa, wahl) };
+        if (ratJetzt.t.art === "verloren" && merkt) {
+          merkt = false; // sonst heißt der Knopf „Leeren“ statt „Neustart“
+          zeigeNetze();
+          zeigeTasten();
+        }
+        return ratJetzt.t;
+      },
+      stufe = (satz, ringe, klein) => ({
+        text: () => {
+          const t = hol();
+          zeichne.tipp(t.art === "wurf" ? ringe(t) : [], klein);
+          return satz(pa, t, punkte.length > 0);
+        },
+        ziel: () => (ratJetzt?.t.art === "wurf" ? $("netze").children[ratJetzt.t.nr] : null),
+        zu: () => zeichne.tipp([]),
+      });
+    return [level.tipp, stufe(tippGruppe, (t) => t.nummern.map((n) => pa.wuermer[n].ort), false), stufe(tippPfosten, (t) => t.pfosten, true)];
+  }
+  function tippsNeu() {
+    r.hilfe({}); // setzt den Rahmen auf Stufe 1 zurück
+    r.hilfe({ tipp: tippStufen(), erklaerung: () => void einfuehrung() });
   }
   function beginne(neu) {
     lauf++;
@@ -423,13 +539,15 @@ export function baueSpiel(r, s) {
     pa = neuePartie(lage);
     Object.assign(fehlwurf, { form: 0, igel: 0 });
     punkte = [];
+    kreuze = [];
+    ratJetzt = null;
     wahl = -1;
-    laeuft = vorbei = geschafft = false;
+    laeuft = vorbei = geschafft = merkt = false;
     zieht = null;
     verloren = "";
     imGlas = 0;
     fuehrungWeg();
-    r.hilfe({ tipp: level.tipp, erklaerung: () => void einfuehrung() });
+    tippsNeu();
     r.ende(null);
     $("laub").hidden = !lage.versteckt;
     if (lage.versteckt) $("laub").innerHTML = `<span>Igel im Laub</span><span class="mathe">${lage.versteckt.map((p) => `<span>${alsPunkt(p)}</span>`).join(" ")}</span>`;
@@ -438,6 +556,7 @@ export function baueSpiel(r, s) {
     zeigeNetze();
     grundsatz();
     zeichne.leer();
+    for (const art of lage.netze) hole(lage.feld, art); // schon jetzt aufzählen, damit später nichts stockt
     s.baue({ feld: lage.feld, wuermer: pa.wuermer, igel: pa.igel });
     zeichne.achsen(lage.feld);
     zeigePfosten();
@@ -466,7 +585,7 @@ export function baueSpiel(r, s) {
         // Hier liest das Kind selbst, der Ring hilft erst nach einem falschen Punkt
         { text: `Jetzt die anderen drei Pfosten: ${mathe(m[1])}, ${mathe(m[2])} und ${mathe(m[3])}.`,
           ziel: () => (nurHier?.hilf && fehlt() ? kasten(fehlt()) : null), start: () => (nurHier = { punkte: m }), fertig: () => punkte.length > 3 },
-        { text: "Das Rechteck ist fertig, alle Winkel sind rechte Winkel. Jetzt fangen.", ziel: () => $("fangen"),
+        { text: "Gefangen wird nur, was wirklich im Netz sitzt. Auf der Schnur zählt nicht. Drücke auf Fangen.", ziel: () => $("fangen"),
           start: () => (nurHier = { fangen: true }), fertig: () => pa.zug > 0 && !laeuft },
         { text: "Jedes Netz geht nur einmal. Passt das Viereck nicht oder liegt ein Igel darin, kostet das Faden.", weiter: "Weiterspielen" },
       ];
@@ -481,7 +600,7 @@ export function baueSpiel(r, s) {
   /** Platz für die Erklärkarte neben oder über dem Feld. Am Handy quer steht sie im Bedienfeld (spiel.css) */
   function karteFrei(auf) {
     const rem = parseFloat(getComputedStyle($("blatt")).fontSize);
-    s.platz(auf && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches ? { b: 24 * rem + 16, h: 9.6 * rem } : null);
+    s.platz(auf && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches ? { b: 24 * rem + 16, h: (matchMedia("(max-width: 560px)").matches ? 10.4 : 9.6) * rem } : null);
     zeichne.neu();
   }
   // Der Tipp kommt aus dem Rahmen: Platz machen, solange die Karte offen ist
@@ -494,9 +613,12 @@ export function baueSpiel(r, s) {
     await r.fuehre([
       { text: "Wähle ein Netz und stecke vier Pfosten. Ein Pfosten lässt sich ziehen, ein Tipp darauf nimmt ihn weg.", ziel: () => $("netze"),
         weiter: "Weiter" },
+      { text: "Gefangen ist nur, was wirklich im Netz sitzt. Auf der Schnur und an den Pfosten zählt nicht.", weiter: "Weiter" },
       ...(p ? [{ text: `Drückst du auf Fangen, fliegt ${p.length > 1 ? "jeder Schwarm" : "der Schwarm"} zuerst um seinen Pfeil weiter. Erst dann schnappt das Netz zu.`, weiter: "Weiter" },
         { text: "Alle Tiere einer Art fliegen gleich weit wie das mit dem Pfeil. Beim nächsten Fang geht es zurück.", weiter: "Weiter" }] : []),
       ...(lage.versteckt ? [{ text: "Einige Igel schlafen unter Laub. Ihre Koordinaten stehen im Bedienfeld.", ziel: () => $("laub"),
+        weiter: "Weiter" }] : []),
+      ...(mitKreuzen() ? [{ text: "Mit den Kreuzen merkst du dir Punkte im Feld: Landeplätze oder die Igel im Laub.", ziel: () => $("kreuze"),
         weiter: "Weiter" }] : []),
       { text: "Passt das Viereck nicht zum Netz oder liegt ein Igel darin, kostet das eine Rolle Faden.", ziel: () => $("faden"),
         weiter: "Weiterspielen" },
@@ -504,12 +626,44 @@ export function baueSpiel(r, s) {
     if (partie === meine && !vorbei && $("karte").hidden) karteFrei(false);
   }
 
+  /** Beim ersten Level mit Pfeil: Das Kind setzt selbst ein Kreuz auf einen Landeplatz */
+  async function kreuzeZeigen() {
+    const p = pfeil(pa, 0), X = pa.wuermer.map((v) => v.ort),
+      frei = (o) => Math.min(...X.filter((q) => q !== o).flatMap((q) => [Math.hypot(q[0] - o[0], q[1] - o[1]), Math.hypot(q[0] - o[0] - p[0],
+        q[1] - o[1] - p[1])])),
+      von = pa.wuermer.filter((v) => !v.s && v.ort[0] && v.ort[1]).map((v) => v.ort).reduce((a, b) => (frei(b) > frei(a) ? b : a)),
+      soll = [von[0] + p[0], von[1] + p[1]],
+      meine = partie,
+      ring = () => {
+        const q = s.schirm(von), g = Math.min(34, 0.46 * (s.schirm([1, 0]).x - s.schirm([0, 0]).x));
+        return { x: q.x - g, y: q.y - g, b: 2 * g, h: 2 * g };
+      };
+    nurHier = {};
+    karteFrei(true);
+    await r.fuehre([
+      { text: `Beim Fangen zieht der Schwarm erst um den Pfeil weiter, ${schritte(p)}. Dann schnappt das Netz zu.`,
+        weiter: "Weiter" },
+      { text: "Mit Kreuzen merkst du dir, wo die Würmchen landen. Tippe auf Kreuze.", ziel: () => $("kreuze"),
+        start: () => (nurHier = { kreuz: soll, von }), fertig: () => merkt },
+      { text: `Dieses Würmchen sitzt bei ${mathe(von)}. Setze ein Kreuz auf den Punkt, auf dem es landet.`, ziel: ring,
+        fertig: () => kreuzBei(soll) >= 0 },
+      { text: "Dort landet es. Setze so viele Kreuze, wie du brauchst, und spanne dein Netz um die Kreuze.", weiter: "Weiterspielen" },
+    ]);
+    if (partie !== meine || vorbei) return;
+    r.merke({ kreuze: true });
+    nurHier = null;
+    karteFrei(false);
+    zeigeTasten();
+    if (!laeuft) grundsatz();
+  }
+
   function starte(neu, neuOrt = {}) {
     level = neu;
     ort = neuOrt;
     r.titel(level.name, ort.nummer);
     beginne(level.zufall ? wuerfle() : level.lage);
-    if (ort.erklaeren) void einfuehrung();
+    if (ort.erklaeren && !lage.pfeile) void einfuehrung();
+    else if (lage.pfeile && !r.lies().kreuze) void kreuzeZeigen();
   }
 
   const probe = {
@@ -529,16 +683,20 @@ export function baueSpiel(r, s) {
       geaendert();
     },
     fange,
+    kreuze: () => kreuze,
+    rat: () => rat(pa, wahl),
     /** Kamera nah an einen Ausschnitt setzen: Mitte in Gitterkoordinaten, halbe Breite */
     nah: (x, y, g) => (s.w.kamera.near = 1) && s.w.zeige({ min: [x - g, 0, -y * 1.305 - g * 0.6], max: [x + g, 0.2, -y * 1.305 + g * 0.6],
       richtung: [0, 0.766, 0.643], rand: 0 }),
     szene: s,
     async loese() {
       const meine = lage;
+      fuehrungWeg();
       while (!vorbei && lage === meine) {
-        const m = lage.muster[pa.zug];
+        const m = lage.muster[pa.zug], zug = pa.zug;
         probe.stecke(m.art, m.ecken);
         await fange();
+        if (pa.zug === zug) break; // das Netz war schon weg
       }
       return probe.stand();
     },

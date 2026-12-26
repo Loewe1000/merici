@@ -2,8 +2,9 @@
 // Weg: von links (−x) nach rechts. Schräg gestellt, damit man die Vorderseiten sieht.
 import * as THREE from "three";
 import { Bau } from "../../spielwerk/bau.js";
+import { BERG, masse, MAUER } from "./strecke.js";
 
-export const SCHRAEG = 0.78; // Drehung der Vorderseiten zur Kamera
+const SCHRAEG = 0.78; // Drehung der Vorderseiten zur Kamera
 const HOLZ = 0x9a6b45,
   KALK = 0xe9ddc6;
 
@@ -36,150 +37,162 @@ export function baueBogen() {
   ding.rotation.y = SCHRAEG - Math.PI / 2;
   return { ding, haut };
 }
-/** leere Lücke: zwei Sockel und ein Kreis im Gras */
-export function baueLuecke() {
-  const g = new THREE.Group(),
-    b = new Bau();
-  for (const s of [-1, 1])
-    b.rolle(0.15, 0.17, 0.1, 0xcdbf9f, { p: [s * 0.6, 0.05, 0], n: 18 }).rolle(0.11, 0.11, 0.05, 0xf4ead6, { p: [s * 0.6, 0.12, 0], n: 18 });
-  g.add(b.netz());
-  const kreis = new THREE.Mesh(
-    new THREE.RingGeometry(0.36, 0.44, 40),
-    new THREE.MeshBasicMaterial({ color: 0x8a63c9, transparent: true, opacity: 0.9, toneMapped: false }),
-  );
-  kreis.rotation.x = -Math.PI / 2;
-  kreis.position.y = 0.02;
-  g.add(kreis);
-  g.rotation.y = SCHRAEG - Math.PI / 2;
-  return { ding: g, kreis };
-}
-
-/** Mauer der Höhe 1. meter bestimmt das Aussehen: Zaun, Burgmauer, Felswand */
-export function baueMauer(meter, breit = 3.2) {
+/**
+ * Hindernis quer über den Weg, die Krone in Höhe 1. meter bestimmt das Aussehen: Gartenzaun, Steinmauer, Berg mit Sattel.
+ * hinten: so weit reicht es von der Kamera weg. flucht: So schräg läuft der Berg hinter dem Weg nach rechts davon (Tangens).
+ */
+export function baueMauer(meter, hinten = 3, flucht = 0.7) {
   const b = new Bau(),
     g = new THREE.Group(),
-    von = -breit * 0.74,
-    bis = breit * 0.26;
+    vorn = masse(["mauer", String(meter)]).heran / meter;
   if (meter < 0.9) {
-    const n = Math.round(breit / 0.27);
+    // Zaun: Latten zwischen zwei Riegeln, der obere trägt
+    const n = Math.max(3, Math.round((vorn + hinten) / 0.24));
     for (let i = 0; i <= n; i++) {
-      const z = von + (i / n) * breit,
-        h = 0.8 + (i % 2) * 0.03;
-      b.kasten(0.07, h, 0.19, i % 2 ? 0xf6ecd9 : 0xece0c8, { p: [0, h / 2, z] });
-      b.rolle(0.002, 0.135, 1 - h, i % 2 ? 0xf6ecd9 : 0xece0c8, { p: [0, h + (1 - h) / 2, z], n: 4, r: [0, Math.PI / 4, 0], s: [0.38, 1, 1] });
+      const z = vorn - (i / n) * (vorn + hinten);
+      b.kasten(0.05, 0.96, 0.17, i % 2 ? 0xf6ecd9 : 0xece0c8, { p: [-0.03, 0.44, z] });
+      if (i % 4 === 0) b.kasten(0.11, 1.04, 0.11, 0xd8c7a6, { p: [0.05, 0.48, z] });
     }
-    for (const y of [0.25, 0.62]) b.kasten(0.05, 0.08, breit, 0xd8c7a6, { p: [0.05, y, (von + bis) / 2] });
+    const mitte = (vorn - hinten) / 2;
+    b.kasten(0.045, 0.09, vorn + hinten, 0xd8c7a6, { p: [0.02, 0.3, mitte] });
+    b.kasten(0.17, 0.06, vorn + hinten + 0.06, 0xf6ecd9, { p: [0, 0.97, mitte] });
   } else if (meter < 30) {
     const reihen = 6,
-      hoehe = 0.8 / reihen;
-    for (let r = 0; r < reihen; r++) {
-      const n = Math.round(breit / 0.34);
-      for (let i = 0; i < n; i++) {
-        const z = von + ((i + (r % 2 ? 0.75 : 0.25)) / n) * breit;
-        if (z > bis + 0.05) continue;
-        const farbe = [0xcfc3b4, 0xc2b5a6, 0xd9cebd, 0xb9afa6][(i * 5 + r * 3) % 4];
-        b.kasten(0.3 + ((i + r) % 3) * 0.012, hoehe * 0.93, (breit / n) * 0.95, farbe, { p: [0, hoehe * (r + 0.5), z], rausch: 0.05 });
+      hoehe = 0.92 / reihen,
+      ganz = vorn + hinten,
+      n = Math.max(3, Math.round(ganz / 0.36)),
+      l = ganz / n;
+    for (let r = 0; r < reihen; r++)
+      for (let i = 0; i < n + (r % 2); i++) {
+        const halb = r % 2 && (i === 0 || i === n), // Läuferverband, am Ende halbe Steine
+          z = vorn - (r % 2 ? (i === 0 ? l / 4 : i === n ? ganz - l / 4 : i * l) : (i + 0.5) * l),
+          farbe = (r ? [0xcfc3b4, 0xc2b5a6, 0xd9cebd, 0xb9afa6] : [0xa9a28c, 0x9f9a82, 0xb1a992, 0x98937d])[(i * 5 + r * 3) % 4]; // unten bemoost
+        // die unterste Reihe steckt in der Wiese, sonst schwebte die Mauer für einen Winzling davor
+        const tief = r ? 0 : 0.05;
+        b.kasten(0.31 + ((i + r) % 3) * 0.012, hoehe * 0.93 + tief, (halb ? l / 2 : l) * 0.95, farbe, { p: [0, hoehe * (r + 0.5) - tief / 2, z], rausch: 0.05 });
       }
-    }
-    b.kasten(0.27, 0.8, breit * 0.99, 0xa79b8e, { p: [0, 0.4, (von + bis) / 2] });
-    b.kasten(0.38, 0.05, breit * 1.01, 0xddd2c1, { p: [0, 0.82, (von + bis) / 2] });
-    const n = Math.round(breit / 0.36);
-    for (let i = 0; i < n; i += 1)
-      b.kasten(0.3, 0.16, (breit / n) * 0.58, i % 2 ? 0xcfc3b4 : 0xd9cebd, { p: [0, 0.92, von + ((i + 0.5) / n) * breit] });
+    b.kasten(0.29, 0.92, ganz - 0.08, 0xa1958a, { p: [0, 0.46, (vorn - hinten) / 2] });
+    for (let i = 0; i < n; i++) b.kasten(0.39, 0.08, l * 0.97, i % 2 ? 0xe2d8c8 : 0xd9cebd, { p: [0, 0.96, vorn - (i + 0.5) * l] });
+    for (let i = 0; i < 7; i++) b.kugel(0.05, i % 2 ? 0x6fa84a : 0x4f8f45, { p: [-0.17, 0.98 - i * 0.075, vorn - 0.22 + Math.sin(i * 2.3) * 0.05], s: [0.6, 1, 1.2], n: 9, m: 7 });
   } else {
-    const n = Math.round(breit / 0.42);
-    for (let i = 0; i < n; i++) {
-      const z = von + ((i + 0.5) / n) * breit,
-        mitte = Math.abs(z) < 0.3,
-        h = mitte ? 1 : 0.82 + ((i * 37) % 10) * 0.017;
-      b.dazu(new THREE.ConeGeometry(0.36, h, 7, 1), (c, x, y) => c.set(y > h * 0.2 ? 0xfcfbf7 : y > -h * 0.1 ? 0xaaa3ab : 0x938d96), {
-        p: [((i * 13) % 5) * 0.02, h / 2, z],
-        r: [0, i, 0],
-        flach: true,
-        rausch: 0.08,
-      });
+    // Berg: Am Weg ein Sattel genau in Höhe 1. Vor dem Weg kommt er auf die Kamera zu, dahinter weicht er nach rechts zurück.
+    // So steht seine Flanke frei vor dem Himmel, und er ragt nicht ins Bild, bevor der Wichtel ankommt
+    const farbe = (c, x, y) => c.set(y > 0.78 ? 0xfcfbf7 : y > 0.4 ? 0xaaa3ab : 0x938d96),
+      { fuss, krone } = BERG,
+      rueck = (z) => (z < 0 ? -z * flucht : 0),
+      zacke = (r, h, x, z, dreh) => {
+        const k = new THREE.ConeGeometry(r, h, 7, 4),
+          p = k.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const f = 1 + Math.sin(p.getX(i) * 19 + p.getZ(i) * 27) * 0.09;
+          p.setXYZ(i, p.getX(i) * f, p.getY(i) + h / 2, p.getZ(i) * f);
+        }
+        b.dazu(k, farbe, { p: [x, 0, z], r: [0, dreh, 0], flach: true, rausch: 0.06 });
+      },
+      // Die Flanke steigt gleichmäßig an (wie hang() in strecke.js), viele Stufen geben ihr Falten
+      flanke = [-0.02, 0, 0.03, 0.08, 0.16, 0.27, 0.42, 0.6, 0.8, 1].map((y) => [fuss - (fuss - krone) * Math.max(0, y), y]),
+      querschnitt = new THREE.Shape([...flanke.map(([x, y]) => [-x, y]), ...flanke.reverse()].map(([x, y]) => new THREE.Vector2(x, y))),
+      tief = 0.6,
+      sattel = new THREE.ExtrudeGeometry(querschnitt, { depth: vorn + tief, bevelEnabled: false, steps: 22 }),
+      p = sattel.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i),
+        z = p.getZ(i) - tief,
+        welle = y > 0 && y < 0.94 ? Math.abs(Math.sin(z * 23 + y * 17)) * Math.min(0.035, 0.01 + y * 0.12) * klemm01(Math.abs(z) * 6 - 0.6) : 0; // nur nach innen, am Weg bleibt sie glatt
+      p.setXYZ(i, p.getX(i) - Math.sign(p.getX(i)) * welle + rueck(z), y, z);
     }
+    b.dazu(sattel, farbe, { flach: true, rausch: 0.08 });
+    for (let i = 0; i < 5; i++) zacke(0.5, 1.14 + ((i * 37) % 10) * 0.035, 0.12 + rueck(-(0.75 + i * 0.42)), -(0.75 + i * 0.42), i);
+    zacke(0.36, 0.62, 0.06, vorn - 0.02, 2);
   }
   g.add(b.netz());
-  g.rotation.y = SCHRAEG;
+  g.rotation.y = meter < 30 ? MAUER : 0;
   return g;
 }
 
 /**
- * Hügel oder Fels mit einem Gang der Höhe 1. masse: Höhe des Hügels in Ganghöhen.
- * Die Öffnung liegt im Ursprung auf dem Weg, der Hügel dahinter. halb: so weit reicht er nach rechts.
+ * Tunnel mit einem Tor vorn und einem hinten, lichte Höhe genau 1. Er ist zur Kamera hin aufgeschnitten: Man sieht den ganzen Weg hindurch.
+ * Unter einem Meter ein Erdhügel, darüber ein Felsen.
  */
-export function baueLoch(meter, masse = 2) {
+export function baueLoch(meter) {
   const g = new THREE.Group(),
     b = new Bau(),
-    R = masse * 0.82,
-    nx = Math.cos(SCHRAEG),
-    nz = Math.sin(SCHRAEG),
     fels = meter >= 1,
-    c = [nx * R * 1.06, -nz * R * 1.06];
-  if (fels) {
-    b.brocken(1, 0xb1a79c, { p: [c[0], masse * 0.34, c[1]], s: [R * 1.02, masse * 0.68, R * 1.02], fein: 2, beule: 0.1, oben: 0xcfc6b8 });
-    b.brocken(1, 0xa59b92, {
-      p: [c[0] + R * 0.75, masse * 0.12, c[1] + R * 0.35],
-      s: [R * 0.38, masse * 0.3, R * 0.38],
-      beule: 0.16,
-      oben: 0xbfb5a8,
-    });
-    b.brocken(1, 0xb9afa3, { p: [c[0] - R * 0.8, masse * 0.1, c[1] - R * 0.3], s: [R * 0.4, masse * 0.34, R * 0.4], beule: 0.16, oben: 0xcfc6b8 });
-  } else {
-    b.dazu(new THREE.SphereGeometry(1, 36, 20, 0, 6.29, 0, 1.7), 0x6fa353, { p: [c[0], 0, c[1]], s: [R, masse, R], oben: 0x9cc75c });
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4,
-        e = 0.25 + ((i * 17) % 10) / 14;
-      b.rolle(0.002, masse * 0.02, masse * 0.12, 0x5b9743, {
-        p: [c[0] + Math.cos(a) * Math.cos(e) * R, Math.sin(e) * masse, c[1] + Math.sin(a) * Math.cos(e) * R],
-        r: [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3],
-        n: 5,
-      });
-    }
-  }
-  g.add(b.netz());
-  // Gang: dunkle Öffnung mit einem Rand aus Steinen
-  const tor = new THREE.Group(),
-    form = new THREE.Shape();
-  form.moveTo(-0.45, 0).lineTo(-0.45, 0.55).absarc(0, 0.55, 0.45, Math.PI, 0, true).lineTo(0.45, 0);
-  const tief = Math.max(0.5, R * 0.6),
-    dunkel = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(form, { depth: tief, bevelEnabled: false, curveSegments: 18 }),
-      new THREE.MeshBasicMaterial({ color: 0x3a2a2c }),
-    );
-  dunkel.position.z = -tief;
-  dunkel.scale.set(0.99, 0.99, 1);
-  tor.add(dunkel);
-  for (let i = 0; i < 11; i++) {
-    const t = i / 10,
-      a = (t * 1.5 - 0.25) * Math.PI,
-      gerade = a < 0 || a > Math.PI,
-      x = gerade ? (t < 0.5 ? 0.51 : -0.51) : Math.cos(a) * 0.51,
-      y = gerade ? 0.55 - (a < 0 ? -a : a - Math.PI) * 0.6 : 0.55 + Math.sin(a) * 0.51;
-    b.brocken(0.115, i % 2 ? 0xd7cbb8 : 0xc7baa8, { p: [x, y, -0.02], s: [1, 1, 0.9], beule: 0.12 });
-  }
-  b.dazu(new THREE.TorusGeometry(0.5, 0.05, 8, 24, Math.PI), 0xa79b8e, { p: [0, 0.55, -0.06] });
-  // Mantel, damit der Gang vor dem Hügel steht
-  const mantel = new THREE.Shape();
-  mantel
-    .moveTo(-0.6, 0)
-    .lineTo(-0.6, 0.55)
-    .absarc(0, 0.55, 0.6, Math.PI, 0, true)
-    .lineTo(0.6, 0)
-    .lineTo(0.46, 0)
-    .lineTo(0.46, 0.55)
-    .absarc(0, 0.55, 0.46, 0, Math.PI, false)
-    .lineTo(-0.46, 0);
-  b.dazu(new THREE.ExtrudeGeometry(mantel, { depth: tief, bevelEnabled: false, curveSegments: 16 }), fels ? 0xb1a79c : 0x7fae55, {
-    p: [0, 0, -tief - 0.03],
+    L = 0.7, // halbe Länge des Gangs
+    R = 1.16, // halbe Länge des Hügels dahinter
+    VORN = 0.44, // Schnittfläche
+    WAND = -0.46, // Rückwand des Gangs
+    TIEF = 1.2,
+    kuppe = (x) => (1.36 + 0.24 * Math.cos((x / R) * 1.9)) * Math.max(0, 1 - Math.abs(x / R) ** 7) ** 0.4,
+    vier = (a, c, d, e) => [
+      [a, c, d],
+      [a, d, e],
+    ],
+    reihe = (von, bis, n, tu) => {
+      for (let i = 0; i < n; i++) tu(von + ((bis - von) * i) / n, von + ((bis - von) * (i + 1)) / n);
+    },
+    gruen = (c, x, y) => c.set(0x6fa353).lerp(_hell, klemm01(y / 1.6));
+  // Decke mit Erdschichten in der Schnittfläche
+  const schichten = fels
+    ? [[0, 0x8f847c], [0.36, 0xa89c91], [0.68, 0xb9aea1], [0.84, 0x6fa353], [1, 0x9cc75c]]
+    : [[0, 0x7a5239], [0.34, 0x96694a], [0.66, 0xb08059], [0.84, 0x6fa353], [1, 0x9cc75c]];
+  const D = 0.98; // Unterkante der Decke, die Tore sind eine Spur höher
+  schichten.slice(0, -1).forEach(([t0, farbe], s) => {
+    const t1 = schichten[s + 1][0],
+      y = (x, t) => D + 0.02 + (kuppe(x) - D) * t,
+      liste = [];
+    reihe(-L, L, 24, (x0, x1) => liste.push(...vier([x0, y(x0, t0), VORN], [x1, y(x1, t0), VORN], [x1, y(x1, t1), VORN], [x0, y(x0, t1), VORN])));
+    b.dreiecke(liste, farbe, { rausch: 0.05 });
   });
-  tor.add(b.netz());
-  tor.rotation.y = -(Math.PI / 2 - SCHRAEG);
-  g.add(tor);
-  g.userData.halb = c[0] + R * 0.95;
+  const oben = [],
+    decke = [],
+    hinten = [],
+    flanke = [];
+  reihe(-L, L, 24, (x0, x1) => {
+    oben.push(...vier([x0, kuppe(x0) + 0.02, VORN], [x1, kuppe(x1) + 0.02, VORN], [x1, kuppe(x1), WAND], [x0, kuppe(x0), WAND]));
+    decke.push(...vier([x1, D + 0.02, VORN], [x0, D + 0.02, VORN], [x0, D + 0.02, WAND], [x1, D + 0.02, WAND]));
+  });
+  reihe(-R, R, 40, (x0, x1) => {
+    if (Math.abs((x0 + x1) / 2) > L - 0.02) flanke.push(...vier([x0, 0, WAND], [x1, 0, WAND], [x1, kuppe(x1), WAND], [x0, kuppe(x0), WAND]));
+    for (let k = 0; k < 9; k++) {
+      const q = (i) => [WAND - TIEF * Math.sin((i / 9) * 1.5708), Math.cos((i / 9) * 1.5708)],
+        [z0, h0] = q(k),
+        [z1, h1] = q(k + 1);
+      hinten.push(...vier([x0, kuppe(x0) * h0, z0], [x1, kuppe(x1) * h0, z0], [x1, kuppe(x1) * h1, z1], [x0, kuppe(x0) * h1, z1]));
+    }
+  });
+  b.dreiecke(oben, gruen).dreiecke(hinten, gruen, { rausch: 0.04 }).dreiecke(flanke, gruen);
+  b.dreiecke(decke, fels ? 0x6d625b : 0x563726);
+  const wand = [];
+  reihe(-L - 0.12, L + 0.12, 10, (x0, x1) => wand.push(...vier([x0, 0, WAND + 0.005], [x1, 0, WAND + 0.005], [x1, D + 0.03, WAND + 0.005], [x0, D + 0.03, WAND + 0.005])));
+  b.dreiecke(wand, fels ? 0x877b71 : 0x6b4833, { oben: fels ? 0x6d625b : 0x54382a, rausch: 0.05 });
+  for (let i = 0; i < 8; i++) b.brocken(0.045 + (i % 3) * 0.016, fels ? 0x9c9087 : 0x86634c, { p: [-0.5 + i * 0.145, 0.16 + ((i * 37) % 10) * 0.072, WAND + 0.02], s: [1.2, 0.8, 0.4] });
+  for (let i = 0; i < 7; i++) b.brocken(0.04 + (i % 3) * 0.012, 0xd7cbb8, { p: [-0.42 + i * 0.14, 1.1 + ((i * 53) % 10) * 0.016, VORN], s: [1.3, 0.85, 0.4] });
+  g.add(b.netz({ beidseitig: true }));
+  // Tore an beiden Enden, etwas zur Kamera gedreht, damit man hinein- und hinaussieht
+  for (const s of [-1, 1]) {
+    const tor = new Bau(),
+      a = 0.68, // halbe Breite
+      form = new THREE.Shape();
+    form.moveTo(-a, 0).lineTo(-a, 1.12).lineTo(-a + 0.14, 1.12).lineTo(-a + 0.14, 1.24).lineTo(a - 0.14, 1.24).lineTo(a - 0.14, 1.12).lineTo(a, 1.12).lineTo(a, 0).lineTo(0.46, 0).lineTo(0.46, 0.62);
+    form.absellipse(0, 0.62, 0.46, 0.4, 0, Math.PI, false, 0).lineTo(-0.46, 0);
+    tor.dazu(new THREE.ExtrudeGeometry(form, { depth: 0.16, bevelEnabled: false, curveSegments: 20 }), fels ? 0xc2b5a6 : 0xcdbfaa, { p: [0, 0, -0.08], oben: 0xe2d8c8 });
+    // Steine rund um die Öffnung
+    for (let i = 0; i < 11; i++) {
+      const w = ((i + 0.5) / 11) * Math.PI;
+      tor.kasten(0.135, 0.13, 0.2, i === 5 ? 0xf6ecd9 : i % 2 ? 0xe9ddc6 : 0xd3c6b2, { p: [Math.cos(w) * 0.525, 0.62 + Math.sin(w) * 0.465, 0], r: [0, 0, Math.atan2(Math.sin(w) * 0.46, Math.cos(w) * 0.4) - Math.PI / 2] });
+    }
+    for (const x of [-0.525, 0.525]) for (let i = 0; i < 4; i++) tor.kasten(0.13, 0.145, 0.2, i % 2 ? 0xe9ddc6 : 0xd3c6b2, { p: [x, 0.075 + i * 0.15, 0] });
+    const m = tor.netz();
+    m.position.set(s * L, 0, -0.04);
+    m.rotation.y = Math.PI / 2 + s * TOR;
+    g.add(m);
+  }
   return g;
 }
+const TOR = -0.38,
+  klemm01 = (x) => Math.max(0, Math.min(1, x)),
+  _hell = new THREE.Color(0x9cc75c);
 
 /** Teich mit drei Blättern, Maß 1 = passende Wichtelhöhe. blaetter: Ort je Blatt, einzeln beweglich */
 export function baueTeich() {
@@ -237,7 +250,7 @@ export function baueTeich() {
   return { ding: g, blaetter };
 }
 
-/** Kirsche: Unterkante genau in Höhe 1. → { ding, frucht } */
+/** Kirsche: Unterkante genau in Höhe 1. → { ding, frucht, ast } */
 export function baueKirsche() {
   const g = new THREE.Group(),
     b = new Bau(),
@@ -262,7 +275,8 @@ export function baueKirsche() {
   ])
     b.kugel(0.13, 0x5fa24c, { p: [x + Math.cos(r) * 0.08, y + 0.02, z], s: [1.3, 0.32, 0.65], r: [0, r, r * 0.5], n: 12, oben: 0x86b955 });
   b.brocken(0.12, 0xb7ac9d, { p: [0.42, 0.03, -0.25] });
-  g.add(b.netz());
+  const ast = b.netz();
+  g.add(ast);
   const frucht = new THREE.Group();
   frucht.position.set(0, 1.12, 0);
   for (const s of [-1, 1]) {
@@ -272,7 +286,7 @@ export function baueKirsche() {
   }
   frucht.add(b.netz());
   g.add(frucht);
-  return { ding: g, frucht };
+  return { ding: g, frucht, ast };
 }
 
 /** Ziel: zwei Stangen mit Wimpeln */
@@ -307,28 +321,13 @@ export function baueZiel() {
   return g;
 }
 
-/** ein Stück Weg als Band entlang von Punkten [x, z] */
-export function baueBand(punkte, breite, farbe, y = 0.008) {
-  const k = new THREE.CatmullRomCurve3(
-      punkte.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-      false,
-      "centripetal",
-    ),
-    n = punkte.length * 14,
-    pos = [],
-    idx = [];
-  for (let i = 0; i <= n; i++) {
-    const p = k.getPointAt(i / n),
-      t = k.getTangentAt(i / n),
-      w = breite * (1 + 0.035 * Math.sin(i * 0.55) + 0.025 * Math.sin(i * 0.23));
-    pos.push(p.x - t.z * w, y, p.z + t.x * w, p.x + t.z * w, y, p.z - t.x * w);
-    if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.95, side: THREE.DoubleSide }));
-  m.receiveShadow = true;
-  return m;
+/** Fähnchen der Höhe 1, das ein winziges Hindernis zeigt */
+export function baueFaehnchen() {
+  const g = new THREE.Group(),
+    b = new Bau();
+  b.rolle(0.018, 0.022, 1, HOLZ, { p: [0, 0.5, 0], n: 12 }).kugel(0.034, 0xf2c14e, { p: [0, 1.01, 0], n: 14 });
+  b.dreiecke([[[0.015, 0.97, 0], [0.015, 0.63, 0], [0.46, 0.8, 0.04]]], 0xf2c14e);
+  g.add(b.netz({ beidseitig: true }));
+  g.rotation.y = -0.2;
+  return g;
 }

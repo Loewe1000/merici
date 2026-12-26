@@ -11,6 +11,7 @@
   --bogen-kante: #a88bd3;
   --groesse: #a82b42;
 }
+#auswahl { width: max-content; } /* „Gemischte Zahlen zeigen“ bleibt am Handy in einer Zeile */
 #pult {
   gap: 0.4rem;
 }
@@ -21,19 +22,9 @@
   align-items: stretch;
   gap: 1rem;
 }
-#flaeche {
+#vorrat {
   flex: 1;
   min-width: 0;
-  display: grid;
-}
-#flaeche > * {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-.weg {
-  visibility: hidden;
-}
-#vorrat {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -69,61 +60,105 @@
 .bogen:disabled {
   opacity: 1;
 }
+.bogen.wahl {
+  background: var(--haupt);
+  border-color: var(--haupt-tief);
+  color: #fff;
+}
 .bogen.fort {
   background: none;
   border-style: dashed;
   color: #a498ab;
 }
-#los {
-  align-self: center;
-  min-width: 11.4rem;
-  flex: none;
+/* hier schon ausprobiert */
+.bogen.nicht {
+  background: #f3ece3;
+  border-color: #cdbfae;
+  color: #8b7f86;
 }
-#kette {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+.bogen.nicht .bz {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.09em;
+}
+#vorrat.ruht .bogen:not(.fort) {
+  opacity: 0.55;
+}
+#tasten {
+  flex: none;
+  display: flex;
+  gap: 0.6rem;
   align-items: center;
 }
-.glied {
+#los {
+  min-width: 10.4rem;
+}
+
+/* Leiste mit den Rechnungen, liegt oben auf der Bühne */
+#weg {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  padding: 0 0.6rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 17rem);
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.zelle {
+  padding: 0.25rem 0.5rem 0.3rem;
   text-align: center;
-  font-size: 1.35rem;
-  line-height: 1.5;
-  padding: 0 0.4rem;
+  background: #fffaf0c4;
+  border: 1.5px solid transparent;
+  border-radius: 0.6rem;
 }
-.glied + .glied {
-  border-left: 1.5px solid var(--kante);
+.zelle.nun {
+  background: var(--papier);
+  border-color: var(--haupt);
 }
-.glied b,
+.zelle.fertig {
+  background: #fffaf0e8;
+}
+.zelle.halt {
+  background: #f8e3df;
+  border-color: #c9705f;
+}
+.rechnung {
+  display: grid;
+  align-content: center;
+  min-height: max(2.1em, var(--hoch, 0px));
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+#weg[data-wichtel="2"] .rechnung {
+  font-size: 1.15rem;
+}
 .rechnung b {
   font-weight: 400;
   color: var(--groesse);
 }
+.rechnung i {
+  font-style: normal;
+  color: var(--haupt);
+}
 .zeile + .zeile b {
   color: #40539e;
-}
-.glied.halt {
-  border-left-color: transparent;
-  margin: 0 0.2rem;
-  background: #f8e3df;
-  border-radius: 0.6rem;
 }
 .zeile {
   display: block;
   white-space: nowrap;
 }
+.grenzwort {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--leise);
+  white-space: nowrap;
+}
+.zelle.nun .grenzwort {
+  color: var(--text);
+}
 
-#schleier {
-  position: absolute;
-  inset: 0;
-  background: #fbe3cf;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s;
-}
-#schleier.an {
-  opacity: 1;
-}
 .schild {
   position: absolute;
   left: 0;
@@ -157,19 +192,11 @@
   font-size: 1.7rem;
   color: #3d2468;
 }
-.schild.wirkung.gross {
-  font-size: 2.1rem;
-}
-.schild.rechnung {
-  padding: 0.12rem 0.6rem;
-  font-size: 1.2rem;
-  line-height: 1.35;
-  background: #fffaf0e8;
+.schild.wirkung.oben {
+  padding: 0 0.45rem;
+  margin-left: -0.45rem;
+  background: var(--papier);
   border-radius: 0.5rem;
-  text-align: center;
-}
-.schild.rechnung.halt {
-  background: #f8dfdaf0;
 }
 .geist {
   position: absolute;
@@ -197,7 +224,20 @@
   display: none;
 }
 
+@media (max-width: 1100px) {
+  #weg[data-n="4"] .rechnung {
+    font-size: 1.2rem;
+  }
+}
 @media (orientation: portrait) {
+  /* vier Rechnungen brauchen zwei Zeilen */
+  #weg[data-n="4"] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 17rem));
+  }
+  #weg[data-n="4"] .rechnung {
+    font-size: 1.3rem;
+  }
   #vorrat {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -211,13 +251,9 @@
     height: max(50px, 3.4rem);
     border-radius: 1.2rem 1.2rem 0.4rem 0.4rem;
   }
-  #kette {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr 1fr;
-    row-gap: 0.3rem;
-  }
-  .glied:nth-child(odd) {
-    border-left: 0;
+  #tasten {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
   #satz {
     min-height: 2.7em;
@@ -236,40 +272,18 @@
   h1 {
     font-size: 1rem;
   }
-  #los {
-    align-self: stretch;
+  #tasten {
+    flex-direction: row;
+  }
+  #tasten button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.4rem;
+    white-space: nowrap;
   }
   .bogen {
     font-size: 1.45rem;
     height: 50px;
-  }
-  .glied {
-    font-size: 1.08rem;
-    padding: 0 0.1rem;
-  }
-  .schild.grenze {
-    font-size: 1.02rem;
-    padding: 0.1rem 0.4rem;
-  }
-  .schild.groesse {
-    font-size: 1.05rem;
-    padding: 0.05rem 0.4rem;
-  }
-  .schild.wirkung {
-    font-size: 1.1rem;
-    padding: 0.1rem 0.3rem;
-    background: #efe6fbd9;
-    border-radius: 0.4rem;
-  }
-  .schild.wirkung.gross {
-    font-size: 1.5rem;
-  }
-  .schild.rechnung {
-    font-size: 0.98rem;
-    padding: 0.05rem 0.35rem;
-  }
-  .schild.rechnung.zwei .zeile > .mathe:first-child {
-    display: none;
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -278,10 +292,8 @@
     display: grid;
     place-content: center;
   }
-  #flaeche {
-    width: 100%;
-  }
   #vorrat {
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.4rem;
@@ -296,66 +308,66 @@
     height: 48px;
     border-radius: 1.1rem 1.1rem 0.4rem 0.4rem;
   }
-  #los {
-    align-self: stretch;
-  }
-  #kette {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr;
-    align-content: end;
-    padding-bottom: 0.3rem;
-  }
-  .glied {
-    font-size: 1.1rem;
-    line-height: 1.4;
-  }
-  .glied + .glied {
-    border-left: 0;
-  }
-  .schild.rechnung .zeile > .mathe:first-child {
-    display: none;
-  }
-  .schild.rechnung.zwei .zeile {
-    display: inline;
-    margin: 0 0.15rem;
-  }
-  .schild.rechnung.zwei .op {
-    display: none;
-  }
-  .zeile + .zeile {
-    margin-top: -0.15rem;
-  }
-  #kette[data-zwei] .glied {
-    font-size: 0.98rem;
-    line-height: 1.3;
-  }
-  .schild.grenze {
-    font-size: 1rem;
-    padding: 0.08rem 0.4rem;
-  }
-  .schild.groesse {
-    font-size: 1rem;
-    padding: 0.05rem 0.4rem;
-  }
-  .schild.wirkung {
-    font-size: 1.1rem;
-    padding: 0.1rem 0.3rem;
-    background: #efe6fbd9;
-    border-radius: 0.4rem;
-  }
-  .schild.wirkung.gross {
-    font-size: 1.4rem;
-  }
-  .schild.rechnung {
-    font-size: 0.95rem;
-    padding: 0.05rem 0.35rem;
+  #tasten {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.4rem;
   }
 }
 @media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #weg {
+    padding: 0 0.35rem;
+    gap: 0.3rem;
+  }
+  #weg[data-n="4"] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 14rem));
+  }
+  .zelle {
+    padding: 0.08rem 0.2rem 0.12rem;
+    border-radius: 0.45rem;
+  }
+  #weg .rechnung.rechnung {
+    font-size: 0.98rem;
+    line-height: 1.25;
+  }
+  .grenzwort {
+    font-size: 0.88rem;
+    line-height: 1.35;
+  }
+  .schild.grenze {
+    font-size: 1.02rem;
+    padding: 0.08rem 0.4rem;
+  }
+  .schild.groesse {
+    font-size: 1.05rem;
+    padding: 0.05rem 0.4rem;
+  }
+  .schild.wirkung {
+    font-size: 1.2rem;
+  }
   #zaehler .lang {
     display: none;
   }
   #zaehler .kurz {
     display: inline;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  /* drei Rechnungen: zwei oben, eine darunter in der Mitte */
+  #weg[data-n="3"] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 14rem));
+  }
+  #weg[data-n="3"] .zelle:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 50%;
+    box-sizing: border-box;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #weg[data-n="3"] .rechnung.rechnung {
+    font-size: 0.88rem;
   }
 }

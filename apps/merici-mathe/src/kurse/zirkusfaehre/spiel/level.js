@@ -23,8 +23,8 @@ export const KAPITEL = [
         text: "Bring mindestens 6 Tiere hinüber. Einige wiegen mehr als eine Tonne.",
         tipp: "1 t sind 1000 kg. Rechne zuerst alles in kg um.",
         kisten: [
-          ["kamel", "400 kg"], ["zebra", "600 kg"], ["elefant", "1 t 400 kg"], ["giraffe", "900 kg"], ["nilpferd", "1 t 900 kg"],
-          ["kamel", "500 kg"], ["elefant", "2 t"], ["giraffe", "1 t"], ["zebra", "300 kg"], ["elefant", "1 t 500 kg"],
+          ["kamel", "400 kg"], ["zebra", "600 kg"], ["elefant", "1 t 400 kg"], ["giraffe", "900 kg"], ["kamel", "500 kg"],
+          ["nilpferd", "1 t 900 kg"], ["elefant", "2 t"], ["giraffe", "1 t"], ["zebra", "300 kg"], ["elefant", "1 t 500 kg"],
         ],
       },
       {
@@ -33,8 +33,8 @@ export const KAPITEL = [
         tipp: "Sieh dir auch die nächste Kiste an. Manchmal ist es besser, eine leichte Kiste aufzuheben.",
         kisten: [
           ["nilpferd", "900 kg"], ["giraffe", "700 kg"], ["nilpferd", "1 t 900 kg"],
-          ["elefant", "2 t"], ["kamel", "500 kg"], ["elefant", "1 t 800 kg"],
-          ["loewe", "200 kg"], ["nilpferd", "1 t 600 kg"], ["giraffe", "1 t"], ["zebra", "400 kg"], ["kamel", "800 kg"],
+          ["elefant", "2 t"], ["kamel", "700 kg"], ["loewe", "200 kg"],
+          ["giraffe", "1 t"], ["elefant", "1 t 800 kg"], ["nilpferd", "1 t 600 kg"], ["zebra", "400 kg"], ["kamel", "800 kg"],
         ],
       },
     ],
@@ -48,16 +48,16 @@ export const KAPITEL = [
         text: "Bring mindestens 6 Tiere hinüber. Auf manchen Zetteln steht jetzt ein Komma.",
         tipp: "0,1 t ist der zehnte Teil einer Tonne, also 100 kg.",
         kisten: [
-          ["nilpferd", "1,3 t"], ["giraffe", "1000 kg"], ["zebra", "400 kg"], ["kamel", "900 kg"], ["elefant", "1200 kg"],
+          ["nilpferd", "1,3 t"], ["giraffe", "1000 kg"], ["zebra", "400 kg"], ["kamel", "700 kg"], ["elefant", "1200 kg"],
           ["loewe", "0,2 t"], ["kamel", "0,8 t"], ["giraffe", "600 kg"], ["kamel", "0,9 t"], ["zebra", "500 kg"],
         ],
       },
       {
         id: "faehre-5", name: "Die Null zählt", einheit: "t", ziel: 7, grenzen: [[0, 400], [4, 300]],
         text: "Bring mindestens 7 Tiere hinüber. Lies genau, wo auf dem Zettel eine Null steht.",
-        tipp: "Drei Stellen nach dem Komma sind die kg: 0,05 t = 0,050 t, also 50 kg.",
+        tipp: "Die drei Stellen nach dem Komma sind die kg. 0,05 t ist dasselbe wie 0,050 t, also 50 kg.",
         kisten: [
-          ["nilpferd", "1 t 50 kg"], ["zebra", "350 kg"], ["elefant", "1 t 250 kg"], ["loewe", "0,15 t"], ["zebra", "250 kg"], ["affe", "0,05 t"],
+          ["nilpferd", "1 t 50 kg"], ["zebra", "350 kg"], ["elefant", "1 t 250 kg"], ["loewe", "0,2 t"], ["zebra", "300 kg"], ["affe", "0,05 t"],
           ["kamel", "450 kg"], ["nilpferd", "1 t 750 kg"], ["elefant", "1 t 850 kg"], ["kamel", "750 kg"], ["nilpferd", "1 t"],
         ],
       },
@@ -67,8 +67,8 @@ export const KAPITEL = [
         tipp: "Halte den Unterschied schon klein, bevor die Grenze sinkt.",
         kisten: [
           ["elefant", "1 t 200 kg"], ["zebra", "300 kg"], ["nilpferd", "1,55 t"], ["affe", "150 kg"],
-          ["loewe", "0,3 t"], ["giraffe", "1 t 50 kg"], ["nilpferd", "1,4 t"], ["giraffe", "1,05 t"],
-          ["kamel", "0,85 t"], ["affe", "50 kg"], ["kamel", "650 kg"], ["loewe", "250 kg"], ["zebra", "500 kg"],
+          ["loewe", "0,25 t"], ["giraffe", "1 t 50 kg"], ["nilpferd", "1,25 t"], ["giraffe", "1,05 t"],
+          ["kamel", "0,8 t"], ["affe", "50 kg"], ["kamel", "650 kg"], ["loewe", "250 kg"], ["zebra", "500 kg"],
         ],
       },
     ],
@@ -91,8 +91,8 @@ export const KAPITEL = [
         text: "Bring mindestens 8 Tiere hinüber. Den Unterschied liest du selbst an der Skala ab.",
         tipp: "Zähle die Striche von 0 bis 500 g. So findest du heraus, wie viel ein Strich bedeutet.",
         kisten: [
-          ["papagei", "0,6 kg"], ["maus", "0,05 kg"], ["igel", "0,95 kg"], ["papagei", "0,45 kg"],
-          ["hase", "1,05 kg"], ["maus", "50 g"], ["ente", "850 g"], ["maus", "0,2 kg"],
+          ["papagei", "0,6 kg"], ["maus", "0,05 kg"], ["igel", "0,95 kg"], ["papagei", "0,5 kg"],
+          ["hase", "1,1 kg"], ["maus", "50 g"], ["ente", "900 g"], ["maus", "0,2 kg"],
           ["hase", "1,8 kg"], ["katze", "2 kg"], ["ente", "950 g"], ["hase", "1 kg"], ["ente", "700 g"],
         ],
       },

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { KAPITEL } from "./level.js";
 import {
-  abstand, anfang, bestwert, einRadiusReicht, einwand, FELD, fenster, FREI, giesse, messe, musterzug, reicht, richtung, rund, summe, versatz, wann,
-    warumTrocken, zufallslage,
+  abstand, anfang, bestwert, einRadiusReicht, einwand, FELD, fenster, FREI, giesse, loese, messe, musterzug, reicht, richtung, rund, summe,
+    versatz, wann, warumTrocken, zufallslage,
 } from "./regeln.js";
 import { wuerfel } from "../../spielwerk/zufall.js";
+import "./tipps.test.mjs";
 
 const level = KAPITEL.flatMap((k) => k.level), feste = level.filter((l) => l.lage);
 
@@ -135,9 +136,18 @@ test("Überstumpfe Winkel erst ab Level 7", () => {
   assert.ok(musterzug(feste[6].lage)[0].winkel > 180);
 });
 
-test("Kapitel 2 wird schwerer", () => {
+test("Kapitel 2 wird schwerer, ohne Sprung", () => {
   const erst = feste.slice(3, 6).map((l) => messe(l.lage, 300).rechnet[1]);
-  assert.ok(erst[0] > erst[1] && erst[1] > erst[2], String(erst));
+  assert.ok(erst[0] > erst[1] && erst[1] > erst[2] && erst[1] - erst[2] <= 20, String(erst));
+});
+
+test("Mit mehreren Sprengern: ein Fehler ist erlaubt, die Summe lässt Luft, die Hähne sind zu wählen", () => {
+  for (const { id, lage } of feste) if (lage.sprenger > 1) {
+    const { wege } = loese(lage, { ab: lage.ziel, spiel: 15, hoechstens: 4000 }), hahn = (w) => w.map((s) => s.an).sort().join();
+    assert.equal(lage.ziel, lage.blumen.length - 1, id);
+    assert.ok(lage.summe - Math.min(...wege.map(summe)) >= 30, `${id}: Luft bei der Summe`);
+    assert.ok(!wege.some((w) => hahn(w) === hahn(anfang(lage))), `${id}: Anfang hat schon die richtigen Hähne`);
+  }
 });
 
 test("Zufallsgärten: alle 300 schaffbar, Raten lohnt nicht", () => {

@@ -5,7 +5,7 @@
 // kanone    Kugeln für die Kanone: Zahl = Nenner, „z“ = 0,□  „h“ = 0,□□  „p“ = □□ %  „d“ = □,□
 // erste     damit beginnt die Folge, danach zieht die Saat
 // reihen    so tief dürfen Blasen hängen. bis = größte einstellbare Zahl in Ganzen (fehlt: 1)
-// schuesse  Ziel. Der Löser braucht 2 oder 3 weniger. Karten sind gesucht: irgendein richtiger Treffer reicht ab Level 3 oft nicht (regeln.test.mjs)
+// schuesse  Ziel. Der Löser braucht 2 oder 3 weniger, in Level 8 fünf. Karten sind gesucht: irgendein richtiger Treffer reicht ab Level 3 oft nicht (regeln.test.mjs)
 
 const HALBE = { A: ["1/2", "2/4"], B: ["1/4", "2/8"], C: ["3/4", "6/8"] };
 
@@ -110,14 +110,14 @@ export const KAPITEL = [
       {
         id: "blasen-6",
         name: "Um die Ecke",
-        text: "Räume die Höhle mit höchstens 7 Schüssen. Blasen prallen von den Wänden ab.",
+        text: "Räume die Höhle mit höchstens 8 Schüssen. Blasen prallen von den Wänden ab.",
         tipp: "Manche Stellen erreichst du nur über eine Wand. Ziele auf die Wand und verfolge die Punkte.",
         karte: ["BAAAAAD", "BACD.B", "B.CC...", "DD.C..", "E..B..."],
         werte: { A: ["5/6", "10/12"], B: ["1/3", "2/6"], C: ["1/4", "2/8"], D: ["2/3", "6/9"], E: ["3/4", "6/8"] },
         kanone: [12, 18, 24],
         reihen: 8,
         saat: 54598,
-        schuesse: 7,
+        schuesse: 8,
       },
     ],
   },
@@ -141,7 +141,7 @@ export const KAPITEL = [
       {
         id: "blasen-8",
         name: "Prozente",
-        text: "Räume die Höhle mit höchstens 9 Schüssen.",
+        text: "Räume die Höhle mit höchstens 11 Schüssen.",
         tipp: "Prozent heißt Hundertstel. Ein Viertel sind 25 Hundertstel.",
         karte: ["AAAAAEA", "ABBAAD", "BDB.AC.", "CCB.CC", ".AE..E."],
         werte: { A: ["1/2", "0,5"], B: ["1/4", "0,25"], C: ["3/4", "0,75"], D: ["1/5", "0,2"], E: ["7/10", "0,7"] },
@@ -149,7 +149,7 @@ export const KAPITEL = [
         erste: ["p", "h"],
         reihen: 8,
         saat: 91550,
-        schuesse: 9,
+        schuesse: 11,
       },
       {
         id: "blasen-9",

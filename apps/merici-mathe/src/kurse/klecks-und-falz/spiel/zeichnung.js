@@ -7,7 +7,7 @@ export const S = 176, // Pixel je Kästchen auf dem Blatt
   RAND = 1, // die Zeichenebene ragt so weit über das Blatt
   LOCH = 0.36;
 /** Farben mit fester Bedeutung: g und h sind die Falze, falsch markiert Fehler */
-export const FARBE = { g: "#c2185b", h: "#00695c", falsch: "#c62828", stift: "#3b3f46", ring: "#c2185b" };
+export const FARBE = { g: "#c2185b", h: "#00695c", falsch: "#c62828", stift: "#22262e", ring: "#c2185b", tipp: "#00695c" };
 export const RUECKEN = [
   ["#f0aa6b", "#f7c08a"],
   ["#7cb8d4", "#97cbe2"],
@@ -78,10 +78,16 @@ function raster(g, farbe) {
 /** Mitte des Kästchens auf dem Blatt */
 const M = ([x, y]) => [(x - 0.5) * S, (N - y + 0.5) * S];
 
-/** Vorder- und Rückseite. male({ kleckse, sterne, loecher (Set), knicke [[a, b]], ruecken }) */
+const P = 64; // Pixel je Kästchen für das Papier im Durchlicht
+/**
+ * Vorder- und Rückseite, dazu für den Leuchttisch, was durch jede Lage scheint: tinte (Kleckse und Sterne) und papier (je Lage etwas dunkler, Löcher hell).
+ * male({ kleckse, sterne, loecher (Set), knicke [[a, b]], ruecken, licht })
+ */
 export function baueSeiten() {
   const vorn = flaeche(N * S),
     hinten = flaeche(N * S),
+    tinte = flaeche(N * S),
+    papier = flaeche(N * P),
     faser = flaeche(256);
   const f = faser.getContext("2d"),
     w = wuerfel(3);
@@ -125,9 +131,36 @@ export function baueSeiten() {
       g.globalCompositeOperation = "source-over";
     }
   }
+  function durchlicht({ kleckse, sterne, loecher }) {
+    let g = tinte.getContext("2d");
+    g.clearRect(0, 0, N * S, N * S);
+    for (const p of kleckse) if (!loecher.has(nr(p))) klecks(g, ...M(p), nr(p) + 1);
+    for (const p of sterne) if (!loecher.has(nr(p))) stern(g, ...M(p));
+    g = papier.getContext("2d");
+    g.clearRect(0, 0, N * P, N * P);
+    g.fillStyle = "#5e4a48";
+    g.globalAlpha = 0.09;
+    g.fillRect(0, 0, N * P, N * P);
+    g.globalAlpha = 0.62;
+    g.fillStyle = "#fffef2";
+    for (const i of loecher) {
+      const x = ((i % N) + 0.5) * P,
+        y = (N - 0.5 - Math.floor(i / N)) * P;
+      g.globalCompositeOperation = "destination-out";
+      g.globalAlpha = 1;
+      kreis(g, x, y, LOCH * P);
+      g.fill();
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 0.62;
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
   return {
     vorn,
     hinten,
+    tinte,
+    papier,
     male(o) {
       let g = vorn.getContext("2d");
       g.globalCompositeOperation = "source-over";
@@ -146,6 +179,7 @@ export function baueSeiten() {
       fasern(g);
       raster(g, "#ffffffa0");
       fertig(g, o);
+      if (o.licht) durchlicht(o);
     },
   };
 }
@@ -282,13 +316,68 @@ export function maleRing(g, [x, y]) {
     g.fillText(t, a, b + 0.03 * Z);
   }
 }
-export function maleKreuz(g, [x, y]) {
+/** Leuchttisch: Was an einer Stelle übereinanderliegt. n Kleckse genau aufeinander bekommen ihre Zahl, ein Stern liegt sichtbar obenauf */
+export function maleStapel(g, { q: [x, y], n, stern: auchStern }) {
+  if (auchStern) {
+    g.fillStyle = "#fffdf4";
+    g.strokeStyle = FARBE.falsch;
+    g.lineWidth = 0.05 * Z;
+    kreis(g, X(x), Y(y), 0.45 * Z);
+    g.fill();
+    g.stroke();
+    for (const [male, k] of [
+      [klecks, 0.98],
+      [stern, 0.58],
+    ]) {
+      g.save();
+      g.translate(X(x), Y(y));
+      g.scale((k * Z) / S, (k * Z) / S);
+      male(g, 0, 0, 5);
+      g.restore();
+    }
+    return;
+  }
+  g.font = `700 ${0.36 * Z}px Mathe`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = "#fff";
+  g.fillText(n, X(x), Y(y) + 0.02 * Z);
+}
+/** Bleistift: Kreuz für einen Klecks, kleiner Stern für „hier nicht lochen“ */
+export function maleKreuz(g, [x, y, auchStern]) {
+  const k = 0.21;
   for (const [farbe, dick] of [
-    ["#fffdf4", 0.13],
-    [FARBE.stift, 0.065],
+    ["#fffdf4", 0.17],
+    [FARBE.stift, 0.09],
   ]) {
-    linie(g, [x - 0.17, y - 0.17], [x + 0.17, y + 0.17], farbe, dick);
-    linie(g, [x - 0.17, y + 0.17], [x + 0.17, y - 0.17], farbe, dick);
+    if (!auchStern) {
+      linie(g, [x - k, y - k], [x + k, y + k], farbe, dick);
+      linie(g, [x - k, y + k], [x + k, y - k], farbe, dick);
+      continue;
+    }
+    g.strokeStyle = farbe;
+    g.lineWidth = dick * 0.85 * Z;
+    g.lineJoin = "round";
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = (i % 2 ? 0.14 : 0.31) * Z,
+        a = (i / 5) * Math.PI - Math.PI / 2;
+      g.lineTo(X(x) + Math.cos(a) * r, Y(y) + Math.sin(a) * r);
+    }
+    g.closePath();
+    g.stroke();
+  }
+}
+/** Markierung zu einem Tipp */
+export function maleHinweis(g, [x, y]) {
+  for (const [farbe, dick] of [
+    ["#fffdf4", 0.17],
+    [FARBE.tipp, 0.09],
+  ]) {
+    g.strokeStyle = farbe;
+    g.lineWidth = dick * Z;
+    kreis(g, X(x), Y(y), 0.46 * Z);
+    g.stroke();
   }
 }
 /** Abstand eines Punktes zum Falz: gestrichelte Strecke, die Zahl steht bei ort */
@@ -308,7 +397,7 @@ export function maleAchsen(g, strecken) {
   for (const s of strecken) for (const [a, b] of s.teile) linie(g, a, b, FARBE[s.name[0]], 0.055);
   for (const s of strecken) buchstabe(g, s.name, s.ort, FARBE[s.name[0]]);
 }
-/** Punkt und Bildpunkt: gestrichelte Strecke, rechter Winkel, gleich lange Hälften */
+/** Punkt und Bildpunkt: gestrichelte Strecke mit rechtem Winkel. Striche für „gleich lang“ kennen die Kinder nicht */
 export function malePaar(g, { a, b, namen }, farbe, [na, nb]) {
   const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     l = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -326,8 +415,6 @@ export function malePaar(g, { a, b, namen }, farbe, [na, nb]) {
   g.fillStyle = farbe;
   kreis(g, X(bei(w / 2, w / 2)[0]), Y(bei(w / 2, w / 2)[1]), 0.045 * Z);
   g.fill();
-  for (const s of [-l / 4 - 0.04, l / 4 + 0.04])
-    if (l > 1.5) for (const d of [-0.05, 0.05]) linie(g, bei(s + d, -0.15), bei(s + d, 0.15), farbe, 0.045);
   for (const p of [a, b]) {
     g.fillStyle = farbe;
     kreis(g, X(p[0]), Y(p[1]), 0.085 * Z);

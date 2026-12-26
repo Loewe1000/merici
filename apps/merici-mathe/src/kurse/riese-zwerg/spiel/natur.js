@@ -1,4 +1,4 @@
-// Pflanzen, Tiere und Häuser in echten Größen (Meter). Je Umgebung wird gestreut, was neben dem Wichtel gerade zu sehen ist:
+// Pflanzen, Tiere und Häuser in echten Größen (Meter), dazu der Weg. Gepflanzt wird, was neben dem Wichtel zu sehen ist:
 // Neben einem Zwerg ragt Gras wie ein Wald auf, neben einem Riesen sind Bäume wie Gras.
 import * as THREE from "three";
 import { Bau, stoff } from "../../spielwerk/bau.js";
@@ -242,92 +242,149 @@ const ARTEN = {
   tulpe: { m: 0.45, viel: 0.5 },
   stein: { m: 0.35, viel: 0.5 },
   busch: { m: 1.4, viel: 0.8 },
-  baum: { m: 9, viel: 1.1 },
-  tanne: { m: 13, viel: 0.9 },
+  baum: { m: 9, viel: 0.8 },
+  tanne: { m: 13, viel: 0.6 },
   haus: { m: 7, viel: 0.35 },
   kirche: { m: 32, viel: 0.22 },
   huegel: { m: 90, viel: 0.8 },
   berg: { m: 900, viel: 0.9 },
 };
 /** halbe Tiefe je Höhe: so weit hinter dem Weg muss es stehen */
-const TIEFE = { huegel: 1.8, berg: 1.1, busch: 0.72, stein: 0.85, haus: 0.66, pilz: 0.52 },
-  HOECHSTENS = { berg: 9, busch: 6, stein: 2.6, pilz: 7 }; // größer wäre es nur noch eine Wand
-const MASSIV = new Set(["huegel", "berg"]), // darin steht nichts, sonst schaut nur eine Turmspitze heraus
-  drin = (q, x, z) => ((x - q.x) / (1.7 * q.s)) ** 2 + ((z - q.z) / (1.3 * q.s)) ** 2 < 1;
-const speicher = new Map();
-function form(art) {
-  if (!speicher.has(art)) {
+const TIEFE = { huegel: 1.8, berg: 1.1, busch: 0.72, stein: 0.85, haus: 1.2, kirche: 0.9, baum: 0.55, pilz: 0.52 },
+  HOECHSTENS = { berg: 14, huegel: 14, stein: 2.6, pilz: 7 }, // größer wäre es nur noch eine Wand
+  MASSIV = new Set(["huegel", "berg"]), // darin steht nichts, sonst schaut nur eine Turmspitze heraus
+  BAUTEN = new Set(["haus", "kirche"]),
+  RAUM = 720; // so viele Pflanzen einer Art höchstens
+const drin = (q, x, z) => ((x - q.x) / (1.7 * q.s)) ** 2 + ((z - q.z) / (1.3 * q.s)) ** 2 < 1;
+
+/** Alles, was wächst und gebaut ist: je Art ein Netz mit festem Speicher. Vor einem Gang wird ergänzt, währenddessen nichts angelegt */
+export function baueNatur() {
+  const gruppe = new THREE.Group(),
+    lage = new THREE.Object3D(),
+    ton = new THREE.Color(),
+    netze = {};
+  let da = []; // { art, x, z, s, d (Drehung), hell }
+  for (const art of [...Object.keys(ARTEN), "wolke"]) {
     const b = new Bau();
     FORM[art](b);
-    const netz = b.netz();
-    speicher.set(art, netz.geometry);
+    const vorlage = b.netz(),
+      n = (netze[art] = new THREE.InstancedMesh(vorlage.geometry, stoff, art === "wolke" ? 60 : RAUM));
+    n.setColorAt(0, ton.set(0xffffff));
+    n.count = 0;
+    n.frustumCulled = false;
+    gruppe.add(n);
   }
-  return speicher.get(art);
-}
-/** Formen vergessen (Spielende), die Bühne hat ihren Speicher schon freigegeben */
-export const vergissFormen = () => speicher.clear();
-
-const lage = new THREE.Object3D(),
-  ton = new THREE.Color();
-export function netzAus(art, orte) {
-  const n = new THREE.InstancedMesh(form(art), stoff, orte.length),
-    r = wuerfel(orte.length * 7 + art.length);
-  orte.forEach(([x, y, z, s, d = r.zahl() * 6.28], i) => {
-    lage.position.set(x, y, z);
-    lage.rotation.set(0, art === "haus" || art === "kirche" || art === "berg" ? (r.zahl() - 0.5) * 0.9 : d, 0);
-    lage.scale.setScalar(s);
-    lage.updateMatrix();
-    n.setMatrixAt(i, lage.matrix);
-    const hell = 0.9 + r.zahl() * 0.18;
-    n.setColorAt(i, ton.setRGB(hell, hell, hell * 0.98));
-  });
-  n.frustumCulled = false;
-  return n;
-}
-/**
- * Umgebung für einen Wichtel der Größe h ab Ort x (Meter). Gibt eine Gruppe in Metern zurück.
- * da: was in dieser Welt schon steht, wird ergänzt. Hügel und Häuser weichen einander aus
- * frei: [[von, bis] …] Bereiche entlang des Wegs, in denen vorne und nah hinten nichts stehen soll (in Metern)
- */
-export function streue(h, x, saat, frei = [], laenge = 9, da = { massive: [], bauten: [] }) {
-  const g = new THREE.Group(),
-    r = wuerfel(saat);
-  for (const [art, { m, viel }] of Object.entries(ARTEN).reverse()) {
-    const d = m / h; // so groß neben dem Wichtel
-    if (d < 0.035 || d > (HOECHSTENS[art] ?? 13)) continue;
-    const massiv = MASSIV.has(art),
-      n = Math.round(viel * (d < 0.12 ? 85 : d < 0.35 ? 55 : d < 1 ? 26 : d < 3 ? 12 : 5)),
-      orte = [];
-    for (let i = 0; i < n; i++) {
-      const s = d * (0.72 + r.zahl() * 0.56),
-        vorn = d < 0.3 && r.zahl() < 0.3,
-        z = vorn ? 0.62 + r.zahl() * 1.9 : -(0.62 + s * (TIEFE[art] ?? 0.38) + r.zahl() ** 1.4 * (4 + s * 1.6)),
-        ex = -5 + r.zahl() * (laenge + 5) - z * 0.1;
-      if (z > -2.6 && s > 0.12 && frei.some(([a, b]) => x + ex * h > a && x + ex * h < b)) continue;
-      const px = x + ex * h,
-        pz = z * h;
-      if (da.massive.some((q) => drin(q, px, pz))) continue;
-      if (massiv && da.bauten.some((q) => drin({ x: px, z: pz, s: s * h }, q.x, q.z))) continue;
-      orte.push([px, 0, pz, s * h]);
+  function schreibe() {
+    const zahl = {};
+    for (const q of da) {
+      const n = netze[q.art],
+        i = zahl[q.art] ?? 0;
+      if (i >= n.instanceMatrix.count) continue;
+      zahl[q.art] = i + 1;
+      lage.position.set(q.x, q.y ?? 0, q.z);
+      lage.rotation.set(0, q.d, 0);
+      lage.scale.setScalar(q.s);
+      lage.updateMatrix();
+      n.setMatrixAt(i, lage.matrix);
+      n.setColorAt(i, ton.setRGB(q.hell, q.hell, q.hell * 0.98));
     }
-    if (!orte.length) continue;
-    const liste = massiv ? da.massive : art === "haus" || art === "kirche" ? da.bauten : null;
-    liste?.push(...orte.map(([ox, , oz, s]) => ({ x: ox, z: oz, s })));
-    const netz = netzAus(art, orte);
-    netz.castShadow = d > 0.25;
-    netz.receiveShadow = d > 0.6;
-    g.add(netz);
+    for (const [art, n] of Object.entries(netze)) {
+      n.count = zahl[art] ?? 0;
+      n.instanceMatrix.needsUpdate = n.instanceColor.needsUpdate = true;
+    }
   }
-  if (h > 45) {
-    const orte = Array.from({ length: 7 }, (_, i) => [
-      x + (-4 + i * 2.1 + r.zahl()) * h,
-      (0.95 + r.zahl() * 1.5) * h,
-      -(1.2 + r.zahl() * 3) * h,
-      (0.22 + r.zahl() * 0.25) * h,
-      0,
-    ]);
-    const netz = netzAus("wolke", orte);
-    g.add(netz);
-  }
-  return g;
+  return {
+    gruppe,
+    leere() {
+      da = [];
+      schreibe();
+    },
+    /**
+     * Bereiche bepflanzen. bereiche: [{ h: Wichtelgröße, von, bis (Meter am Weg) }]
+     * frei(x, z, s): Dort darf nichts stehen. zuSehen(x, z, s): Dort würde es jetzt auftauchen oder verschwinden, es bleibt, wie es ist
+     */
+    pflanze(bereiche, saat, frei, zuSehen = () => false) {
+      const r = wuerfel(saat);
+      da = da.filter((q) => !frei(q.x, q.z, q.s) || zuSehen(q.x, q.z, q.s));
+      const massive = da.filter((q) => MASSIV.has(q.art)),
+        bauten = da.filter((q) => BAUTEN.has(q.art));
+      for (const { h, von, bis } of bereiche)
+        for (const [art, { m, viel }] of Object.entries(ARTEN).reverse()) {
+          const d = m / h; // so groß neben dem Wichtel
+          if (d < 0.035 || d > (HOECHSTENS[art] ?? 30)) continue;
+          const lang = (bis - von) / h,
+            n = Math.min(160, Math.round(viel * (d < 0.12 ? 6 : d < 0.35 ? 4 : d < 1 ? 1.9 : d < 3 ? 0.9 : 0.45) * lang));
+          for (let i = 0; i < n; i++) {
+            const s = d * (0.72 + r.zahl() * 0.56),
+              vorn = d < 0.3 && r.zahl() < 0.3,
+              z = (vorn ? 0.62 + r.zahl() * 1.9 : -(0.62 + s * (TIEFE[art] ?? 0.38) + r.zahl() ** 1.4 * (5 + s * 1.9))) * h,
+              x = von + r.zahl() * (bis - von) - z * 0.1,
+              q = { art, x, z, s: s * h, d: BAUTEN.has(art) || art === "berg" ? (r.zahl() - 0.5) * 0.9 : r.zahl() * 6.28, hell: 0.9 + r.zahl() * 0.18 };
+            if (frei(x, z, q.s) || zuSehen(x, z, q.s) || massive.some((k) => drin(k, x, z))) continue;
+            if (MASSIV.has(art)) {
+              if (bauten.some((k) => drin(q, k.x, k.z))) continue;
+              massive.push(q);
+            } else if (BAUTEN.has(art)) bauten.push(q);
+            da.push(q);
+          }
+        }
+      for (const { h, von, bis } of bereiche)
+        if (h > 45)
+          for (let x = von; x < bis; x += 2.4 * h)
+            da.push({ art: "wolke", x: x + r.zahl() * h, y: (0.95 + r.zahl() * 1.5) * h, z: -(1.2 + r.zahl() * 3) * h, s: (0.22 + r.zahl() * 0.25) * h, d: 0, hell: 1 });
+      schreibe();
+    },
+    /** Winziges und Riesiges nicht zeichnen. S: Meter je Bühneneinheit */
+    jeBild(S) {
+      for (const [art, n] of Object.entries(netze)) {
+        const d = (ARTEN[art]?.m ?? S) / S;
+        n.visible = n.count > 0 && d > 0.012 && d < 60;
+        n.castShadow = d > 0.12 && d < 12 && art !== "wolke";
+        n.receiveShadow = d > 0.4;
+      }
+    },
+    /** vorab alles einmal zeichnen lassen, damit im Lauf kein Programm fehlt */
+    netze,
+  };
+}
+
+/** Der Weg: ein Band, dessen Breite sich mit den Größen ändert. Fester Speicher, neu gelegt wird er nur vor einem Gang */
+export function baueWeg(farbe) {
+  const N = 420,
+    pos = new Float32Array((N + 1) * 6),
+    idx = [];
+  for (let i = 0; i < N; i++) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  const g = new THREE.BufferGeometry(),
+    ort = new THREE.BufferAttribute(pos, 3),
+    hoch = new Float32Array((N + 1) * 6);
+  for (let i = 1; i < hoch.length; i += 3) hoch[i] = 1;
+  g.setAttribute("position", ort);
+  g.setAttribute("normal", new THREE.BufferAttribute(hoch, 3));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
+  m.receiveShadow = true;
+  m.frustumCulled = false;
+  return {
+    ding: m,
+    /** punkte: [[x, halbe Breite] …] nach x geordnet, dazwischen weich */
+    lege(punkte) {
+      // Schritte so verteilt, dass schmale Stellen fein genug sind
+      const laengen = punkte.slice(1).map(([x, b], i) => Math.sqrt((x - punkte[i][0]) / Math.min(b, punkte[i][1])) + 2),
+        summe = laengen.reduce((a, b) => a + b, 0);
+      let k = 0,
+        bis = 0;
+      const enden = laengen.map((l) => (bis += (l / summe) * N));
+      for (let i = 0; i <= N; i++) {
+        while (k < enden.length - 1 && i > enden[k]) k++;
+        const von = k ? enden[k - 1] : 0,
+          q = Math.min(1, Math.max(0, (i - von) / (enden[k] - von))),
+          [x0, b0] = punkte[k],
+          [x1, b1] = punkte[k + 1],
+          x = x0 + (x1 - x0) * q,
+          b = b0 * (b1 / b0) ** (q * q * (3 - 2 * q)) * (1 + 0.03 * Math.sin(i * 1.7) + 0.02 * Math.sin(i * 0.6));
+        pos.set([x, 0, b, x, 0, -b], i * 6);
+      }
+      ort.needsUpdate = true;
+    },
+  };
 }

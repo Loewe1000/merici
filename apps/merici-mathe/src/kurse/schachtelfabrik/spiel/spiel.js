@@ -3,6 +3,7 @@ import { neueSaat } from "../../spielwerk/zufall.js";
 import { netzbild } from "./netzbild.js";
 import * as R from "./regeln.js";
 import { PAAR } from "./stoffe.js";
+import { rat, tippStelle, tippTeil } from "./tipps.js";
 
 const HEFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg>',
   VORN = [1, 5, 6, 7, 8, 11]; // Kreuz der Einführung auf dem ersten Bogen
@@ -38,6 +39,8 @@ export function baueSpiel(r, s) {
     verloren = false, // das Ziel ist mit dem Rest nicht mehr zu schaffen
     eilt = false, // „Fertig“ getippt, während noch gefaltet wird
     ablauf = 0, // zählt fertige Faltungen
+    tipp = null, // offene Tippstufe 2 oder 3: { nr, felder mit Punkt, wartet: erst fertig falten }
+    geholt = false, // Stufe 2 war bei diesem Rest schon offen
     zeitraffer = 1,
     eile = 1;
   const tempo = () => s.w.raffer(zeitraffer * eile);
@@ -113,6 +116,48 @@ export function baueSpiel(r, s) {
     s.markiere(wahl);
     aufgabe();
     knoepfe();
+  }
+
+  // ---- Tipps ----
+  /** Stufe 2 und 3 sehen auf den jetzigen Rest. Solange die Karte offen ist, liegen Punkte auf den gemeinten Kästchen */
+  const stufe = (nr) => ({
+    text() {
+      if (faltet) {
+        tipp = { nr, felder: [], wartet: true };
+        return "Schnipp faltet gerade. Der Tipp kommt gleich danach.";
+      }
+      const t = rat(p),
+        felder = t.art !== "netz" ? [] : nr === 3 ? t.teil : (t.griffe ?? [t.eng]);
+      tipp = { nr, felder };
+      geholt = true;
+      s.hinweis(felder, false);
+      return (nr === 3 ? tippTeil : tippStelle)(p, t);
+    },
+    ziel: () => (tipp?.felder.length ? s.rahmen(tipp.felder) : null),
+    zu() {
+      tipp = null;
+      s.hinweis([], false);
+    },
+  });
+  /** Tipps wieder von vorn. ab = 2: neuer Rest auf demselben Bogen, der allgemeine Rat ist schon bekannt */
+  function tippsAb(ab) {
+    geholt = false;
+    r.hilfe({}); // der Rahmen vergisst damit, wie weit die Stufen schon offen waren
+    r.hilfe({ tipp: [L.tipp, stufe(2), stufe(3)].slice(ab - 1), erklaerung: () => void erklaere() });
+  }
+  // Handy quer: Der Bogen füllt die Bühne, die Karte liegt über dem Text des Bedienfelds. „Ausschneiden“ bleibt frei
+  r.karteOrt(() => {
+    const q = $("pult").getBoundingClientRect(),
+      o = $("blatt").getBoundingClientRect();
+    return tipp?.felder.length && o.height <= 500 && q.height > o.height * 0.8 ? { x: q.left - o.left + 4, y: q.top - o.top + 4, b: q.width - 8 } : null;
+  });
+  const tippZu = () => tipp && r.karteZu();
+  /** Schnipp ist fertig: Wer schon auf den Tipp wartet, bekommt ihn jetzt, wieder ab Stufe 2 */
+  function tippNach() {
+    if (!tipp?.wartet) return;
+    r.karteZu();
+    tippsAb(2);
+    $("tipp").click();
   }
 
   // ---- Markieren: ziehen oder tippen ----
@@ -213,6 +258,7 @@ export function baueSpiel(r, s) {
   async function schneide() {
     if (phase !== "frei" || R.hindernis(p, wahl)) return;
     const mein = lauf;
+    tippZu();
     if (faltet) {
       $("los").disabled = true;
       await beeile();
@@ -231,6 +277,7 @@ export function baueSpiel(r, s) {
       e = R.schneide(p, felder),
       bekannt = e.nr >= 0 && funde().includes(e.nr),
       f = bekannt ? 0.62 : 1; // Bekanntes geht schneller
+    if (geholt) tippsAb(2);
     wahl = [];
     moeglich.push(R.nochMoeglich(p));
     knoepfe();
@@ -332,11 +379,13 @@ export function baueSpiel(r, s) {
     }
     knoepfe();
     if (wahl.length) aufgabe();
+    tippNach();
   }
   async function probe() {
     if (faltet || phase !== "frei" || !p.proben || R.hindernis(p, wahl)) return;
     const mein = lauf,
       e = R.beurteile(p, wahl);
+    tippZu();
     p.proben--;
     faltet = (async () => {
       const netz = s.abzug(wahl, e.plan, e.griffe);
@@ -370,6 +419,7 @@ export function baueSpiel(r, s) {
     s.robo.schau(0, 0);
     ablauf++;
     knoepfe();
+    tippNach();
   }
 
   /** Das Kind hört auf, obwohl noch etwas passt. Ein begonnener Schnitt zählt noch mit */
@@ -391,6 +441,8 @@ export function baueSpiel(r, s) {
     if (phase === "ende") return;
     phase = "ende";
     setzeStill();
+    tippZu();
+    r.hilfe({}); // im Ergebnis gibt es nichts zu erklären
     const gut = p.punkte >= L.ziel,
       schrott = p.schnitte.filter((e) => e.art === "schrott").length,
       doppelt = p.schnitte.filter((e) => e.art === "nochmal").length,
@@ -438,6 +490,7 @@ export function baueSpiel(r, s) {
   // ---- Partie ----
   function beginne(erklaeren) {
     lauf++;
+    tippZu();
     faltet = null;
     eile = 1;
     tempo();
@@ -454,6 +507,7 @@ export function baueSpiel(r, s) {
     const roh = ort.level;
     L = roh.zufall ? { ...roh, ...R.zufallsBogen(saat) } : roh;
     p = R.neuePartie(L);
+    tippsAb(1);
     const { breite, hoehe, pappe, griffe } = p.bogen;
     r.ende(null);
     zeigeHeftknopf();
@@ -473,7 +527,6 @@ export function baueSpiel(r, s) {
     ort = { ...o, level };
     saat = level.saat ?? neueSaat();
     r.titel(level.name, o.nummer);
-    r.hilfe({ tipp: level.tipp, erklaerung: () => void erklaere() });
     beginne(!!o.erklaeren && level.id === "schachtel-1");
     if (o.erklaeren && level.id !== "schachtel-1") void erklaere();
   }
@@ -514,7 +567,7 @@ export function baueSpiel(r, s) {
     if (mein !== lauf) return;
     fuehrt = null;
     lass?.();
-    s.hinweis([]);
+    if (!tipp) s.hinweis([]); // sonst hat gerade ein Tipp die Einführung abgelöst
     knoepfe();
     if (ganz || !wahl.length) aufgabe();
   }
@@ -566,6 +619,7 @@ export function baueSpiel(r, s) {
     probe: {
       stand: () => ({
         ...{ level: L?.id, phase, wahl: wahl.length, punkte: p?.punkte, ziel: L?.ziel, best: L?.best },
+        tipp: tipp?.felder ?? null,
         ...{ schnitte: p?.schnitte.length, frei: p?.frei.size, faltet: !!faltet, gemeldet, ablauf, zeigt, verloren, proben: p?.proben },
       }),
       raffer(x) {

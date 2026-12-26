@@ -1,7 +1,7 @@
 // Bauteile des Bergkanals: Becken im Schnitt, Tore mit Kurbel, Torhaus, Wasser, Hang und Berge.
 // Maße in Weltlängen, D = eine Längeneinheit für 1 dm.
 import * as THREE from "three";
-import { Bau } from "../../spielwerk/bau.js";
+import { Bau, stoffBeidseitig } from "../../spielwerk/bau.js";
 import { leinwand, matt } from "../../spielwerk/welt.js";
 import { wuerfel } from "../../spielwerk/zufall.js";
 
@@ -151,7 +151,7 @@ function torhaus(m, breit) {
   for (const s of [-1, 1]) {
     b.kasten(0.26, oben, 0.5, 0xcfc5b4, { p: [s * (b2 + 0.13), oben / 2, z - 0.14] });
     b.kasten(0.36, 0.14, 0.6, STEIN_TIEF, { p: [s * (b2 + 0.13), oben - 0.36, z - 0.12] });
-    b.kasten(0.06, oben, 3.4, 0x5d6166, { p: [s * (b2 + 0.03), oben / 2, z - 2] });
+    b.kasten(0.3, m.H - 0.06, 3.3, 0xa79d8e, { p: [s * (b2 + 0.15), m.H / 2 - 0.05, z - 2] });
   }
   b.kasten(breit + 0.52, 0.34, 0.56, 0xcfc5b4, { p: [0, oben, z - 0.14] });
   // Satteldach
@@ -196,13 +196,10 @@ function torhaus(m, breit) {
     0xa9483a,
   );
   for (const s of [-1, 1]) b.stange([s * (d + 0.12), y - 0.1, v + 0.13], [0, f + 0.06, v + 0.13], 0.06, 0x7f3129);
-  b.kasten(breit, 0.1, 3.4, 0x4b5055, { p: [0, 0, z - 2] });
   gruppe.add(b.netz({ beidseitig: true }));
-  const licht = new THREE.Mesh(new THREE.PlaneGeometry(breit, oben), new THREE.MeshBasicMaterial({ color: 0xffeecb, toneMapped: false, fog: false }));
-  licht.position.set(0, oben / 2, z - 3.6);
   const drin = new THREE.Mesh(new THREE.PlaneGeometry(breit, 1), matt(0x3aa3b4, 0.2));
   drin.position.z = z - 0.12;
-  gruppe.add(licht, drin);
+  gruppe.add(drin);
   const fluegel = [-1, 1].map((s) => {
     const g = new THREE.Group(),
       t = new Bau(),
@@ -289,11 +286,15 @@ function bereich(m, breit, ziel) {
   return g;
 }
 
-/** Ganzer Kanal im Schnitt. k: Kanal aus regeln.js (nur Maße und Ziel), m: masse(). x = 0 ist die Mitte. */
-export function kanalbau(k, m, saat) {
+/** Länge aller Becken samt Toren */
+export const laenge = (k, m) => k.h.reduce((a, _, i) => a + (k.breit?.[i] ?? 1) * m.B, 0) + m.T * (k.h.length - 1);
+
+/** Ganzer Kanal im Schnitt. k: Kanal aus regeln.js (nur Maße und Ziel), m: masse(). x = 0 ist die Mitte.
+    nach: Breite der Kammer, in die der Kanal hinter dem Tor führt, oder null: Dort liegt der See. weit: Abstand zur nächsten Schleuse */
+export function kanalbau(k, m, saat, nach, weit) {
   const gruppe = new THREE.Group(),
     breit = k.h.map((_, i) => (k.breit?.[i] ?? 1) * m.B),
-    lang = breit.reduce((a, b) => a + b, 0) + m.T * (k.h.length - 1),
+    lang = laenge(k, m),
     becken = [],
     tore = [];
   let x = -lang / 2;
@@ -335,7 +336,9 @@ export function kanalbau(k, m, saat) {
     [bm.mitte + loch / 2 + 0.26, lang / 2],
   ])
     if (c > a) b.kasten(c - a, 0.24, 0.6, 0xd3cabb, { p: [(a + c) / 2, m.H + 0.1, -m.Z / 2 - 0.28] });
-  gruppe.add(b.netz(), hang(lang, m, saat, bm.mitte, loch));
+  gruppe.add(b.netz(), hang(lang, m, saat));
+  const lauf = auslauf({ m, mitte: bm.mitte, loch, y: k.ziel.h * m.D, halb: lang / 2 + 25, nach, saat, weit });
+  gruppe.add(lauf.gruppe);
   const haus = torhaus(m, loch);
   haus.gruppe.position.x = bm.mitte;
   const latte = messlatte(m, k.ziel);
@@ -343,7 +346,7 @@ export function kanalbau(k, m, saat) {
   const zone = bereich(m, bm.b, k.ziel);
   zone.position.set(bm.mitte, 0, m.Z / 2 + 0.02);
   gruppe.add(haus.gruppe, latte, zone);
-  return { gruppe, becken, tore, haus, zone, lang, loch };
+  return { gruppe, becken, tore, haus, zone, lang, loch, lauf, latte };
 }
 
 function tanne(b, x, y, z, g, w) {
@@ -352,8 +355,8 @@ function tanne(b, x, y, z, g, w) {
   for (let i = 0; i < 3; i++)
     b.dazu(new THREE.ConeGeometry((0.78 - i * 0.19) * g, 1.05 * g, 11), f, { p: [x, y + (0.95 + i * 0.6) * g, z], oben: 0x7fb574 });
 }
-/** Erdreich links und rechts im Schnitt, Wiese dahinter, Tannen und Häuschen */
-function hang(lang, m, saat, durch, loch) {
+/** Erdreich links und rechts im Schnitt mit Tannen auf der Kante. Die Landschaft dahinter macht auslauf */
+function hang(lang, m, saat) {
   const b = new Bau(),
     w = wuerfel(saat),
     X = lang / 2 + 0.5,
@@ -380,20 +383,160 @@ function hang(lang, m, saat, durch, loch) {
     for (let i = 0; i < 4; i++) tanne(b, s * (X + 1.3 + i * 1.9 + w.zahl() * 0.8), y, -0.5 - w.zahl() * 0.5, 0.72 + w.zahl() * 0.5, w);
   }
   b.kasten(2 * (X + weit), 12, m.Z + 0.24, 0x7b5337, { p: [0, -6.5, 0] });
-  b.kasten(2 * (X + weit), 0.4, 17, gruen, { p: [0, m.H - 0.32, -m.Z / 2 - 12.4] });
-  // gleich hinter der Mauer bleibt die Durchfahrt frei
-  for (const [a, c] of [
-    [-X - weit, durch - loch / 2 - 0.05],
-    [durch + loch / 2 + 0.05, X + weit],
-  ])
-    b.kasten(c - a, 0.4, 3.6, gruen, { p: [(a + c) / 2, m.H - 0.32, -m.Z / 2 - 2.2] });
-  for (let i = 0; i < 26; i++) {
-    const x = (w.zahl() * 2 - 1) * (X + 9);
-    tanne(b, x, m.H - 0.14, -8.5 - w.zahl() * 10, 0.8 + w.zahl() * 0.6, w);
-  }
-  for (let i = 0; i < 12; i++)
-    b.kugel(0.35, 0x74a855, { p: [(w.zahl() * 2 - 1) * (X + 6), m.H - 0.05, -5.6 - w.zahl() * 2], s: [1.4, 0.8, 1], n: 12, m: 8 });
   return b.netz();
+}
+
+const stufe = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+let wellenbild = null;
+/** Lichtstreifen auf dem Kanal */
+function wellen() {
+  wellenbild ??= leinwand(256, 256, (g, b, h) => {
+    const w = wuerfel(21);
+    g.fillStyle = "#e9f6f6";
+    g.fillRect(0, 0, b, h);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = i % 3 ? "rgba(120,190,200,0.5)" : "rgba(255,255,255,0.95)";
+      g.beginPath();
+      g.ellipse(w.zahl() * b, w.zahl() * h, 10 + w.zahl() * 26, 1.5 + w.zahl() * 2.2, 0, 0, 7);
+      g.fill();
+    }
+  });
+  wellenbild.wrapS = wellenbild.wrapT = THREE.RepeatWrapping;
+  return wellenbild;
+}
+/**
+ * Was hinter dem Tor liegt: Der Kanal fließt mit einem Bogen durch die Wiese hinunter zur nächsten Schleuse oder in den See.
+ * y: Wasserstand nach dem Plan. Steht es am Ende anders, hebt wasserstand() das Wasser und das Land am fernen Ende mit.
+ * { gruppe, bahn(z) → { x, dreh }, wasserstand(y), jeBild(zeit) }
+ */
+function auslauf({ m, mitte, loch, y, halb, nach, saat, weit }) {
+  const w = wuerfel(saat + 5),
+    see = nach === null,
+    oben = m.H - 0.12,
+    ende = see ? -2.7 * weit : -weit + m.Z / 2 + 0.06,
+    seite = saat % 2 ? 1 : -1,
+    versatz = see ? 0 : seite * 9, // die nächste Schleuse steht seitlich, nicht hinter dem eigenen Dach
+    s = (z) => Math.max(0, Math.min(1, (-z - 6) / (weit - 13))),
+    mx = (z) => mitte + versatz * stufe(0, 1, s(z)) - seite * 1.6 * Math.sin(Math.PI * s(z)) ** 2,
+    grund = (z) => oben + (y + 0.5 - oben) * stufe(9, see ? 24 : weit - 7, -z),
+    // halbe Breite des Kanals und Breite der Böschung
+    breite = (z) => {
+      const b = loch / 2 + 0.02 + (2.2 - loch / 2) * stufe(4.6, 10, -z);
+      return see ? b + 26 * stufe(13, 30, -z) : b + (nach / 2 - 0.02 - b) * stufe(weit - 7, weit - 1.5, -z);
+    },
+    boeschung = (z) => 0.04 + (0.9 * (grund(z) - y) + 0.9) * stufe(4.6, 9, -z);
+  const zeilen = [-m.Z / 2 - 0.02, -2, -3.2, -4.6];
+  while (zeilen.at(-1) > ende) zeilen.push(Math.max(ende, zeilen.at(-1) - (zeilen.at(-1) > -40 ? 0.9 : 4)));
+  const quer = [0, 0.6, 1, 1.12, 1.25, 1.4, 1.55, 1.7, 1.85, 2, 2.03, 2.08, 2.16, 2.28, 2.45, 2.7, 3], // 0 bis 1 Bett, bis 2 Böschung, bis 3 Wiese
+    spalten = [...quer.slice(1).reverse().map((q) => -q), ...quer],
+    ort = [],
+    farbe = [],
+    index = [],
+    c = new THREE.Color(),
+    c2 = new THREE.Color(),
+    bett = y - 1.1;
+  zeilen.forEach((z, i) => {
+    const hb = breite(z),
+      bo = boeschung(z),
+      g = grund(z);
+    spalten.forEach((q, j) => {
+      const a = Math.abs(q),
+        d = a <= 1 ? a * hb : a <= 2 ? hb + (a - 1) * bo : hb + bo + (a - 2) * Math.max(0.1, halb + Math.abs(mx(z)) - hb - bo),
+        x = mx(z) + Math.sign(q) * d,
+        k = a <= 1 ? 0 : a >= 2 ? 1 : stufe(1, 2, a),
+        huegel = stufe(2, 2.3, a) * stufe(3, 9, -z) * (see ? 1 : stufe(ende, ende + 6, z)) * (Math.sin(x * 0.55 + saat) * 0.16 + Math.sin(z * 0.42 + x * 0.23) * 0.18),
+        h = bett + (g - bett) * k + huegel;
+      ort.push(x, h, z);
+      c.set(0x86b85e).lerp(c2.set(0x6fa04f), Math.max(0, Math.sin(x * 0.7 + z * 0.5)) * 0.35 + (a > 1 && a < 2 ? 0.45 : 0));
+      if (h < y + 0.32) c.lerp(c2.set(0xcdb48a), 1 - stufe(y + 0.12, y + 0.32, h));
+      if (z > -4.7 && a < 2.02) c.set(0xa79d8e);
+      farbe.push(c.r, c.g, c.b);
+      if (i && j) {
+        const n = spalten.length,
+          p = i * n + j;
+        index.push(p, p - n, p - 1, p - 1, p - n, p - n - 1);
+      }
+    });
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(ort, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(farbe, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const boden = new THREE.Mesh(geo, stoffBeidseitig);
+  boden.receiveShadow = true;
+
+  // Bäume, Büsche, Steine und Schilf. Vor der nächsten Schleuse bleibt der Blick frei
+  const b = new Bau(),
+    frei = (x, z) => Math.abs(x - mx(z)) - breite(z) - boeschung(z),
+    streu = (n, z0, z1, rand, tu) => {
+      for (let i = 0, noch = n * 6; i < n && noch; noch--) {
+        const z = z0 + w.zahl() * (z1 - z0),
+          x = (w.zahl() * 2 - 1) * rand,
+          flugbahn = mitte + (versatz * -z) / weit;
+        if (frei(x, z) < 1.1 || (!see && Math.abs(x - flugbahn) < 8.5) || (z < -14 && Math.abs(x - mx(z)) < 8)) continue;
+        tu(x, grund(z) - 0.12, z);
+        i++;
+      }
+    };
+  streu(26, -7.5, -17, Math.min(halb - 1, halb - 16), (x, h, z) => tanne(b, x, h, z, 0.8 + w.zahl() * 0.6, w));
+  streu(see ? 26 : 22, -16, see ? -34 : -weit + 4, halb - 2, (x, h, z) => tanne(b, x, h, z, 0.9 + w.zahl() * 0.7, w));
+  streu(14, -5, -26, 15, (x, h, z) => b.kugel(0.35, 0x74a855, { p: [x, h + 0.12, z], s: [1.4, 0.8, 1], n: 12, m: 8 }));
+  for (let i = 0; i < 22; i++) {
+    const z = -8 - w.zahl() * (weit - 13),
+      seite = w.zahl() < 0.5 ? -1 : 1,
+      x = mx(z) + seite * (breite(z) + boeschung(z) * 0.3);
+    if (i % 3) b.brocken(0.13 + w.zahl() * 0.16, w.wahl([0xb9a288, 0xa58d74, 0xc6b196]), { p: [x, y + 0.02, z], s: [1.3, 0.8, 1] });
+    else
+      for (let j = 0; j < 5; j++) {
+        const [dx, dz] = [w.zahl() * 0.5 - 0.25, w.zahl() * 0.5 - 0.25];
+        b.stange([x + dx, y - 0.2, z + dz], [x + dx * 1.5, y + 0.7 + w.zahl() * 0.5, z + dz], 0.028, 0x7b9a4a, { n: 5 });
+        if (j % 2) b.rolle(0.05, 0.05, 0.24, 0x7a4b2c, { p: [x + dx * 1.45, y + 0.85, z + dz], n: 7 });
+      }
+  }
+  const land = new THREE.Group();
+  land.add(boden, b.netz());
+  if (see) {
+    // fernes Ufer: Hügel im Dunst, der See hört nicht an einer Kante auf
+    const u = new Bau();
+    for (let i = 0; i < 34; i++) {
+      const g = 5 + w.zahl() * 5,
+        x = mitte + (i - 16.5) * 6.5 + w.zahl() * 3;
+      u.kugel(g, w.wahl([0x9cc6b4, 0xa8cdb6, 0x92beb2]), { p: [x, y - g * 0.12, ende + 3 + w.zahl() * 5], s: [1.5, 0.55 + w.zahl() * 0.25, 0.6], n: 18, m: 10 });
+    }
+    const ufer = u.netz({ schatten: false, empfang: false });
+    ufer.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, fog: false });
+    land.add(ufer);
+  }
+  land.matrixAutoUpdate = false;
+
+  const bild = wellen(),
+    weite = see ? 2 * halb : 34,
+    laenge = -ende - m.Z / 2,
+    flaeche = new THREE.PlaneGeometry(weite, laenge),
+    uv = flaeche.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * weite) / 5, (uv.getY(i) * laenge) / 5);
+  const wasser = new THREE.Mesh(flaeche, new THREE.MeshStandardMaterial({ color: 0x4db6c4, map: bild, roughness: 0.22 }));
+  wasser.rotation.x = -Math.PI / 2;
+  wasser.position.set(mitte, y, -m.Z / 2 - laenge / 2);
+  wasser.receiveShadow = true;
+  const gruppe = new THREE.Group();
+  gruppe.add(land, wasser);
+  return {
+    gruppe,
+    see,
+    versatz,
+    bahn: (z) => ({ x: mx(z), dreh: Math.atan2(0.8, mx(z - 0.4) - mx(z + 0.4)) }),
+    wasserstand(neu) {
+      wasser.position.y = neu;
+      land.matrix.identity().elements[9] = -(neu - y) / weit;
+      land.matrixWorldNeedsUpdate = true;
+    },
+    jeBild: (zeit) => bild.offset.set(Math.sin(zeit * 0.4) * 0.03, zeit * 0.06),
+  };
 }
 
 /** Berge in zwei Ketten, bleiben beim Weiterfahren fast stehen */
@@ -424,7 +567,9 @@ export function berge() {
         rausch: 0.05,
       });
     }
-    g.add(b.netz({ schatten: false, empfang: false }));
+    const netz = b.netz({ schatten: false, empfang: false });
+    netz.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, fog: false });
+    g.add(netz);
   }
   return g;
 }

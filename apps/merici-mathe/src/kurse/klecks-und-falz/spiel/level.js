@@ -1,6 +1,7 @@
 // Die Level von „Klecks und Falz“, nur Daten. ids stehen im Fortschritt der Kinder: nie ändern, nur ergänzen.
 //
 // lage      kleckse und sterne [Spalte, Zeile] von 1 bis 8, falze (höchstens so viele), arten (s senkrecht, w waagerecht, d und a schräg),
+//           zurueck (ab Level 4: Leuchttisch, und so oft lässt sich ein Falz wieder öffnen),
 //           drucke (höchstens so viele zum Ziel), best (berechneter Bestwert, regeln.test.mjs prüft ihn)
 // wuerfel   Zufallslevel: Vorgaben für erzeuge(), der Reihe nach, danach gemischt
 const GERADE = ["s", "w"],
@@ -89,16 +90,18 @@ export const KAPITEL = [
       {
         id: "falz-4",
         name: "Vier auf einmal",
-        text: "Falte zweimal. Dann reicht 1 Druck für alle 4 Kleckse.",
+        text: "Falte zweimal. Dann reichen 2 Drucke für alle 5 Kleckse.",
         tipp: "Nach dem ersten Falz liegen je zwei Kleckse aufeinander. Der zweite Falz liegt in der Mitte zwischen den Paaren.",
         lage: {
           arten: GERADE,
           falze: 2,
-          drucke: 1,
-          best: 1,
+          zurueck: 2,
+          drucke: 2,
+          best: 2,
           kleckse: [
             [2, 3],
             [5, 3],
+            [3, 7],
             [2, 8],
             [5, 8],
           ],
@@ -116,6 +119,7 @@ export const KAPITEL = [
         lage: {
           arten: GERADE,
           falze: 2,
+          zurueck: 2,
           drucke: 4,
           best: 3,
           kleckse: [
@@ -133,18 +137,19 @@ export const KAPITEL = [
             [4, 3],
             [7, 6],
             [2, 5],
-            [3, 1],
+            [4, 7],
           ],
         },
       },
       {
         id: "falz-6",
         name: "Im Streifen",
-        text: "Loche alle 9 Kleckse weg, mit höchstens 3 Drucken. Zwei Falze dürfen in dieselbe Richtung gehen.",
+        text: "Loche alle 8 Kleckse weg, mit höchstens 3 Drucken. Zwei Falze dürfen in dieselbe Richtung gehen.",
         tipp: "Schau in die Zeile mit vier Klecksen. Welcher Falz legt zwei Paare zugleich aufeinander?",
         lage: {
           arten: GERADE,
           falze: 2,
+          zurueck: 2,
           drucke: 3,
           best: 3,
           kleckse: [
@@ -152,14 +157,13 @@ export const KAPITEL = [
             [2, 3],
             [5, 3],
             [6, 3],
-            [1, 6],
-            [6, 6],
+            [6, 5],
             [2, 8],
             [5, 8],
             [6, 8],
           ],
           sterne: [
-            [5, 6],
+            [4, 3],
             [8, 1],
             [1, 1],
             [5, 2],
@@ -180,6 +184,7 @@ export const KAPITEL = [
         lage: {
           arten: ALLE,
           falze: 1,
+          zurueck: 1,
           drucke: 4,
           best: 4,
           kleckse: [
@@ -201,20 +206,20 @@ export const KAPITEL = [
       {
         id: "falz-8",
         name: "Ecke und Kante",
-        text: "Loche alle 9 Kleckse weg, mit höchstens 4 Drucken und zwei Falzen.",
-        tipp: "Suche zuerst die Linie, an der sich fast das ganze Muster spiegelt.",
+        text: "Loche alle 8 Kleckse weg, mit höchstens 4 Drucken und zwei Falzen.",
+        tipp: "Suche die schräge Linie, die drei Paare zugleich aufeinanderlegt.",
         lage: {
           arten: ALLE,
           falze: 2,
+          zurueck: 2,
           drucke: 4,
           best: 3,
           kleckse: [
+            [3, 5],
             [4, 3],
             [5, 3],
             [6, 3],
             [7, 3],
-            [6, 4],
-            [7, 5],
             [8, 5],
             [8, 6],
             [8, 7],
@@ -230,12 +235,13 @@ export const KAPITEL = [
       {
         id: "falz-9",
         name: "Reihenfolge",
-        text: "Loche alle 10 Kleckse weg, mit höchstens 4 Drucken. Welcher Falz kommt zuerst?",
+        text: "Loche alle 10 Kleckse weg, mit höchstens 5 Drucken. Welcher Falz kommt zuerst?",
         tipp: "Zwei Linien passen gut. Vergleiche, welche Sterne beim zweiten Falz auf Kleckse fallen.",
         lage: {
           arten: ALLE,
           falze: 2,
-          drucke: 4,
+          zurueck: 3,
+          drucke: 5,
           best: 4,
           kleckse: [
             [3, 1],
@@ -265,11 +271,11 @@ export const KAPITEL = [
         tipp: "Suche die Linie mit den meisten Paaren. Prüfe dann, wo Sterne unter Klecksen landen.",
         zufall: true,
         wuerfel: [
-          { arten: GERADE, falze: 2, sterne: 3, druck: [0, 0, 2], luft: 1 },
-          { arten: GERADE, falze: 2, sterne: 4, druck: [0, 1, 2], lueckig: 1, luft: 1 },
-          { arten: ALLE, falze: 2, sterne: 4, druck: [1, 0, 2], schraeg: true, luft: 1 },
-          { arten: ALLE, falze: 2, sterne: 4, druck: [0, 1, 2], lueckig: 1, schraeg: true, luft: 1 },
-          { arten: ALLE, falze: 2, sterne: 5, druck: [1, 1, 2], lueckig: 1, schraeg: true, luft: 1 },
+          { arten: GERADE, falze: 2, sterne: 3, zurueck: 2, druck: [0, 0, 2], luft: 1 },
+          { arten: GERADE, falze: 2, sterne: 4, zurueck: 2, druck: [0, 1, 2], lueckig: 1, luft: 1 },
+          { arten: ALLE, falze: 2, sterne: 4, zurueck: 2, druck: [1, 0, 2], schraeg: true, luft: 1 },
+          { arten: ALLE, falze: 2, sterne: 4, zurueck: 2, druck: [0, 1, 2], lueckig: 1, schraeg: true, luft: 1 },
+          { arten: ALLE, falze: 2, sterne: 5, zurueck: 2, druck: [1, 1, 2], lueckig: 1, schraeg: true, luft: 1 },
         ],
       },
     ],

@@ -10,6 +10,7 @@ import { schreibeStand } from "./speicher";
 import { useKurse } from "./useKurse";
 import { PlanWeg, useKapitelStelle } from "../planWeg";
 import { KursBild } from "./KursBild";
+import { vorschauWerte } from "../vorschauWerte";
 import "./kinderkurs.css";
 
 export interface LevelAnsichtProps {
@@ -21,6 +22,8 @@ export interface LevelAnsichtProps {
   folge: string | null;
   /** öffnet ein Level des Kurses, ohne Angabe die Übersicht */
   oeffne(levelId?: string): void;
+  /** von der Lehrkraft festgelegte Einstellungen des Kurses: id → Wert; in ihrer Vorschau die der gewählten Klasse */
+  einstellungen?: Readonly<Record<string, string>>;
 }
 export type LevelAnsichten = Readonly<Record<string, ComponentType<LevelAnsichtProps>>>;
 
@@ -70,6 +73,7 @@ export function KursSeite({ kurse, ansichten, extras = {}, kurs: kursId, level, 
         levelId={level}
         aendere={(aenderung) => schreibeStand(level, aenderung)}
         folge={folgeLevel(offeneKapitel(zugang, kurs), level)}
+        einstellungen={lehrkraft ? vorschauWerte(kurs.id) : zugang?.settings?.[kurs.id]}
         oeffne={(id) => { location.hash = adresse(kurs.id, id); }}
       />
     </Suspense>

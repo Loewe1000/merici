@@ -1,0 +1,122 @@
+:host {
+  --papier: #fbf6e6; --kante: #d6c9a4; --text: #2a3428; --leise: #56614f; --druck: #ece2c2;
+  --haupt: #21704a; --haupt-tief: #185639; --a: #c44714; --b: #1769b5; --rot: #b3261e;
+}
+#blatt { background: #d8ead2; }
+#feld { gap: 1.4rem; }
+#kasten { display: flex; gap: 0.25rem; align-items: flex-end; }
+.stab { position: relative; width: 3.3rem; min-width: 44px; min-height: 44px; padding: 0.25rem 0 0.15rem;
+  border-radius: 0.6rem; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; touch-action: none; }
+.stab svg { height: 4.4rem; width: 3rem; overflow: visible; }
+.stab b { font-size: 1.15rem; line-height: 1.15; font-weight: 700; display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+.stab .w { font-weight: 500; }
+.mitwinkel .stab b { min-height: 2.35em; }
+.stab:disabled { opacity: 1; }
+.stab:active { background: var(--druck); }
+.stab.weg { visibility: hidden; }
+.stab.a { border-color: var(--a); background: #fbe6d8; }
+.stab.b { border-color: var(--b); background: #dfebf7; }
+.stab.zug { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; }
+.wz { fill: none; stroke: #56614f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wb { fill: none; stroke: #56614f; stroke-width: 1.5; }
+#tasten { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+#tasten button { height: 3.4rem; font-size: 1.15rem; }
+#tasten .haupt, #tasten #los { min-width: 10rem; font-weight: 700; }
+#tasten .haupt:disabled { opacity: 1; background: #a9b5a6; }
+#neu.rat { border-color: var(--text); background: var(--druck); }
+.zirkel { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.banane { width: 1.5rem; height: 1.5rem; fill: #e3a90f; stroke: #7a5a10; stroke-width: 1; }
+#zaehler .voll { color: #1a6b3f; }
+#zaehler .von { margin: 0 0.1rem; }
+#satz { min-height: 1.7em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 0.5em; }
+#satz .mathe { line-height: 1; }
+#satz span { text-wrap: pretty; }
+#satz .mathe { font-size: 1.12em; }
+
+.schild { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 1.2rem; line-height: 1; }
+.schild b { display: block; font-weight: 700; padding: 0.22rem 0.42rem 0.26rem; border-radius: 0.45rem;
+  background: #fffdf4; color: var(--text); border: 1.5px solid #cdbf97; }
+button.schild { pointer-events: auto; min-width: 48px; min-height: 48px; display: grid; place-items: center; }
+.schild.kante.an b { background: #2c6b3f; border-color: #2c6b3f; color: #fff; }
+.schild.kante.gemeint b { outline: 3px solid var(--text); outline-offset: 2px; }
+.stab.gemeint { border-color: var(--text); background: var(--druck); }
+/* Hier soll das Gelenk landen (Tipp) */
+#gemeint { position: absolute; border: 4px solid #fffdf4; outline: 2.5px solid var(--haupt); border-radius: 50%; pointer-events: none; z-index: 1; animation: hin 0.9s ease-in-out 2; }
+#blatt:has(#gemeint:not([hidden])) #ring { display: none; }
+.schild.halt.a b { background: var(--a); border-color: var(--a); color: #fff; }
+.schild.halt.b b { background: var(--b); border-color: var(--b); color: #fff; }
+.schild.mass b { background: #234238; border-color: #234238; color: #fff; }
+.schild.luecke b { background: var(--rot); border-color: var(--rot); color: #fff; }
+
+/* Einführung: flache Karte unten über dem Wasser */
+#karte.flach { display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.6rem 0.4rem 0.9rem; }
+#karte.flach p { flex: 1; margin: 0; font-size: 1.15rem; line-height: 1.3; }
+#karte.flach footer { flex: none; min-height: 0; }
+#karte.flach .schritte { display: none; }
+
+svg.liegt { display: none; }
+@media (orientation: landscape) and (min-height: 501px) {
+  :host { --seite: 22.5rem; }
+  .stab svg.steht { display: none; }
+  #pult { gap: 0.8rem; }
+  #satz { min-height: 4.6em; align-content: center; padding: 0 0.3rem; font-size: 1.25rem; }
+  #feld { align-items: stretch; justify-content: space-between; gap: 0.8rem; }
+  #kasten { flex-direction: column; align-items: stretch; gap: 0.15rem; }
+  .stab { width: 100%; height: max(44px, 3rem); padding: 0 0.7rem;
+    flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; }
+  .stab svg.liegt { display: block; height: 1.45rem; width: 12.7rem; flex: none; }
+  .stab svg.klein { width: 2.9rem; height: 1.45rem; margin-left: -3.3rem; }
+  .stab b, .mitwinkel .stab b { flex-direction: row; min-height: 0; margin-left: auto; font-size: 1.3rem; gap: 0.45rem; }
+  .mitwinkel .stab svg.liegt:not(.klein) { width: 10.2rem; }
+  .mitwinkel .stab svg.klein { margin-left: -2.2rem; }
+  #tasten { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  #tasten button { min-width: 0; padding: 0 0.5rem; }
+  #tasten #linie, #tasten #los { grid-column: 1 / -1; }
+  #tasten #los { height: 3.8rem; font-size: 1.35rem; }
+  #ende { justify-content: center; }
+  .seite #ende .worte { flex: none; margin: 0.4rem 0 1rem; font-size: 1.25rem; }
+  .seite #ende .knoepfe { flex-direction: column-reverse; align-items: stretch; }
+}
+@media (orientation: portrait) {
+  #feld { flex-direction: column; gap: 0.7rem; }
+  #kasten { width: 100%; justify-content: center; gap: 0.6rem; }
+  #satz { min-height: 3em; align-content: center; }
+  #tasten { width: 100%; justify-content: center; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #kasten { gap: 0; justify-content: space-between; }
+  .stab { width: calc(100% / var(--n)); min-width: 0; flex: 1 1 44px; border-radius: 0.5rem; }
+  .stab svg { height: 3.8rem; width: 2.6rem; }
+  .stab b { font-size: 1rem; }
+  #tasten { gap: 0.4rem; flex-wrap: nowrap; }
+  #tasten button { height: 48px; font-size: 1rem; padding: 0 0.5rem; }
+  #tasten #tauschen, #tasten #neu { padding: 0 0.35rem; font-size: 0.95rem; }
+  #tasten .haupt, #tasten #los { min-width: 0; flex: 1; }
+  .lang { display: none; }
+  .schild { font-size: 1rem; }
+  .schild b { padding: 0.12rem 0.3rem 0.16rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #satz { min-height: 3.75em; align-content: center; }
+  #feld { gap: 0.4rem; justify-content: space-between; }
+  #kasten { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 0.2rem; }
+  .stab { width: auto; height: 4.6rem; padding: 0.1rem 0; }
+  .stab svg { height: 2.7rem; width: 2.4rem; }
+  .stab b { font-size: 0.95rem; }
+  .mitwinkel .stab b { min-height: 0; flex-direction: row; gap: 0.3rem; font-size: 0.875rem; }
+  #tasten { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 0.3rem; }
+  #tasten button { height: 44px; font-size: 0.95rem; padding: 0 0.4rem; min-width: 44px; }
+  #tasten #los { min-width: 0; grid-column: 1 / -1; }
+  .lang { display: none; }
+  .schild { font-size: 0.95rem; }
+  .schild b { padding: 0.08rem 0.25rem 0.12rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  h1 { font-size: 0.95rem; }
+  #karte.flach p { font-size: 1.05rem; }
+  .stab svg { max-width: 100%; }
+}
+/* Am Handy ist neben dem Hauptknopf kein Platz für „Überspringen“ */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #karte.flach:has(#karte-weiter:not([hidden])) #skip { display: none; }
+}
