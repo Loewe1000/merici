@@ -7,9 +7,11 @@ import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { Beitreten, Warten } from "@schule/kern/src/ui/spiele/RaumWahl";
 import { SpielRahmen } from "@schule/kern/src/ui/spiele/SpielRahmen";
 import { spieleApi, type RaumSicht } from "@schule/kern/src/ui/spiele/spiele-api";
-import type { KursExtraProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
+import { useKursMelden } from "@schule/kern/src/ui/useKursMelden";
+import { meldeStelle, type KursExtraProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
 import "@schule/kern/src/ui/spiele/spiele.css";
 import "../../spiele/ui";
+import { standText } from "../spielwerk/stand.js";
 import { RaumPartie, VarianteAnleitung } from "./Partie";
 import { zuZweitSpiel } from "./stufenspiele";
 import "./stufenspiele.css";
@@ -20,12 +22,13 @@ const ort = (spiel: string) => `${profil.storage.dot}.${spiel}.raum`;
 const gemerkt = (spiel: string) => { try { return sessionStorage.getItem(ort(spiel)); } catch { return null; } };
 const merke = (spiel: string, id: string | null) => { try { if (id) sessionStorage.setItem(ort(spiel), id); else sessionStorage.removeItem(ort(spiel)); } catch { /* dann ohne Wiederkommen */ } };
 
-export function ZuZweit({ kurs, zurueck }: KursExtraProps) {
+export function ZuZweit({ kurs, zurueck, person }: KursExtraProps) {
   const spiel = zuZweitSpiel(kurs.id)!;
   const varianten = kurs.kapitel.map((k) => SPIELE[spiel]!.varianten.find((v) => k.id === `${kurs.id}-${v.id}`)!);
   const [raum, setRaum] = useState<RaumSicht | null>(null);
   const [laedt, setLaedt] = useState(() => !!gemerkt(spiel));
   const [fehler, setFehler] = useState<string | null>(null);
+  const { oeffne: meldeFehler, dialog } = useKursMelden(person);
 
   useEffect(() => {
     const id = gemerkt(spiel);
@@ -51,9 +54,11 @@ export function ZuZweit({ kurs, zurueck }: KursExtraProps) {
     return (
       <main className="stufenspiel">
         <SpielRahmen key={raum.id} spiel={`${spiel}:${raum.variante}`} zurueck="Spiel verlassen" onZurueck={verlasse}
-          chip={`${varianten.find((v) => v.id === raum.variante)?.titel} · zu zweit`} anleitung={<VarianteAnleitung spiel={spiel} variante={raum.variante} />}>
+          chip={`${varianten.find((v) => v.id === raum.variante)?.titel} · zu zweit`} anleitung={<VarianteAnleitung spiel={spiel} variante={raum.variante} />}
+          onMelden={(feld) => meldeFehler({ ...meldeStelle(kurs), art: "spiel", stand: standText([["Zu zweit", raum.variante], ["Spielfeld", feld, 900]]) })}>
           <RaumPartie raum={raum} verlasse={verlasse} />
         </SpielRahmen>
+        {dialog}
       </main>
     );
   }

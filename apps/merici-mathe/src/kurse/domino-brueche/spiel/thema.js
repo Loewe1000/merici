@@ -77,7 +77,7 @@ export const THEMA = {
     periode: { text: "Neu sind periodische Dezimalzahlen. Der Strich heißt: Die 3 kommt immer wieder. Das passiert beim Teilen:", zeige: "0,(3)" },
   },
   tracht: { weste: 0x4f8f5b, tief: 0x35673f, fliege: 0xe0a53a },
-  einfuehrung: { level: "bruchdomino-1", grund: () => satzHtml("Weil 8 und 10 durch 2 teilbar sind, gilt:") },
+  einfuehrung: { level: "bruchdomino-1", grund: () => satzHtml("Kürze mit 2:") },
   bild: (nr) => neben(zeichenBild([10, 20, 25, 40, 50, 60, 75, 80, 100][Math.min(nr, 9) - 1]), PROZENT),
   brueche: true,
 };

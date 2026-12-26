@@ -28,7 +28,7 @@ function merkeGesehen(spiel: string) {
 
 const DAUER: Record<Ereignis, number> = { richtig: 700, falsch: 600, daneben: 400, teil: 450, runde: 300, sieg: 700 };
 
-export function SpielRahmen({ spiel, zurueck, onZurueck, chip, anleitung, lauf, statistik, children }: {
+export function SpielRahmen({ spiel, zurueck, onZurueck, chip, anleitung, lauf, statistik, onMelden, children }: {
   /** Kennung des Spiels (merkt sich, ob die Anleitung schon einmal gezeigt wurde) */
   spiel: string;
   zurueck: string;
@@ -40,6 +40,8 @@ export function SpielRahmen({ spiel, zurueck, onZurueck, chip, anleitung, lauf, 
   lauf?: string | number;
   /** hier zählt der Rahmen mit (für das Finale) */
   statistik?: RefObject<Statistik>;
+  /** „Fehler melden“ unter der Anleitung, öffnet den Dialog; feld ist das Spielfeld (für den Spielstand) */
+  onMelden?: (feld: HTMLElement | null) => void;
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -108,7 +110,10 @@ export function SpielRahmen({ spiel, zurueck, onZurueck, chip, anleitung, lauf, 
           <div className="sg-anleitung" role="dialog" aria-modal="true" aria-label="So geht’s" onClick={(e) => e.stopPropagation()}>
             <h2>So geht’s</h2>
             <div className="spiel-anleitung">{anleitung}</div>
-            <button type="button" className="button primary" autoFocus onClick={() => { weckeTon(); setOffen(false); }}>Alles klar, los!</button>
+            <div className="sg-anleitung-fuss">
+              {onMelden && <button type="button" className="sg-melden" onClick={() => { vomKnopf.current = true; setOffen(false); setTimeout(() => onMelden(feld.current)); }}>Fehler melden</button>}
+              <button type="button" className="button primary" autoFocus onClick={() => { weckeTon(); setOffen(false); }}>Alles klar, los!</button>
+            </div>
           </div>
         </div>,
         document.body,

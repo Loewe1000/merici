@@ -10,10 +10,12 @@ import { ImSpielKopf } from "@schule/kern/src/ui/spiele/kopfSlot";
 import { SOLO_UI } from "@schule/kern/src/ui/spiele/registry";
 import { SpielRahmen } from "@schule/kern/src/ui/spiele/SpielRahmen";
 import { spieleApi } from "@schule/kern/src/ui/spiele/spiele-api";
-import type { LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
+import { useKursMelden } from "@schule/kern/src/ui/useKursMelden";
+import { meldeStelle, type LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
 import "@schule/kern/src/ui/spiele/spiele.css";
 import "../../spiele/ui";
 import { localUserKey } from "../../ui/localData";
+import { standText } from "../spielwerk/stand.js";
 import { AppPartie, VarianteAnleitung } from "./Partie";
 import { stufenLevel } from "./stufenspiele";
 import "./stufenspiele.css";
@@ -22,7 +24,7 @@ export function Stufenspiel(props: LevelAnsichtProps) {
   return <Lauf key={props.levelId} {...props} />;
 }
 
-function Lauf({ levelId, aendere, folge, oeffne }: LevelAnsichtProps) {
+function Lauf({ kurs, levelId, aendere, folge, oeffne, person }: LevelAnsichtProps) {
   const { spiel, variante, stufe } = stufenLevel(levelId)!;
   const zugspiel = SPIELE[spiel];
   const solo = SOLO_SPIELE[spiel];
@@ -30,6 +32,7 @@ function Lauf({ levelId, aendere, folge, oeffne }: LevelAnsichtProps) {
   const [beginnt, setBeginnt] = useState<Sitz>(0);
   const [ende, setEnde] = useState<{ geschafft: boolean; bilanz?: Bilanz } | null>(null);
   const statistik = useRef(neueStatistik());
+  const { oeffne: meldeFehler, dialog } = useKursMelden(person);
   const jetzt = useRef(aendere);
   jetzt.current = aendere;
 
@@ -50,6 +53,7 @@ function Lauf({ levelId, aendere, folge, oeffne }: LevelAnsichtProps) {
   return (
     <main className="stufenspiel">
       <SpielRahmen spiel={zugspiel ? `${spiel}:${variante}` : spiel} zurueck="Zurück zum Kurs" onZurueck={() => oeffne()} lauf={runde} statistik={statistik}
+        onMelden={(feld) => meldeFehler({ ...meldeStelle(kurs, levelId), art: "spiel", stand: standText([["Runde", String(runde)], ["Beginnt", zugspiel ? (beginnt ? "App" : "Kind") : ""], ["Spielfeld", feld, 900]]) })}
         chip={v ? `${v.titel} · Stufe ${stufe}` : `Stufe ${stufe}`}
         anleitung={zugspiel ? <VarianteAnleitung spiel={spiel} variante={variante} /> : <><p>{solo?.kurz}</p><p>{solo?.anleitung}</p><p className="muted">{solo?.ziel}</p></>}>
         {zugspiel
@@ -66,6 +70,7 @@ function Lauf({ levelId, aendere, folge, oeffne }: LevelAnsichtProps) {
             </>} />
         )}
       </SpielRahmen>
+      {dialog}
     </main>
   );
 }
