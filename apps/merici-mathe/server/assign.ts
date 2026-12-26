@@ -6,6 +6,7 @@
 // Betreuung wird übernommen), Stand ansehen = requireClassAccess(view).
 
 import { Hono, type Context } from "hono";
+import { istRaetsel } from "@schule/kern/src/shared/raetsel.ts";
 import { entryRules, LEGACY_PLAN_RULES, type SheetCountBy } from "../src/shared/api-types.ts";
 import { normalizeLessonDays } from "@schule/kern/src/shared/schedule.ts";
 import type {
@@ -557,6 +558,10 @@ export function distribute({ db, catalog, builtinSheets = [] }: AssignDeps, user
   const noExamples = request.examples === false;
   const partOptions = { ...(countBy && countBy !== "teacher" ? { countBy } : {}), ...(noExamples ? { examples: false as const } : {}) };
 
+  /** Rätsel: ein Rätsel ist eine Runde und genügt, gleich welche Anzahl für die übrigen Übungen gilt */
+  const countOf = (blockId: string) => (istRaetsel(blockId) ? 1 : partCount);
+  const optionsOf = (blockId: string) => (istRaetsel(blockId) ? (noExamples ? { examples: false as const } : {}) : partOptions);
+
   // Serie/Plan vorab nachschlagen (404, wenn fremd oder weg); die Hausaufgabe braucht die Einträge als Momentaufnahme
   let series: ReturnType<typeof ownSeries> | null = null;
   let group: NewGroup | null = null;
@@ -619,7 +624,7 @@ export function distribute({ db, catalog, builtinSheets = [] }: AssignDeps, user
   if (target.type === "blocks" && request.mode === "homework" && blocks.length > 1) {
     group = {
       kind: "blocks", sheetId: null, title: request.title ?? `${blocks.length} Übungen`, content: { sections: blockSections(blocks) }, dueDate, note,
-      parts: blocks.map((block) => ({ kind: "block", blockId: block.id, level: clampLevel(1, block.levels), count: partCount, ...partOptions })),
+      parts: blocks.map((block) => ({ kind: "block", blockId: block.id, level: clampLevel(1, block.levels), count: countOf(block.id), ...optionsOf(block.id) })),
     };
   }
 
@@ -645,7 +650,7 @@ export function distribute({ db, catalog, builtinSheets = [] }: AssignDeps, user
       if (!group) {
         single = series
           ? { kind: "worksheet", block_id: null, worksheet_id: series.id, level: 1, count: series.items.length, due_date: due, note, options_json: null }
-          : { kind: "block", block_id: blocks[0].id, worksheet_id: null, level: clampLevel(1, blocks[0].levels), count: partCount, due_date: due, note, options_json: optionsJson(partOptions) };
+          : { kind: "block", block_id: blocks[0].id, worksheet_id: null, level: clampLevel(1, blocks[0].levels), count: countOf(blocks[0].id), due_date: due, note, options_json: optionsJson(optionsOf(blocks[0].id)) };
       }
       const merge = mergeTarget(db, user, kidsClass, today, group ? { group: { ...group, dueDate: due } } : { single: single! });
       if (merge) {
@@ -712,10 +717,10 @@ export function distribute({ db, catalog, builtinSheets = [] }: AssignDeps, user
       } else {
         const block = blocks[0];
         out.assignmentIds.push(insertAssignment(db, user, classId, {
-          kind: "block", block_id: block.id, worksheet_id: null, level: clampLevel(1, block.levels), count: partCount, due_date: dueFor(classId), note,
-          options_json: optionsJson(partOptions),
+          kind: "block", block_id: block.id, worksheet_id: null, level: clampLevel(1, block.levels), count: countOf(block.id), due_date: dueFor(classId), note,
+          options_json: optionsJson(optionsOf(block.id)),
         }, now));
-        out.taskCount = partCount;
+        out.taskCount = countOf(block.id);
       }
     }
     out.undo = { assignmentIds: out.assignmentIds };

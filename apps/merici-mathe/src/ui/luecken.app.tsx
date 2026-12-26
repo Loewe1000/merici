@@ -2,6 +2,7 @@
 import { useMemo } from "react";
 import { registerKit } from "@schule/kern/src/ui/kit/slots";
 import { registerLuecken } from "@schule/luecken/src/registry";
+import { knobelSpiel } from "@schule/luecken/src/ui/knobel/anmelden";
 import { chainLetters } from "../content/eqchain";
 import { evalKeys } from "../content/evalchain";
 import type { Content, Task } from "../content";
@@ -31,6 +32,7 @@ registerKit({
 registerLuecken({
   pads: { NumberPad, NumberCardPad, TermPad, IntervalPad, FloatingPad, PadLayoutButton },
   headerBadges: [ToolHeaderBadge],
+  spiel: knobelSpiel,
   variants: {
     Question: MethodQuestion,
     Switch: MethodSwitch,

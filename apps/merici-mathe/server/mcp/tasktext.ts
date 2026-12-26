@@ -14,6 +14,7 @@ import { shareText } from "@schule/luecken/src/content/share.ts";
 import { arrowDiagText, chanceText, distText } from "@schule/luecken/src/content/chancetext.ts";
 import { sketchText } from "@schule/luecken/src/content/sketch.ts";
 import { solid3Text } from "@schule/luecken/src/content/solid3text.ts";
+import { brettText, loesungText, standPasst, standText } from "@schule/luecken/src/content/knobel/index.ts";
 import { cardsText, coordExtrasText, figRowText, objectText, tableFigsText, unitExtrasText } from "@schule/luecken/src/content/figtext.ts";
 
 export interface TaskText {
@@ -188,6 +189,7 @@ export function taskText(task: Task, withWay = true): TaskText {
         const how = c.back.some((gap) => gap?.gap === "select") ? "Umkehrung aus Kärtchen wählen oder ziehen" : c.back.some((gap) => gap) ? "Umkehrung tippen" : "Umkehrungen vorgegeben";
         return `Rechenkette (${how}): vorwärts ${forward}; rückwärts von rechts nach links ${back.join(" ")}`;
       }
+      case "knobel": return `${brettText(c.raetsel.brett)}${c.raetsel.regelzeile ? ` ${c.raetsel.regelzeile}` : ""} Eine Lösung: ${g(loesungText(c.raetsel) + " (andere Lösungen zählen auch, wenn sie passen)")}`;
       default: return `(${(c as { t: string }).t})`;
     }
   }
@@ -248,6 +250,7 @@ export function inputText(gap: AnyGap | undefined, input: GapInput | undefined):
     }
     // Umformungskette: die Zeilen des Kindes (App-Zeilen bzw. getippte, geprüfte Zeilen) mit Befehlen
     case "eqchain": return "t" in gap && gap.t === "eqchain" && input.steps.length ? chainPlain(gap, input.steps).join(" → ") : null;
+    case "knobel": return "gap" in gap && gap.gap === "knobel" && standPasst(gap.brett, input.stand) ? standText(gap.brett, input.stand) : null;
     default: return null;
   }
 }

@@ -11,6 +11,8 @@ import { entryDone, entryRules, planEntryKey, planRows, type AppConfig, type Blo
 import { api, ApiError, errorMessage } from "../api";
 import { ErrorBox, Loading, Logo } from "@schule/kern/src/ui/common";
 import { sureTopOf, type LsItem } from "../shared/sure";
+import { istRaetsel } from "@schule/kern/src/shared/raetsel";
+import { RaetselEnde } from "@schule/kern/src/ui/player/RaetselEnde";
 import { LevelStart, lockLevel, PracticeRound, readRecent, RoundEnd, sessionLsItems, summarize, writeRecent, type RoundRecord } from "@schule/kern/src/ui/player/Player";
 import { usePlanKursStand } from "./planKursStand";
 import { href, type EntryRef } from "./router";
@@ -238,10 +240,11 @@ function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6
   const [record, setRecord] = useState<RoundRecord | null>(null);
   const [autoHint, setAutoHint] = useState(false);
   const [n, setN] = useState(count);
+  const raetsel = istRaetsel(blockId);
 
   const back = () => leaveTo(href.sheet(slug));
   const start = (state: BlockState | null, startLevel: Level, total = count, hint = false) => {
-    setSession(new BlockSession({ block, count: total, startLevel, state, recentKeys: readRecent(PUBLIC_USER, blockId) }));
+    setSession(new BlockSession({ block, count: raetsel ? 1 : total, startLevel, state, recentKeys: readRecent(PUBLIC_USER, blockId) }));
     setN(total);
     setAutoHint(hint);
     setRecord(null);
@@ -265,10 +268,20 @@ function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6
     );
   }
 
-  if (!record) {
+  const keep = () => { setVisit([...visit, ...sessionLsItems(session.items, session.block, (visit.at(-1)?.run ?? 0) + 1)]); const state = session.currentState; setBefore(state); return state; };
+  if (!record || raetsel) {
     return (
       <PracticeRound
         key={round}
+        raetsel={raetsel ? {
+          ende: record && (
+            <RaetselEnde
+              geloest={record.outcomes[0] !== "failed"} level={record.levels[0] ?? chosen} levels={block.levels} note={NOT_SAVED} doneLabel="Zur Übersicht"
+              onAgain={() => { const state = keep(); start(state, record.levels[0] ?? state.level); }} onLevel={locked ? undefined : (next) => start(keep(), next)} onDone={back}
+            />
+          ),
+          ...(locked ? {} : { onStufe: (next: Level) => start(record ? keep() : before, next) }),
+        } : undefined}
         source={locked ? lockLevel(session) : session}
         title={title}
         autoHint={autoHint}
@@ -280,7 +293,6 @@ function SheetRound({ slug, blockId, level, locked = false, preselect, count = 6
     );
   }
 
-  const keep = () => { setVisit([...visit, ...sessionLsItems(session.items, session.block, (visit.at(-1)?.run ?? 0) + 1)]); const state = session.currentState; setBefore(state); return state; };
   return (
     <RoundEnd
       summary={summarize(session, null, record, title, visit)}

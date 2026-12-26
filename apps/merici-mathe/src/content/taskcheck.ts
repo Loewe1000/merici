@@ -7,6 +7,7 @@ import { checkFormatNode } from "./formatcheck";
 import { shareProblems } from "@schule/luecken/src/content/share";
 import { checkShowIf } from "@schule/luecken/src/content/steps";
 import { checkTaskMath } from "@schule/luecken/src/content/mathCheck";
+import { knobelMaengel } from "@schule/luecken/src/content/knobel";
 import type { Content, NumberGap, Task } from "./types";
 
 export type Fail = (where: string, message: string) => void;
@@ -302,6 +303,7 @@ export function createTaskChecker(fail: Fail, warnOnce: (text: string) => void, 
     checkTaskMath(where, task, fail); // Formeln: setzen mit throwOnError, \slot-Nummern, kein \err in Aufgaben
     if (!task.steps.length) fail(where, "keine Schritte");
     const bad = texts([task.intro, task.steps]).find((text) => BAD_TEXT.test(text));
+    for (const mangel of knobelMaengel(task)) fail(where, mangel); // Knobelbrett: Musterlösung, leeres Brett, Tipps
     if (bad) fail(where, `kaputter Text: „${bad.slice(0, 80)}“`);
     task.steps.forEach((step, index) => {
       const at = `${where} Schritt ${index + 1}`;

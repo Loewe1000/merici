@@ -1,0 +1,276 @@
+/* Knobelbrett: ein Rätsel füllt die Aufgabenfläche. Brett in der Mitte, daneben (quer) bzw. darunter (hoch) ein Feld mit fester Größe für den
+   eigenen Versuch, die Meldung und die Tipps. Nichts springt: Texte wechseln in festen Flächen. Größe der Bretter: --u = eine Karte/ein Kästchen. */
+
+/* ---------- Rahmen: ganze Fläche, Leiste unten in jeder Lage ---------- */
+.player:has(.knobel-spiel) .player-body { flex-direction: column; }
+.player:has(.knobel-spiel) .player-main { max-width: 1240px; padding: 10px 16px 6px; gap: 4px; overflow-y: auto; }
+.player:has(.knobel-spiel) .task-foot { margin: 0; min-height: 0; flex: none; }
+.player.player:has(.knobel-spiel) .player-dock {
+  width: auto; flex: none; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; overflow: visible;
+  border-left: 0; border-top: 1px solid var(--line); padding: 8px max(16px, var(--safe-right)) calc(8px + var(--safe-bottom)) max(16px, var(--safe-left));
+}
+.player.player:has(.knobel-spiel) .player-dock .dock-bar { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 1208px; min-height: 54px; }
+.player.player:has(.knobel-spiel) .player-dock .dock-bar .check-button { order: 0; flex: 0 1 260px; width: auto; min-width: 0; min-height: 54px; font-size: 1.15rem; }
+
+.knobel-spiel {
+  flex: 1 0 auto; min-height: 420px; display: grid; gap: 12px 24px;
+  grid-template: "frage" auto "brett" minmax(0, 1fr) "seite" auto / minmax(0, 1fr);
+  height: 0;
+}
+.knobel-frage { grid-area: frage; }
+.knobel-text { margin: 0; font-size: 1.3rem; font-weight: 650; line-height: 1.35; text-wrap: pretty; }
+.knobel-davor { margin-top: 8px; }
+.knobel-brettfeld { grid-area: brett; container: knobelbrett / size; min-height: 0; min-width: 0; display: grid; place-items: center; }
+.knobel-seite { grid-area: seite; display: grid; grid-template-rows: auto 52px 148px; gap: 8px; min-width: 0; }
+.knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 52px 148px; }
+
+/* quer: Brett links über die ganze Höhe, Frage und Feld rechts */
+@media (orientation: landscape) and (min-width: 640px) {
+  .knobel-spiel { grid-template: "brett frage" auto "brett seite" minmax(0, 1fr) / minmax(0, 1fr) clamp(290px, 33%, 420px); gap: 14px 28px; min-height: 280px; }
+  .knobel-seite, .knobel-seite:not(:has(> .knobel-werte)) { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .knobel-werte, .knobel-meldung { flex: none; }
+  .knobel-tipps { flex: 1; min-height: 0; }
+}
+
+/* ---------- Dein Versuch gerade ---------- */
+.knobel-werte { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.knobel-wert { flex: 1 1 0; min-width: 104px; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; padding: 8px 14px; border-radius: var(--radius-md, 12px); background: var(--surface); border: 1px solid var(--line); }
+.knobel-wert dt { grid-column: 1 / -1; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.knobel-wert dd { margin: 0; font-size: 1.6rem; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.knobel-wert dd.offen { color: var(--muted); }
+.knobel-wert dd.knobel-ziel { font-size: 1rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+/* ---------- Meldung ---------- */
+.knobel-meldung { height: 52px; display: flex; align-items: center; }
+.knobel-satz { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 1.05rem; line-height: 1.3; font-weight: 600; animation: knobel-ein .22s ease-out; }
+.knobel-satz svg { flex: none; }
+.knobel-satz.falsch { color: var(--ink); padding-left: 12px; border-left: 4px solid var(--accent-2); }
+.knobel-satz.offen, .knobel-satz.info { color: var(--muted); }
+.knobel-satz.gut { color: var(--good); font-size: 1.15rem; font-weight: 750; }
+@keyframes knobel-ein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Tipps ---------- */
+.knobel-tipps { display: flex; flex-direction: column; min-height: 0; height: 148px; border-top: 1px solid var(--line); }
+.knobel-tippleiste { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
+.knobel-tippwahl { display: flex; gap: 6px; }
+.knobel-tippnr { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.knobel-tippnr.an { background: var(--hint-soft); border-color: var(--hint); color: var(--ink); }
+.knobel-tippholen { margin-left: auto; }
+.knobel-knopf { min-height: 48px; padding: 0 14px; gap: 8px; display: inline-flex; align-items: center; font-size: 1rem; font-weight: 650; border-radius: 12px; }
+.knobel-knopf:disabled { opacity: .4; }
+.knobel-tipptext { flex: 1; min-height: 0; overflow-y: auto; font-size: 1.05rem; line-height: 1.4; }
+.knobel-tipptext p { margin: 0; animation: knobel-ein .22s ease-out; }
+.knobel-ueberraschung { margin: 12px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--good-soft); font-size: 1.1rem; line-height: 1.4; animation: knobel-ein .3s ease-out .15s both; }
+.knobel-weg { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 4px 8px 0; }
+@media (orientation: landscape) and (min-width: 640px) { .knobel-tipps { height: auto; } }
+
+.knobel-werkzeug { display: flex; gap: 4px; }
+
+/* ---------- Bretter: Größe ---------- */
+.knb { --u: min(calc(100cqw / var(--b)), calc((100cqh - var(--fuss, 0px)) / var(--h)), var(--u-max)); --u-max: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb { --u-max: 118px; } }
+.knb-svg { display: block; width: calc(var(--u) * var(--b)); height: calc(var(--u) * var(--h)); }
+.knobel-brettfeld .knb-svg[role="group"], .knobel-brettfeld .knb-svg[role="application"], .knobel-brettfeld .knb-platz, .knobel-brettfeld .knb-karte { touch-action: none; }
+.knb-fuss.aus, .knb-tasten.aus { visibility: hidden; }
+.knb-fuss { height: 64px; display: flex; align-items: flex-end; gap: 8px; }
+.knb-wahl { min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.knb-wahl.an { border-color: var(--accent); background: var(--accent-soft); }
+.knb-zahl { display: inline-block; animation: knb-da .2s ease-out; }
+@keyframes knb-da { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+
+/* ohne Spiel (Vorschau, Verlauf, Lösung): Größe aus der Breite */
+.knb-lesen { container: knobelbrett / inline-size; display: flex; flex-direction: column; gap: 12px; }
+.knb-lesen .knb { --u: min(calc(100cqw / var(--b)), var(--u-max)); --u-max: 46px; align-items: flex-start; }
+.knb-lesen .knb-vorrat { justify-content: flex-start; }
+.knb-lesen .knobel-werte { max-width: 460px; }
+
+/* ---------- a) Karten ---------- */
+.knb-karten { gap: calc(var(--u) * .45); }
+.knb-anordnung { position: relative; }
+.knb-anordnung > * { position: absolute; }
+.knb-linien { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.knb-linien line { stroke: var(--ink); stroke-width: .04; stroke-linecap: round; }
+.knb-text, .knb-wert { display: grid; place-items: center; font-size: calc(var(--u) * .5); font-weight: 650; white-space: nowrap; color: var(--ink); }
+.knb-text.klein { font-size: calc(var(--u) * .36); font-weight: 550; }
+.knb-text.links { place-items: center start; }
+.knb-karte, .knb-text.knb-karte, .knb-wert.knb-karte { border-radius: calc(var(--u) * .16); }
+.knb-karte {
+  display: grid; place-items: center; width: calc(100% - var(--u) * .1); height: calc(100% - var(--u) * .1); margin: calc(var(--u) * .05); padding: 0;
+  border: 1.5px solid var(--line-strong, var(--line)); border-bottom-width: 4px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: calc(var(--u) * .52); font-weight: 750; font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .14s ease-out, box-shadow .14s ease-out;
+}
+.knb-platz .knb-karte { animation: knb-rastet .18s ease-out; }
+@keyframes knb-rastet { from { transform: scale(1.12); } to { transform: none; } }
+.knb-karte.gewaehlt, .knb-platz.gewaehlt .knb-karte { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.knb-karte.fest, .knb-text.knb-stein.fest { background: var(--surface-2); cursor: default; }
+.knb-karte.fest, .knb-wert.knb-karte { border-bottom-width: 1.5px; }
+.knb-platz { padding: 0; font: inherit; border: 0; background: none; display: grid; place-items: stretch; cursor: pointer; color: inherit; }
+.knb-platz.leer::before { content: ""; margin: calc(var(--u) * .05); border-radius: calc(var(--u) * .16); border: 2px dashed var(--line-strong, var(--line)); background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.knb-platz.leer.gewaehlt::before { border: 3px solid var(--accent); background: var(--accent-soft); }
+.knb-platz.ziel::before, .knb-platz.ziel .knb-karte { border-color: var(--accent); background: var(--accent-soft); }
+div.knb-platz, div.knb-platz .knb-karte, .knb-lesen .knb-karte { cursor: default; }
+
+/* Zahlenmauer: Steine liegen dicht, der Rand gehört dem Stein */
+.knb-stein { border: 1.5px solid color-mix(in srgb, var(--accent-2) 55%, var(--line)); border-radius: calc(var(--u) * .07); background: var(--surface); }
+.knb-wert.knb-stein { background: color-mix(in srgb, var(--accent-2) 14%, var(--surface)); transition: background-color .2s ease; font-variant-numeric: tabular-nums; }
+.knb-wert.knb-stein.offen { background: color-mix(in srgb, var(--accent-2) 5%, var(--surface)); }
+.knb-platz.knb-stein.leer::before { border-color: var(--line-strong, var(--line)); margin: calc(var(--u) * .08); }
+.knb-platz.knb-stein .knb-karte { border-radius: calc(var(--u) * .1); }
+
+.knb-zettel { background: var(--surface); filter: drop-shadow(0 1px 3px rgb(0 0 0 / .25)); }
+.knb-flaeche.knb-zettel { background: color-mix(in srgb, var(--surface) 90%, var(--hint-soft)); }
+.knb-flaeche.knb-riss { background: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
+.knb-flaeche.knb-kasten { border: 1.5px solid var(--line); border-radius: calc(var(--u) * .2); background: var(--surface); }
+
+.knb-vorrat { display: flex; flex-wrap: wrap; justify-content: center; }
+.knb-fach { width: calc(var(--u) * 1.12); height: calc(var(--u) * 1.12); padding: calc(var(--u) * .06); display: grid; }
+.knb-fach:empty::before { content: ""; margin: calc(var(--u) * .1); border-radius: calc(var(--u) * .16); background: color-mix(in srgb, var(--line) 45%, transparent); }
+.knb-fach .knb-karte { position: relative; }
+@media (hover: hover) { button.knb-karte:hover { transform: translateY(-2px); } }
+
+/* ---------- b) Färben ---------- */
+.knb-grund { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: .02; }
+.knb-farbe { fill: var(--draw-1); }
+.knb-zelle.f2 .knb-farbe { fill: var(--draw-2); }
+.knb-marke { fill: var(--surface); }
+.knb-farbe { animation: knb-voll .16s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes knb-voll { from { transform: scale(.55); opacity: .4; } to { transform: none; opacity: 1; } }
+.knb-faerben svg[role="group"] { cursor: pointer; }
+.knb-lesen .knb-faerben svg { cursor: default; }
+.knb-zelle:focus-visible { outline: none; }
+.knb-zelle:focus-visible .knb-grund { stroke: var(--focus); stroke-width: .1; }
+.knb-niete { fill: var(--surface); }
+.knb-schrift { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-zelle.f1 .knb-schrift, .knb-zelle.f2 .knb-schrift { fill: var(--surface); }
+.knb-rand { stroke: var(--ink); stroke-width: .08; stroke-linecap: round; }
+.knb-teiler { stroke: var(--ink); stroke-width: .05; stroke-linecap: round; }
+.knb-tupfer { width: 22px; height: 22px; border-radius: 6px; background: var(--draw-1); display: grid; place-items: center; }
+.knb-tupfer.f2 { background: var(--draw-2); }
+.knb-tupfer.f2::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--surface); }
+
+/* ---------- c) Punkte ---------- */
+.knb-punkte .knb-svg { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.knb-gitter line { stroke: var(--draw-grid, var(--line)); stroke-width: .025; }
+.knb-achsen line { stroke: var(--ink); stroke-width: .045; }
+.knb-achsen path { fill: var(--ink); }
+.knb-achsen text { font-size: .36px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-strecke { fill: none; stroke: var(--ink); stroke-width: .06; stroke-linecap: round; stroke-linejoin: round; }
+.knb-festpunkt circle { fill: var(--ink); }
+.knb-festpunkt text { font-size: .46px; font-weight: 750; text-anchor: middle; dominant-baseline: central; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: .16; }
+.knb-vieleck { fill: var(--draw-1); stroke: var(--draw-1); fill-opacity: .13; stroke-width: .05; stroke-linejoin: round; animation: knb-blende .2s ease-out; }
+@keyframes knb-blende { from { opacity: 0; } to { opacity: 1; } }
+.knb-vieleck.v2 { fill: var(--draw-2); stroke: var(--draw-2); }
+.knb-vieleck.v3 { fill: var(--draw-3); stroke: var(--draw-3); }
+.knb-punkt { fill: var(--draw-1); stroke: var(--surface); stroke-width: .05; }
+.knb-punkt.v2 { fill: var(--draw-2); }
+.knb-punkt.v3 { fill: var(--draw-3); }
+.knb-ring { fill: none; stroke: var(--accent); stroke-width: .07; }
+.knb-punkte svg[role="application"] { cursor: crosshair; }
+
+/* ---------- d) Bauen ---------- */
+.knb-bauplatz { display: flex; align-items: center; gap: calc(var(--u) * .6); }
+.knb-planfeld { display: grid; border: 2px solid var(--line-strong, var(--line)); border-radius: 10px; overflow: hidden; background: var(--line); gap: 1.5px; }
+.knb-turm { aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: calc(var(--u) * .46); font-weight: 750; cursor: pointer; touch-action: manipulation; transition: background-color .15s ease; }
+div.knb-turm { cursor: default; }
+.knb-turm.h1 { background: color-mix(in srgb, var(--draw-1) 14%, var(--surface)); }
+.knb-turm.h2 { background: color-mix(in srgb, var(--draw-1) 26%, var(--surface)); }
+.knb-turm.h3 { background: color-mix(in srgb, var(--draw-1) 38%, var(--surface)); }
+.knb-turm.h4, .knb-turm.h5 { background: color-mix(in srgb, var(--draw-1) 50%, var(--surface)); }
+.knb-turm.fest { box-shadow: inset 0 0 0 3px var(--line-strong, var(--line)); }
+.knb-turm:focus-visible { outline-offset: -4px; }
+.knb-vorn { margin: 0; height: calc(var(--u) * .5); min-height: 20px; text-align: center; color: var(--muted); font-size: .95rem; font-weight: 600; }
+.knb-gebaeude .knb-svg { width: 100%; height: 100%; }
+.knb-boden { fill: color-mix(in srgb, var(--surface-2) 70%, var(--surface)); stroke: var(--line-strong, var(--line)); stroke-width: .02; stroke-linejoin: round; }
+.knb-boden.zeige { fill: var(--accent-soft); }
+.knb-wuerfel polygon { stroke: color-mix(in srgb, var(--draw-1) 60%, #000); stroke-width: .028; stroke-linejoin: round; }
+.knb-wuerfel .vorn { fill: color-mix(in srgb, var(--draw-1) 62%, #fff); }
+.knb-wuerfel .seite { fill: color-mix(in srgb, var(--draw-1) 88%, #000); }
+.knb-wuerfel .oben { fill: color-mix(in srgb, var(--draw-1) 30%, #fff); }
+.knb-svg.tippbar { cursor: pointer; }
+.knb-svg.tippbar .knb-wuerfel { animation: knb-da .16s ease-out; transform-box: fill-box; transform-origin: center bottom; }
+/* hoch: Plan über dem Gebäude */
+@container knobelbrett (max-aspect-ratio: 1/1) {
+  .knb-bauplatz { flex-direction: column; gap: calc(var(--u) * .1); }
+}
+
+/* ---------- e) Zahlen ---------- */
+.knb-zahlen { width: 100%; height: 100%; flex-direction: row; gap: clamp(12px, 5cqw, 56px); }
+.knb-zahlenteil { flex: 1 1 0; min-width: 0; height: 100%; max-height: 520px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.knb-bild { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.knb-bild { position: relative; }
+.knb-bild .knb-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.knb-felder { flex: none; display: flex; justify-content: center; align-items: flex-start; font-size: clamp(1.5rem, 6cqw, 2.9rem); }
+.knb-feldgruppe { display: flex; }
+.knb-feld { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.knb-eingabe { min-width: 1.9em; height: 1.75em; padding: 0 .3em; display: flex; align-items: center; justify-content: center; gap: .15em; border: 2px solid var(--line-strong, var(--line)); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 750; font-variant-numeric: tabular-nums; cursor: pointer; }
+div.knb-eingabe { cursor: default; }
+.knb-eingabe.aktiv { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.knb-ziffern { text-align: center; min-height: 1.2em; }
+.knb-einheit { font-size: .55em; font-weight: 600; color: var(--muted); }
+.knb-feldname { font-size: 1rem; font-weight: 600; color: var(--muted); }
+.knb-zwischen { min-width: .75em; height: 1.75em; display: grid; place-items: center; font-weight: 650; padding: 0 .15em; }
+.knb-tasten { flex: none; display: grid; grid-template-columns: repeat(3, clamp(46px, 9cqw, 76px)); grid-auto-rows: clamp(48px, 15cqh, 72px); gap: clamp(5px, 1.4cqw, 8px); }
+.knb-tasten .z0 { grid-column: 1 / 3; }
+.knb-taste { display: grid; place-items: center; border: 1px solid var(--line-strong, var(--line)); border-bottom-width: 3px; border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 1.5rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.knb-taste:active { transform: translateY(1px); background: var(--surface-2); }
+@container knobelbrett (max-aspect-ratio: 11/10) {
+  .knb-zahlen { flex-direction: column; gap: 14px; }
+  .knb-zahlenteil { width: 100%; max-height: none; }
+  .knb-tasten { width: 100%; max-width: 560px; grid-template-columns: repeat(6, 1fr); grid-auto-rows: clamp(48px, 13cqh, 64px); }
+  .knb-tasten .z0 { grid-column: auto; }
+  .knb-tasten .weg { grid-column: 6; }
+}
+.knb-lesen .knb-zahlen { flex-direction: column; align-items: flex-start; height: auto; }
+.knb-lesen .knb-zahlenteil { height: auto; width: 100%; max-width: 420px; }
+.knb-lesen .knb-bild { height: 180px; flex: none; }
+.knb-lesen .knb-felder { font-size: 1.6rem; }
+
+/* ---------- Handy ---------- */
+@media (max-width: 599px) {
+  .player:has(.knobel-spiel) .player-main { padding: 8px 12px 4px; }
+  .knobel-spiel { min-height: 470px; gap: 8px; }
+  .knobel-text { font-size: 1.1rem; }
+  .knobel-seite { grid-template-rows: auto 42px 124px; gap: 4px; }
+  .knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 42px 124px; }
+  .knobel-meldung { height: 42px; }
+  .knobel-satz { font-size: .98rem; }
+  .knobel-tipps { height: 124px; }
+  .knobel-tipptext { font-size: 1rem; }
+  .knobel-wert { padding: 5px 10px; min-width: 86px; }
+  .knobel-wert dt { font-size: .85rem; }
+  .knobel-wert dd { font-size: 1.3rem; }
+  .knobel-wert dd.knobel-ziel { font-size: .9rem; }
+  .player:has(.knobel-spiel) .task-foot { margin-top: -2px; }
+  .knobel-knopf { padding: 0 10px; font-size: .95rem; }
+}
+/* Handy hoch mit den Leisten des Browsers (etwa 390 × 660): der Titel rückt neben die Knöpfe, das Brett bekommt den Platz.
+   Lieber ein kleines Stück scrollen als ein winziges Brett. */
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 780px) {
+  .player:has(.knobel-spiel) .player-top:has(> .player-progress) { grid-template: "quit prog end" auto / auto minmax(0, 1fr) auto; padding-bottom: 4px; }
+  .player:has(.knobel-spiel) .player-top .progress-title { line-height: 1.2; }
+  .knobel-spiel { min-height: 598px; }
+  .knobel-seite { grid-template-rows: auto 42px 122px; }
+  .knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 42px 122px; }
+  .knobel-tipps { height: 122px; }
+  .knobel-tippleiste { min-height: 46px; }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .player:has(.knobel-spiel) .player-main { max-width: 1680px; }
+  .player.player:has(.knobel-spiel) .player-dock .dock-bar { max-width: 1648px; }
+  .knobel-text { font-size: 1.7rem; }
+  .knobel-tipptext, .knobel-satz { font-size: 1.35rem; }
+  /* große Schrift in der schmalen Spalte: Platz für vier Zeilen */
+  .knobel-meldung { height: 116px; }
+  .knobel-wert dd { font-size: 2.2rem; }
+  .knobel-wert dt, .knobel-wert dd.knobel-ziel { font-size: 1.2rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .knobel-spiel { min-height: 240px; }
+  .knobel-text { font-size: 1.05rem; }
+  .player.player:has(.knobel-spiel) .player-dock .dock-bar { min-height: 46px; }
+  .player.player:has(.knobel-spiel) .player-dock .dock-bar .check-button { min-height: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knobel-spiel *, .knb-lesen * { animation: none !important; transition: none !important; }
+}

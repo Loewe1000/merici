@@ -10,8 +10,8 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SCHEMA_FILE = path.join(root, "src/content/workshop/schema.ts");
 
-/** Knotenarten, die Werkstatt-Vorlagen nicht verwenden dürfen (erzeugt nur die App selbst, z. B. die Gittermethode der Verfahrenswahl) */
-const WORKSHOP_EXCLUDED_NODES = new Set(["lattice"]);
+/** Knotenarten, die Werkstatt-Vorlagen nicht verwenden dürfen (erzeugt nur die App selbst, z. B. die Gittermethode der Verfahrenswahl) bzw. nur eigene Übungen (Knobelbrett: braucht den Rätsel-Ablauf) */
+const WORKSHOP_EXCLUDED_NODES = new Set(["lattice", "knobel"]);
 /** Aufgaben-Felder, die nur generateTask setzt (Verfahrenswahl, src/content/methods.ts) – nicht in Vorlagen */
 const WORKSHOP_EXCLUDED_TASK_KEYS = new Set(["alt", "verfahren"]);
 

@@ -448,7 +448,8 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
           <span className="ed-fixed-count">{plural(item.worksheetCount ?? 0, "Aufgabe", "Aufgaben")}</span>
         ) : (
           <>
-            {countShown && <Pop label={`Anzahl: ${countLine(rules)}`} className={"ed-chip-pop" + (countOff ? " off" : "")} {...chipProps("count")} button={<><CountBadge rules={rules} /><span className="ed-chip-text">{rules.countBy === "child" ? "Kind wählt" : rules.countBy === "min" ? "mindestens" : "genau"}</span></>}>
+            {rules.raetsel && <span className="ed-fixed-count">Ein Rätsel</span>}
+            {countShown && !rules.raetsel && <Pop label={`Anzahl: ${countLine(rules)}`} className={"ed-chip-pop" + (countOff ? " off" : "")} {...chipProps("count")} button={<><CountBadge rules={rules} /><span className="ed-chip-text">{rules.countBy === "child" ? "Kind wählt" : rules.countBy === "min" ? "mindestens" : "genau"}</span></>}>
               {(close) => (
                 <CountOptions
                   value={countOff ? rules : null}

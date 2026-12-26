@@ -456,12 +456,14 @@ function PausedAsk({ paused, note, title, place, backHref, onResume, onDiscard }
   const [confirm, setConfirm] = useState(false);
   // alle Aufgaben fertig, nur das Ergebnis der letzten steht noch aus: kein „Weiter bei Aufgabe 3 von 3“
   const allDone = paused.done >= paused.count;
+  // Runde aus einer einzigen Aufgabe (Rätsel): keine Zählung „0 von 1“
+  const eine = paused.count === 1 && !paused.open;
   return (
     <main className="page narrow level-start paused-ask">
       <a className="back-link" href={backHref}><ArrowLeft size={22} aria-hidden="true" /> Zurück</a>
       {place && <p className="assignment-place">{place}</p>}
       <h1 className="block-title">{title}</h1>
-      <p className="paused-line"><Pause size={18} aria-hidden="true" /> {allDone ? `Alle ${paused.count} Aufgaben sind fertig.` : paused.open ? `${paused.done} Aufgaben fertig, höchstens ${paused.count}.` : `${paused.done} von ${paused.count} Aufgaben fertig.`}{!allDone && paused.afterResult ? ` Zuerst siehst du das Ergebnis von Aufgabe ${paused.done}.` : ""}</p>
+      <p className="paused-line"><Pause size={18} aria-hidden="true" /> {eine ? (allDone ? "Das hast du schon fertig." : "Du hast schon angefangen.") : allDone ? `Alle ${paused.count} Aufgaben sind fertig.` : paused.open ? `${paused.done} Aufgaben fertig, höchstens ${paused.count}.` : `${paused.done} von ${paused.count} Aufgaben fertig.`}{!eine && !allDone && paused.afterResult ? ` Zuerst siehst du das Ergebnis von Aufgabe ${paused.done}.` : ""}</p>
       {note && <p className="paused-line" role="status"><Info size={18} aria-hidden="true" /> {note}</p>}
       <div className="start-row paused-actions">
         <button type="button" className="button primary big practice-button" onClick={onResume} autoFocus>
@@ -508,8 +510,8 @@ export function usePausedList(user: Pick<User, "role"> | null | undefined): Map<
 /** Knopf „Weiter bei Aufgabe 4 von 6“ – öffnet die pausierte Runde direkt */
 export function ResumeButton({ paused, className = "button secondary lg", short = false }: { paused: PausedSummary; className?: string; short?: boolean }) {
   return (
-    <a className={className + " resume-button"} href={paused.href} title={paused.open ? `${paused.done} fertig, höchstens ${paused.count}` : `${paused.done} von ${paused.count} fertig`} onClick={() => markResume(paused.source)}>
-      {short
+    <a className={className + " resume-button"} href={paused.href} title={paused.count === 1 && !paused.open ? undefined : paused.open ? `${paused.done} fertig, höchstens ${paused.count}` : `${paused.done} von ${paused.count} fertig`} onClick={() => markResume(paused.source)}>
+      {short || (paused.count === 1 && !paused.open)
         ? "Weiter"
         : paused.afterResult
           ? <span className="resume-text">Weiter<span className="resume-sub">{paused.open ? `${paused.done} fertig` : `${paused.done} von ${paused.count} fertig`}</span></span>

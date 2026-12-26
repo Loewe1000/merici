@@ -20,16 +20,17 @@ import { taskOutcome } from "../logic/stepRun";
 import { attemptCards } from "../parts/AttemptCards";
 import { StepList } from "../parts/StepList";
 import { introInCard } from "../logic/situation";
-import { lueckenBadges } from "../registry";
+import { lueckenBadges, lueckenSpiel } from "../registry";
 import { type PlayerSnapshotV1 } from "./round";
 import { ReadOnlyLuecken } from "./ReadOnlyLuecken";
 import { type LueckenResultLog, type LueckenViewState, withVerfahren } from "./snapshotCompat";
 import "@app/src/ui/luecken.app";
 
 export function LueckenExerciseView(props: ExerciseViewProps) {
+  const Spiel = useMemo(() => (props.mode === "play" && props.host ? lueckenSpiel(fromCore(props.task as never) as Task) : null), [props.mode, props.host, props.task]);
   return (
     <AufgabeBlockContext.Provider value={(props.task as { blockId?: string }).blockId ?? null}>
-      {props.mode === "play" && props.host ? <EmbeddedLuecken {...props} host={props.host} /> : <ReadOnlyLuecken {...props} />}
+      {Spiel && props.host ? <Spiel {...props} host={props.host} /> : props.mode === "play" && props.host ? <EmbeddedLuecken {...props} host={props.host} /> : <ReadOnlyLuecken {...props} />}
     </AufgabeBlockContext.Provider>
   );
 }

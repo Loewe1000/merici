@@ -1131,56 +1131,56 @@ export const klasse5: Book = {
             {
               "id": "knobel-zahl-ziffernkarten",
               "title": "Ziffernkarten",
-              "description": "Mit Ziffernkarten zwei Zahlen legen: Wie wird ihre Summe am größten, ihr Unterschied am kleinsten? Oder welche Zahl kommt einem Ziel am nächsten?",
+              "description": "Lege aus Ziffernkarten Zahlen, die so dicht wie möglich beieinander liegen.",
               "coverage": "new",
               "levels": {
-                "1": "vier Karten: größte Summe und kleinster Unterschied zweier zweistelliger Zahlen",
-                "2": "fünf Karten mit der 0: erst vermuten, dann die Zahl am nächsten an einem Ziel",
-                "3": "sechs Karten: kleinster Unterschied zweier dreistelliger Zahlen"
+                "1": "zwei zweistellige Zahlen",
+                "2": "zwei dreistellige Zahlen",
+                "3": "drei dreistellige Zahlen"
               },
-              "typeHint": "Vermutung ohne Wertung, Zahlenlücken mit Bedingung",
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-runden-raetsel",
-              "title": "Runden-Rätsel",
-              "description": "Detektivfälle zum Runden: passende Zahlen nennen, die Grenzen finden und zählen, wie viele Zahlen es sein können.",
+              "title": "Die verrückte Kasse",
+              "description": "Diese Kasse rundet jede Tüte. Packe so, dass du möglichst günstig davonkommst.",
               "coverage": "new",
               "levels": {
-                "1": "ein Fall, auf Zehner oder Hunderter",
-                "2": "zwei Meldungen (Tausender und Hunderter), beide stimmen",
-                "3": "zweimal nacheinander runden gibt ein anderes Ergebnis als sofort runden"
+                "1": "fünf Sachen, drei Tüten",
+                "2": "sieben Sachen, vier Tüten",
+                "3": "eine noch gröbere Kasse"
               },
-              "typeHint": "Vermutung ohne Wertung, offene Zahlenlücken mit Bedingung, Zahlenstrahl",
+              "typeHint": "Knobelbrett: Karten legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-zahl-kaprekar",
+              "title": "Die Zahlenmaschine",
+              "description": "Eine Maschine macht aus deiner Zahl eine neue. Doch eine Zahl lässt sie, wie sie ist.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Ziffern",
+                "2": "drei Ziffern",
+                "3": "vier Ziffern"
+              },
+              "typeHint": "Knobelbrett: Zahlen einstellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-massstab-detektiv",
               "title": "Maßstab-Detektiv",
-              "description": "Maßstäbe erschließen: auf einer Schatzkarte, mit einem Vergleichsgegenstand im Foto und mit zwei Karten desselben Ortes.",
+              "description": "Auf der Karte fehlt der Maßstab. Finde trotzdem den Schatz.",
               "coverage": "new",
               "levels": {
-                "1": "Schatzkarte: Länge eines Kästchens finden, den Schatz setzen, Maßstab nennen",
-                "2": "Foto mit Knopf oder Perle: wirkliche Länge eines Tiers und Maßstab",
-                "3": "zwei Karten: Maßstab der zweiten, dann die Fläche eines Parks darauf"
+                "1": "zwei Orte",
+                "2": "drei Orte, nur ein Platz passt",
+                "3": "vier Hinweise, einer ist falsch"
               },
-              "typeHint": "Kästchenbild, Punkt setzen, Zahlenlücken, Vermutung ohne Wertung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-zahl-kaprekar",
-              "title": "Die Zahl, die immer herauskommt",
-              "description": "Größte Zahl aus den Ziffern minus kleinste, immer wieder. Erst vermuten, dann rechnen, mit eigener Startzahl prüfen und eine Ausnahme suchen.",
-              "coverage": "new",
-              "levels": {
-                "1": "drei Ziffern, größte und kleinste Zahl stehen da",
-                "2": "drei Ziffern, die kleinste Zahl selbst bilden",
-                "3": "vier Ziffern, in der ersten Runde beide Zahlen selbst bilden"
-              },
-              "typeHint": "Vermutung ohne Wertung, Tabelle mit Zahlenlücken, offene Zahlenlücken",
+              "typeHint": "Knobelbrett: Punkte setzen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2456,57 +2456,57 @@ export const klasse5: Book = {
           "blocks": [
             {
               "id": "knobel-rech-paeckchen",
-              "title": "Päckchen mit Muster",
-              "description": "Ein Päckchen fortsetzen, das Muster entdecken, weit vorausrechnen und das Muster beschreiben.",
+              "title": "Päckchen packen",
+              "description": "Wähle Päckchen so aus, dass jede Zeile und jede Spalte das richtige Gewicht hat.",
               "coverage": "new",
               "levels": {
-                "1": "gleiche Summe der Faktoren, 37 · 3, 37 · 6 … oder Summen ungerader Zahlen mit Quadratbild",
-                "2": "11 · 11, 111 · 111 … oder 9 · 9 + 7, 98 · 9 + 6 …",
-                "3": "33 · 67 …, 99 · 99 … (nur Anzahlen der Ziffern) oder Quadrate von Zahlen auf 5"
+                "1": "9 Päckchen",
+                "2": "alle Reihen gleich schwer",
+                "3": "zwei Farben, keine Gewichte am Rand"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl der Beschreibung",
+              "typeHint": "Knobelbrett: Kästchen färben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-rech-zahlenmauer",
-              "title": "Zahlenmauer mit Haken",
-              "description": "Zahlen unten so anordnen, dass die Spitze möglichst groß oder klein wird, und gleiche unbekannte Steine aus der Spitze erschließen.",
+              "title": "Zahlenmauer nach Maß",
+              "description": "Lege die unteren Steine so, dass die Spitze passt.",
               "coverage": "new",
               "levels": {
-                "1": "3 Steine unten: größte und kleinste Spitze, dann wie oft die Mitte zählt",
-                "2": "4 Steine unten: größte und kleinste Spitze",
-                "3": "4 Steine, zwei gleiche unbekannte: Zahl finden und Zuwachs verteilen"
+                "1": "zwei Mauern",
+                "2": "fünf Steine unten",
+                "3": "keine Zahl darf doppelt vorkommen"
               },
-              "typeHint": "Rechenmauer mit Zahlenlücken (Bedingung), Vermutung ohne Wertung",
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-rech-operatoren",
-              "title": "Rechenzeichen gesucht: Ziel und Größtes",
-              "description": "Rechenzeichen so einsetzen, dass das Ziel herauskommt, dann mit denselben Zahlen das größte Ergebnis finden.",
+              "title": "Rechenzeichen gesucht",
+              "description": "Eine Reihe Ziffern, ein paar Rechenzeichen und ein Ziel. Wo kommen die Zeichen hin?",
               "coverage": "new",
               "levels": {
-                "1": "vier Zahlen mit einer 1, +, − und ·",
-                "2": "vier Zahlen mit einer 1, auch :",
-                "3": "mit Klammer, dann die Klammer für das größte Ergebnis versetzen"
+                "1": "fünf oder sechs Ziffern",
+                "2": "sieben Ziffern",
+                "3": "alle neun Ziffern, beliebig viele Zeichen"
               },
-              "typeHint": "Auswahl der Rechenzeichen im Text, Zahlenlücke",
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-rech-seerose",
-              "title": "Die Seerose",
-              "description": "Rückwärts denken bei Wachstum: Wann war der See halb voll, und wie viel früher ist er voll, wenn mehrere Pflanzen zugleich starten?",
+              "title": "Der Seerosenteich",
+              "description": "Jede Nacht wachsen die Seerosen. Setze sie so ein, dass der Teich genau am richtigen Abend voll ist.",
               "coverage": "new",
               "levels": {
-                "1": "Verdopplung jeden Tag",
-                "2": "Verdreifachung oder Vervierfachung jeden Tag",
-                "3": "Verdopplung alle zwei oder drei Tage, mit Begründung"
+                "1": "jeden Tag höchstens ein neues Blatt",
+                "2": "sieben Tage, alle Blätter aufbrauchen",
+                "3": "verdreifachen und abschneiden"
               },
-              "typeHint": "Vermutung ohne Wertung, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Zahlen einstellen",
               "digital": "gut",
               "entwurf": true
             }
@@ -3176,57 +3176,57 @@ export const klasse5: Book = {
           "blocks": [
             {
               "id": "knobel-geo-rechtecke",
-              "title": "Wie viele Rechtecke?",
-              "description": "Alle Rechtecke zählen, auch die großen: erst schätzen, dann sortieren und einen Trick finden.",
+              "title": "Versteckte Rechtecke",
+              "description": "Färbe Kästchen, bis genau so viele Rechtecke darin stecken wie verlangt.",
               "coverage": "new",
               "levels": {
-                "1": "Streifen: nach Breite sortieren, dann ein längerer Streifen",
-                "2": "Gitter: erst eine Reihe, dann das ganze Gitter",
-                "3": "Gitter: alle Rechtecke und alle Quadrate"
+                "1": "5 Kästchen, 10 bis 12 Rechtecke",
+                "2": "6 oder 7 Kästchen, 14 bis 22 Rechtecke",
+                "3": "mit so wenigen Kästchen wie möglich"
               },
-              "typeHint": "Vermutung ohne Wertung, Tabelle, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-geo-wuerfelnetze",
-              "title": "Würfelnetze finden",
-              "description": "Würfelnetze finden und in Gedanken falten. Im Lösungsweg lässt sich jedes Netz falten.",
-              "coverage": "new",
-              "levels": {
-                "1": "vier Muster, genau eines ist ein Netz",
-                "2": "fünf Muster, dann die gegenüberliegende Fläche",
-                "3": "sechs sehr ähnliche Muster, dann die gegenüberliegende Fläche"
-              },
-              "typeHint": "Auswahl mit Bildkärtchen, Zahlenlücke, faltbares Netz in 3D",
+              "typeHint": "Knobelbrett: Kästchen färben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-geo-vierter-punkt",
-              "title": "Der vierte Eckpunkt",
-              "description": "Den vierten Eckpunkt eines schiefen Rechtecks oder eines Parallelogramms setzen und alle Lagen entdecken.",
+              "title": "Bloß kein Quadrat",
+              "description": "Setze möglichst viele Punkte, ohne dass vier davon ein Quadrat bilden.",
               "coverage": "new",
               "levels": {
-                "1": "schräges Rechteck",
-                "2": "Parallelogramm: erst vermuten, zwei Stellen, dann die dritte",
-                "3": "alle drei Stellen, dann wie oft das Dreieck ABC in das große passt"
+                "1": "4 mal 4 Punkte, 9 davon belegen",
+                "2": "4 mal 4 Punkte, 10 davon belegen",
+                "3": "5 mal 5 Punkte, 14 davon belegen"
               },
-              "typeHint": "Vermutung ohne Wertung, Punkte setzen (mehrere Lösungen), Zahlenlücke",
+              "typeHint": "Knobelbrett: Punkte setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-geo-viereck-steckbrief",
-              "title": "Viereck-Detektiv: Wer bin ich?",
-              "description": "Welche Vierecke haben eine Eigenschaft immer? Selbst ein Viereck mit vorgegebenen Eigenschaften bauen und unmögliche Steckbriefe entlarven.",
+              "title": "Wenig Punkte, viele Vierecke",
+              "description": "Setze ein paar Punkte, in denen sich mehrere besondere Vierecke verstecken.",
               "coverage": "new",
               "levels": {
-                "1": "eine Eigenschaft, dann ein Drachenviereck bauen",
-                "2": "zwei Eigenschaften, dann gleich lange Diagonalen ohne Rechteck",
-                "3": "einen unmöglichen Steckbrief finden, dann gleich lange, senkrechte Diagonalen ohne Quadrat"
+                "1": "5 Punkte, zwei Vierecke",
+                "2": "6 Punkte, drei Vierecke",
+                "3": "7 Punkte, bis zu sechs Vierecke"
               },
-              "typeHint": "Auswahl mit Bildkärtchen, Punkt setzen (mehrere Lösungen)",
+              "typeHint": "Knobelbrett: Punkte setzen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-geo-wuerfelnetze",
+              "title": "Acht Ecken",
+              "description": "Lege Zahlen auf ein Würfelnetz, sodass nach dem Falten jede Ecke stimmt.",
+              "coverage": "new",
+              "levels": {
+                "1": "alle Ecken gleich",
+                "2": "keine Ecke über 12",
+                "3": "acht Summen in einer Reihe"
+              },
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             }
@@ -3784,44 +3784,44 @@ export const klasse5: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-flaeche-gleicher-umfang",
-              "title": "Der Zaun: das größte Gehege",
-              "description": "Gleich viel Zaun, verschieden viel Platz: erst vermuten, welche Form am größten ist, dann nachrechnen und die beste Form finden, auch an einer Hauswand.",
+              "id": "knobel-flaeche-kaestchen-umfang",
+              "title": "Kästchen dazu",
+              "description": "Setze Kästchen an eine Figur. Ihr Umfang soll dabei kürzer werden.",
               "coverage": "new",
               "levels": {
-                "1": "Drei Gehege vergleichen und das größte finden",
-                "2": "Beet an der Hauswand: beste Breite und warum",
-                "3": "Nur ganze Meter: zwei beste Beete finden"
+                "1": "2 Kästchen dazu",
+                "2": "3 Kästchen dazu",
+                "3": "5 Kästchen dazu"
               },
-              "typeHint": "Vermutung, Rechteckbilder, Tabelle, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Kästchen färben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-flaeche-fliesen",
-              "title": "Die billigste Terrasse",
-              "description": "Gleich viele Platten, aber außen herum kommt eine teure Leiste: Welche Form braucht am wenigsten?",
+              "title": "Eine Platte, bitte!",
+              "description": "Spanne eine Platte auf, die genau so viele Kästchen groß ist wie bestellt.",
               "coverage": "new",
               "levels": {
-                "1": "Zwei Terrassen vergleichen und die billigste finden",
-                "2": "Alle Terrassen zählen und Geld sparen",
-                "3": "Seiten aus Plattenzahl und Leistenlänge zurückrechnen"
+                "1": "Quadrate, kleine Bestellungen",
+                "2": "Quadrate, große Bestellungen",
+                "3": "mit einer Zusatzregel"
               },
-              "typeHint": "Vermutung, Rechteckbilder, Zahlenlücken",
+              "typeHint": "Knobelbrett: Punkte setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-flaeche-kaestchen-umfang",
-              "title": "Ein Kästchen dazu: Was macht der Rand?",
-              "description": "Ein Kästchen wird an eine Figur gesetzt. Kann der Umfang dabei gleich bleiben? Wie viele Kästchen passen in denselben Rand?",
+              "id": "knobel-flaeche-gleicher-umfang",
+              "title": "Zwei Nachbarn",
+              "description": "Teile ein Grundstück zwischen zwei Nachbarn auf und achte auf ihre Zäune.",
               "coverage": "new",
               "levels": {
-                "1": "Ein Kästchen so färben, dass der Umfang gleich bleibt",
-                "2": "So viele Kästchen anfügen, dass der Umfang nicht wächst",
-                "3": "Kleinster und größter Umfang, warum immer gerade"
+                "1": "gleich viel Zaun, fast gleich viel Platz",
+                "2": "gleich viel Zaun, möglichst wenig Platz",
+                "3": "Rot hat weniger Platz und mehr Zaun"
               },
-              "typeHint": "Vermutung, Kästchen färben, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Kästchen färben",
               "digital": "gut",
               "entwurf": true
             }
@@ -4436,44 +4436,44 @@ export const klasse5: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-volumen-quader-aus-wuerfeln",
-              "title": "Die sparsame Schachtel",
-              "description": "Würfel werden in eine Schachtel verpackt. Welche Quaderform braucht am wenigsten Karton?",
+              "id": "knobel-volumen-wuerfelgebaeude",
+              "title": "Von vorn und von rechts",
+              "description": "Baue ein Gebäude, das von zwei Seiten genau so aussieht wie vorgegeben, und spare Würfel.",
               "coverage": "new",
               "levels": {
-                "1": "Drei Schachteln vergleichen und die sparsamste finden",
-                "2": "Alle Schachteln zählen, dann die sparsamste",
-                "3": "Die sparsamste und eine Schachtel aus der Kartonmenge zurückfinden"
+                "1": "3 mal 3 Felder, ein paar Würfel Spielraum",
+                "2": "Türme bis 4, kein Würfel zu viel",
+                "3": "4 mal 4 Felder mit Bäumen, so wenige Würfel wie möglich"
               },
-              "typeHint": "Vermutung, 3D-Bilder, Tabelle, Zahlenlücken",
+              "typeHint": "Knobelbrett: Bauen mit Würfeln",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-volumen-quader-aus-wuerfeln",
+              "title": "Würfel aus Würfeln",
+              "description": "Baue aus lauter kleinen Würfeln größere, ohne dass einer übrig bleibt.",
+              "coverage": "new",
+              "levels": {
+                "1": "Kanten bis 3",
+                "2": "Kanten bis 4",
+                "3": "Kanten bis 5, so wenige wie möglich"
+              },
+              "typeHint": "Knobelbrett: Zahlen einstellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-volumen-bemalter-wuerfel",
-              "title": "Der bemalte Würfel",
-              "description": "Ein Würfelbau wird außen bemalt und zerlegt: Wie viele kleine Würfel haben drei, zwei, eine oder keine bemalte Seite?",
+              "title": "Ohne Farbe",
+              "description": "Baue so, dass beim Anmalen einige Würfel gar keine Farbe abbekommen.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel zerlegen und zählen",
-                "2": "Quader zerlegen und zählen",
-                "3": "Aus einer Anzahl den großen Würfel zurückbauen"
+                "1": "ein Würfel ohne Farbe",
+                "2": "zwei Würfel ohne Farbe",
+                "3": "drei und mehr Würfel ohne Farbe"
               },
-              "typeHint": "Vermutung, 3D-Bild, Tabelle, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-volumen-wuerfelgebaeude",
-              "title": "Würfelgebäude umbauen",
-              "description": "Ein Gebäude aus Würfeln: Oberfläche bestimmen und einen Würfel so versetzen, dass sie gleich bleibt oder kleiner wird.",
-              "coverage": "new",
-              "levels": {
-                "1": "Versetzen vorhersagen und Berührungen vergleichen",
-                "2": "Bestes aus drei Gebäuden, dann selbst versetzen",
-                "3": "Besten Platz finden und Gleichbleiben schaffen"
-              },
-              "typeHint": "3D-Bilder, Bauplan, Vermutung, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Bauen mit Würfeln",
               "digital": "gut",
               "entwurf": true
             }
@@ -4947,58 +4947,58 @@ export const klasse5: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-teil-fehlende-ziffer",
-              "title": "Der zerrissene Kassenzettel",
-              "description": "Auf einem zerrissenen Zettel fehlen Ziffern einer Geldsumme, die sich ohne Rest verteilen ließ.",
+              "id": "knobel-teil-lampen",
+              "title": "Die Lampen",
+              "description": "Jedes Kind schaltet bestimmte Lampen um. Wer muss drücken, damit die richtigen leuchten?",
               "coverage": "new",
               "levels": {
-                "1": "Eine Ziffer finden, mehrere Lösungen",
-                "2": "Zwei Ziffern fehlen: Summen nennen und zählen",
-                "3": "Kleinste und größte mögliche Summe"
+                "1": "12 Lampen, 6 Kinder",
+                "2": "viele Kinder, wenige Lampen",
+                "3": "ein Teil der Lampen ist verdeckt"
               },
-              "typeHint": "Zahlenlücken mit Bedingungsprüfung",
+              "typeHint": "Knobelbrett: Kinder antippen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-teil-wer-bin-ich",
-              "title": "Wer bin ich?",
-              "description": "Zahlenrätsel mit Hinweiskarten zu Teilbarkeit, Quersumme und Größe.",
+              "title": "Nur eine bleibt übrig",
+              "description": "Karten sortieren Zahlen aus, bis von hundert nur noch eine übrig ist.",
               "coverage": "new",
               "levels": {
-                "1": "Zahl aus drei Karten finden",
-                "2": "Vier Karten: welche ist überflüssig",
-                "3": "Zahl finden, dann eine Karte verlieren und eine zweite Zahl nennen"
+                "1": "zwei Karten",
+                "2": "sieben Karten sind zu viele",
+                "3": "sechs Karten in die richtige Reihenfolge"
               },
-              "typeHint": "Kartentabelle, Zahlenlücken, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-teil-lampen",
-              "title": "Die Lampen",
-              "description": "Kinder schalten nacheinander Lampen um. Welche leuchten am Ende und warum?",
-              "coverage": "new",
-              "levels": {
-                "1": "20 Lampen selbst schalten und das Muster nutzen",
-                "2": "Vermuten, Lampen untersuchen, begründen",
-                "3": "Eine bestimmte leuchtende Lampe und einen Bereich finden"
-              },
-              "typeHint": "Lampen färben, Vermutung, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-teil-zwei-regeln",
-              "title": "Wer hat recht? Zwei Regeln",
-              "description": "Zwei Kinder setzen dieselbe Zahlenfolge verschieden fort. Beide Regeln finden.",
+              "title": "Zwei Startzahlen",
+              "description": "Aus zwei Zahlen wächst eine ganze Folge. Wo landet sie?",
               "coverage": "new",
               "levels": {
-                "1": "Beide Regeln finden und die fünften Zahlen vergleichen",
-                "2": "Zwei weitere Zahlen nach beiden Regeln",
-                "3": "Ab welcher Stelle die Folgen weit auseinander liegen"
+                "1": "die fünfte Zahl treffen",
+                "2": "zwei Zahlen treffen",
+                "3": "die längste Folge"
               },
-              "typeHint": "Vermutung, Tabelle, Zahlenlücken",
+              "typeHint": "Knobelbrett: Zahlen einstellen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-teil-fehlende-ziffer",
+              "title": "Die Abreißzahl",
+              "description": "Reiß hinten eine Ziffer nach der anderen ab. Es muss immer aufgehen.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Ziffern",
+                "2": "sechs Ziffern",
+                "3": "sieben Ziffern"
+              },
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             }
@@ -6132,72 +6132,72 @@ export const klasse5: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-dezimal-dazwischen",
-              "title": "Dazwischen ist immer noch Platz",
-              "description": "Zwischen zwei Dezimalzahlen weitere finden, am Zahlenstrahl und im Zahlenduell.",
+              "id": "knobel-anteil-faerben",
+              "title": "Die Flagge",
+              "description": "Die Bruchschilder sind abgefallen. Male eine Flagge, zu der sie passen.",
               "coverage": "new",
               "levels": {
-                "1": "Drei Zahlen dazwischen am Zahlenstrahl",
-                "2": "Dazu ein Zahlenduell",
-                "3": "Zwei Duellrunden und die Frage nach der größten Zahl"
+                "1": "4 mal 4 Kästchen",
+                "2": "6 mal 4 Kästchen",
+                "3": "alle Schilder auf einem Haufen"
               },
-              "typeHint": "Zahlenstrahl, Zahlenlücken mit Bedingungsprüfung, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-dezimal-quadrat",
-              "title": "Das magische Dezimalquadrat",
-              "description": "Neun Dezimalzahlen so ins Quadrat setzen, dass alle Linien dieselbe Summe haben.",
-              "coverage": "new",
-              "levels": {
-                "1": "Vier Zahlen vorgegeben",
-                "2": "Drei Zahlen vorgegeben",
-                "3": "Zwei Zahlen vorgegeben"
-              },
-              "typeHint": "Zahlenlücken, Tabelle",
+              "typeHint": "Knobelbrett: Kästchen färben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-anteil-bonbons",
               "title": "Die Pflaumendiebe",
-              "description": "Diebe nehmen nacheinander Anteile vom Rest. Rückwärts herausfinden, wie viele Pflaumen es waren.",
+              "description": "Nachts kommen Diebe an den Korb, einer nach dem anderen. Jeder nimmt sich seinen Teil.",
               "coverage": "new",
               "levels": {
-                "1": "Zwei Diebe: Wer nimmt mehr und wie viele waren es",
-                "2": "Drei Diebe nehmen je ein Drittel",
-                "3": "Jeder nimmt die Hälfte und etwas mehr"
+                "1": "möglichst viele Pflaumen retten",
+                "2": "fünf Diebe",
+                "3": "sechs Verdächtige, vier Diebe"
               },
-              "typeHint": "Vermutung, Bild, Zahlenlücken, Tabelle",
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-anteil-faerben",
-              "title": "Welcher Anteil ist das wirklich?",
-              "description": "Schiefe Figuren und eine Flagge: den gefärbten Anteil geschickt bestimmen.",
+              "id": "knobel-dezimal-dazwischen",
+              "title": "Der Frosch",
+              "description": "Drei Steine, zwei gleich weite Sprünge. Lege die Steine so, dass der Frosch trocken bleibt.",
               "coverage": "new",
               "levels": {
-                "1": "Welche Figuren sind genau zur Hälfte gefärbt",
-                "2": "Anteile schiefer Figuren bestimmen",
-                "3": "Flaggenrätsel mit drei Farben"
+                "1": "der mittlere Stein liegt schon",
+                "2": "alle drei Steine legen",
+                "3": "ein Stein mit zwei Stellen nach dem Komma"
               },
-              "typeHint": "Auswahl mit Figuren, Bruchlücken, Kästchen färben",
+              "typeHint": "Knobelbrett: Karten legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-dezimal-quadrat",
+              "title": "Überall gleich viel",
+              "description": "Lege die Kommazahlen so, dass alle Reihen gleich viel ergeben.",
+              "coverage": "new",
+              "levels": {
+                "1": "das Kreuz",
+                "2": "der Ring",
+                "3": "das volle Quadrat"
+              },
+              "typeHint": "Knobelbrett: Karten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-dezimal-periode",
-              "title": "Das Geheimnis der Perioden",
-              "description": "Verwandte Brüche haben verwandte Dezimalzahlen. Das Muster finden und vorhersagen.",
+              "title": "Der Bruch-Automat",
+              "description": "Oben kommt ein Bruch hinein, unten eine Kommazahl heraus. Bring den Automaten dazu, das Gesuchte zu zeigen.",
               "coverage": "new",
               "levels": {
-                "1": "Neuntel: vorhersagen und zurück zum Bruch",
-                "2": "Elftel: vorhersagen und eine weit entfernte Stelle",
-                "3": "Siebtel: der Ziffernkreis"
+                "1": "eine Zahl, die aufhört",
+                "2": "eine Ziffer, die nie aufhört",
+                "3": "mehrere Ziffern im Kreis"
               },
-              "typeHint": "Zahlenlücken, Kreisbild",
+              "typeHint": "Knobelbrett: Zahlen einstellen",
               "digital": "gut",
               "entwurf": true
             }

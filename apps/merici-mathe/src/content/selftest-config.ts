@@ -20,6 +20,18 @@ export const FORMAT_FILES: Record<string, string[]> = {
   "packages/luecken/src/content/eqchain.ts": ["eqchain"],
   "packages/luecken/src/content/evalchain.ts": ["eqchain"],
   "packages/luecken/src/content/opchain.ts": ["opchain"],
+  "packages/luecken/src/content/knobel/anordnung.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/aufgabe.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/brett.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/fach.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/figuren.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/index.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/maengel.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/rechnen.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/regeln.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/text.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/typen.ts": ["knobel"],
+  "packages/luecken/src/content/knobel/zellen.ts": ["knobel"],
 };
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Übungen) */
 export const HUBS = ["apps/merici-mathe/src/content/blocks/registry.ts", "apps/merici-mathe/src/content/blocks/index.ts", "apps/merici-mathe/src/content/index.ts"];

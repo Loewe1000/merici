@@ -19,6 +19,8 @@ import { type HomeworkNext, homeworkAfterRound } from "../starts";
 import { PauseGate, type PausedRound, type Pauser, pauseSource } from "./pause";
 import { leaveTo, leaveToPlan } from "../returnTo";
 import { profil } from "../../shared/profil";
+import { istRaetsel } from "../../shared/raetsel";
+import { RaetselEnde } from "./RaetselEnde";
 import { RoundEnd, newSureFrom, sessionLsItems, summarize, type RoundActions, type RoundSummary } from "./RoundEnd";
 import type { PausePos, RoundRecord } from "./types";
 
@@ -101,6 +103,7 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
   /** unter der Stufenwahl (Punkteleiste des Ziels) */
   levelExtra?: ReactNode;
 }) {
+  const raetsel = istRaetsel(blockId);
   // „Zählt für dein Team“ schon vor dem Start holen, damit das Band im Player sofort da ist
   useEffect(() => { prefetchBlockCounts([blockId]); }, [blockId]);
   return (
@@ -111,9 +114,11 @@ export function LevelStart({ blockId, title, place, note, count, value, mastered
       {note && <p className="assignment-note"><b>Deine Lehrkraft schreibt:</b> {note}</p>}
       <LevelChoice blockId={blockId} value={value} onChange={onChange} mastered={mastered} label="Wie schwer?" />
       {levelExtra}
-      {examples && <div className="example-row"><ExampleOpener blockId={blockId} level={value} /></div>}
+      {examples && !raetsel && <div className="example-row"><ExampleOpener blockId={blockId} level={value} /></div>}
       <div className="start-row">
-        {onCount
+        {raetsel
+          ? <span className="muted">Ein Rätsel. Du darfst so oft probieren, wie du willst.</span>
+          : onCount
           ? <span className="start-count"><span className="start-count-label">Wie viele?</span><CountSeg counts={CHILD_COUNTS} value={count} onChange={onCount} open={open} /></span>
           : <span className="muted">{aufgaben(count)}</span>}
         <button type="button" className="button primary big practice-button" onClick={onStart}>Üben <ChevronRight size={22} aria-hidden="true" /></button>
@@ -191,7 +196,7 @@ export function roundPause<S>({ pauser, resume, round, kind, title, count, done,
   };
 }
 
-function PracticeSessionBody({ user, blockId, title, place, note, level, preselect, count: initialCount, countChoice = false, openRound, untilSure = false, assignmentId, sheetId, entryKey, mixEntry, progress, exitHref, onSaved, onRoundDone, levelLocked = false, noRepeat = false, examples = true, resume, pauser }: {
+function PracticeSessionBody({ user, blockId, title, place, note, level, preselect, count: wishedCount, countChoice: wishedChoice = false, openRound, untilSure = false, assignmentId, sheetId, entryKey, mixEntry, progress, exitHref, onSaved, onRoundDone, levelLocked = false, noRepeat = false, examples: withExamples = true, resume, pauser }: {
   /** pausierte Runde, an der es weitergeht (null = neu) */
   resume: PausedRound<BlockSessionSnapshot> | null;
   /** Sichern (null = nicht pausierbar: Lehrkraft) */
@@ -235,6 +240,9 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
 }) {
   useRoundHold(); // laufende Runde: der Werkstatt-Stand bleibt stehen, bis sie zu Ende ist
   const block = getBlockDef(blockId)!;
+  // Rätsel: eine Runde ist ein Rätsel, gleich welche Anzahl im Plan oder in der Adresse steht
+  const raetsel = istRaetsel(blockId);
+  const initialCount = raetsel ? 1 : wishedCount, countChoice = wishedChoice && !raetsel, examples = withExamples && !raetsel;
   /** Stand vor der laufenden Runde (für „Nochmal“, „gemeistert“ und die Häkchen bei der Stufenwahl) */
   const [before, setBefore] = useState<BlockProgress | null>(progress);
   const [saved, setSaved] = useState<BlockProgress | null>(null);
@@ -295,6 +303,15 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
 
   const leave = () => leaveTo(exitHref);
 
+  /** Ergebnis der Runde, wie es gespeichert wird */
+  const resultOf = (done: RoundRecord): SessionResult => ({
+    kind: "block", blockId, level: session!.startState.level, assignmentId: assignmentId ?? null,
+    ...(sheetId ? { sheetId, ...(entryKey ? { entryKey } : {}), ...(mixEntry ? { mixEntry: true } : {}) } : {}),
+    items: [...session!.items],
+    log: logRef.current.length === session!.items.length ? [...logRef.current] : undefined,
+    ...(done.mistakes.length ? { mistakes: done.mistakes.slice(0, 5) } : {}),
+  });
+
   if (!session) {
     return (
       <LevelStart
@@ -316,10 +333,26 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
     );
   }
 
-  if (!record) {
+  // Rätsel: das gelöste Brett bleibt stehen, Speichern und Angebote stehen unten in der Leiste
+  if (!record || raetsel) {
+    /** andere Stufe mitten im Rätsel: das angefangene verwerfen */
+    const wechsle = (next: Level) => {
+      if (record) { restart(next); return; }
+      const neu = () => start(before, next, 1);
+      if (pauser) void pauser.discard().finally(neu); else neu();
+    };
+    const ende = record && (
+      <SavedRoundEnd
+        key={round} user={user} result={resultOf(record)} summary={summarize(session, before, record, title)} historyOf={blockId} blockId={blockId}
+        onSaved={(item) => { setSaved(item); onSaved?.(item); }} onAgain={() => restart(record.levels[0] ?? session.currentState.level)} onDone={leave} noRepeat={noRepeat}
+        onLevel={levelLocked ? undefined : (next) => restart(next)}
+        raetsel={{ geloest: record.outcomes[0] !== "failed", level: record.levels[0] ?? session.currentState.level, levels: block.levels }}
+      />
+    );
     return (
       <PracticeRound
         key={round}
+        raetsel={raetsel ? { ende, ...(levelLocked ? {} : { onStufe: wechsle }) } : undefined}
         source={levelLocked ? lockLevel(session) : session}
         title={title}
         context={assignmentId ? "Hausaufgabe" : sheetId ? "Übungsplan" : undefined}
@@ -343,13 +376,7 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
     <SavedRoundEnd
       key={round}
       user={user}
-      result={{
-        kind: "block", blockId, level: session.startState.level, assignmentId: assignmentId ?? null,
-        ...(sheetId ? { sheetId, ...(entryKey ? { entryKey } : {}), ...(mixEntry ? { mixEntry: true } : {}) } : {}),
-        items: [...session.items],
-        log: logRef.current.length === session.items.length ? [...logRef.current] : undefined,
-        ...(record.mistakes.length ? { mistakes: record.mistakes.slice(0, 5) } : {}),
-      }}
+      result={resultOf(record)}
       summary={(() => {
         const base = summarize(session, before, record, title);
         const closing = openRound && isOpen(session) ? openRound.ending(session) : null;
@@ -368,7 +395,9 @@ function PracticeSessionBody({ user, blockId, title, place, note, level, presele
   );
 }
 
-export function SavedRoundEnd({ user, result, summary, historyOf, blockId, onSaved, noRepeat = false, ...actions }: RoundActions & {
+export function SavedRoundEnd({ user, result, summary, historyOf, blockId, onSaved, noRepeat = false, raetsel, ...actions }: RoundActions & {
+  /** Rätsel: statt der Ergebnisseite nur die Angebote für die Leiste unter dem Brett (RaetselEnde) */
+  raetsel?: { geloest: boolean; level: Level; levels: readonly Level[] };
   /** nichts zu wiederholen (z. B. Hausaufgabe nicht mehr verfügbar): nur „Fertig“ */
   noRepeat?: boolean;
   user: User;
@@ -463,7 +492,16 @@ export function SavedRoundEnd({ user, result, summary, historyOf, blockId, onSav
 
   return (
     <>
-      <RoundEnd
+      {raetsel ? (
+        <RaetselEnde
+          {...raetsel} homework={homework} onAgain={guard(actions.onAgain)!} onDone={guard(actions.onDone)!} doneLabel={actions.doneLabel}
+          onLevel={onLevel && ((level) => guard(() => onLevel(level))!())}
+          noRepeat={noRepeat || (isStudent && (save.status === "withdrawn" || save.status === "elsewhere"))}
+          note={!isStudent ? "Als Lehrkraft wird nichts gespeichert." : save.status === "error" ? "Noch nicht gespeichert." : save.status === "withdrawn" ? "Dieses Rätsel wurde zurückgezogen und zählt nicht."
+            : save.status === "duplicate" || save.status === "elsewhere" ? "Auf einem anderen Gerät schon beendet." : homework?.done ? (homework.next ? "Teil erledigt." : "Hausaufgabe erledigt.") : null}
+          onRetry={isStudent && save.status === "error" ? () => void store() : undefined}
+        />
+      ) : <RoundEnd
         // Kinder: „Stufe neu sicher“ erst nach dem Speichern, nach dem Stand des Servers (alle Runden); bei einer Runde, die schon auf einem anderen Gerät gewertet wurde, bleibt stand leer
         summary={isStudent ? { ...summary, newSure: stand ? newSureFrom(stand, blockId) : 0 } : summary}
         previous={previous}
@@ -498,7 +536,7 @@ export function SavedRoundEnd({ user, result, summary, historyOf, blockId, onSav
             <button type="button" className="button secondary" onClick={() => void store()}>Nochmal speichern</button>
           </div>
         )}
-      </RoundEnd>
+      </RoundEnd>}
       {confirmLeave && (
         <ConfirmDialog
           title="Noch nicht gespeichert"

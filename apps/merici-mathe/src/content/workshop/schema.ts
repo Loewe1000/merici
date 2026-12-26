@@ -590,6 +590,19 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
     "union",
     "width"
   ],
+  "knobel": [
+    "anzeige",
+    "brett",
+    "gap",
+    "loesung",
+    "regeln",
+    "regelzeile",
+    "tippJeLoesung",
+    "ueberraschung",
+    "ueberraschungen",
+    "verlauf",
+    "weiterspielen"
+  ],
   "number": [
     "accept",
     "acceptMessage",
@@ -814,6 +827,12 @@ export const REQUIRED_KEYS: Record<string, readonly string[]> = {
   "gap:interval": [
     "answer",
     "gap"
+  ],
+  "gap:knobel": [
+    "brett",
+    "gap",
+    "loesung",
+    "regeln"
   ],
   "gap:number": [
     "answer",
@@ -1170,6 +1189,19 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "round": "boolean",
     "union": "boolean",
     "width": "number"
+  },
+  "gap:knobel": {
+    "anzeige": "array",
+    "brett": "object",
+    "gap": "string",
+    "loesung": "object",
+    "regeln": "array",
+    "regelzeile": "string",
+    "tippJeLoesung": "array",
+    "ueberraschung": "string",
+    "ueberraschungen": "array",
+    "verlauf": "object",
+    "weiterspielen": "boolean"
   },
   "gap:number": {
     "accept": "string",

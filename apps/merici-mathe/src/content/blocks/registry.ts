@@ -28,10 +28,15 @@ const IMAGE_FIELDS = new Map<string, ReadonlySet<string>>([
   ["table", new Set(["figs", "figHead", "even", "arrows", "chain"])],
 ]);
 
+/** Knobelbrett: Musterlösung, Überraschungssatz und Messanzeige gehören nicht zum Rätsel selbst (Meldungssätze der Regeln auch nicht) */
+const KNOBEL_HIDDEN = new Set(["loesung", "ueberraschung", "anzeige"]);
+
 /** `snap` ist nur beim Zahlenstrahl-Punkt (gap: "point") unsichtbar; bei Säulen, Kurven usw. bleibt es Teil des Fingerabdrucks. */
 // `zeros` an der Kurven-Lücke ist nur Prüflogik (Skizze einer Parabel), nichts Sichtbares.
 const hides = (obj: object, key: string): boolean => INVISIBLE.has(key) || (key === "snap" && (obj as { gap?: unknown }).gap === "point")
   || (key === "zeros" && (obj as { gap?: unknown }).gap === "curve")
+  || (obj as { gap?: unknown }).gap === "knobel" && KNOBEL_HIDDEN.has(key)
+  || (key === "satz" || key === "sonst") && typeof (obj as { r?: unknown }).r === "string"
   || !!IMAGE_FIELDS.get(String((obj as { t?: unknown }).t))?.has(key);
 
 function visible(value: unknown): unknown {

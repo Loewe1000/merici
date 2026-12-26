@@ -363,7 +363,8 @@ function runBlock(def: (typeof blockDefs)[number]): BlockResult {
     lap("variance");
     variety.push(!VARIANCE_FULL && avoid.size >= VARIANCE_TARGET ? `≥${VARIANCE_TARGET}` : String(avoid.size));
     contexts.push(ctx.size);
-    if (avoid.size < 20) fail(`${def.id} L${level}`, `nur ${avoid.size} verschiedene Aufgaben`);
+    // Knobelrätsel haben oft einen festen, ausgewählten Vorrat (die Zahlenmaschine Stufe 1 zum Beispiel genau acht)
+    if (avoid.size < (def.raetsel ? 8 : 20)) fail(`${def.id} L${level}`, `nur ${avoid.size} verschiedene Aufgaben`);
     else if (avoid.size < 60) warnings.push(`${def.id} L${level}: nur ${avoid.size} verschiedene Aufgaben`);
   }
   // Vorschläge: Wer scheitert, bekommt „leichter?“ angeboten; wer zustimmt, landet unten. Wer alles löst, bekommt „schwerer?“.

@@ -1,6 +1,7 @@
 // Gemeinsamer Vertrag zwischen Server (server/) und Oberfläche (src/).
 // Änderungen hier immer auf beiden Seiten nachziehen.
 
+import { nurRaetsel } from "@schule/kern/src/shared/raetsel";
 import type { SsoLoginButton } from "@schule/kern/src/shared/sso-types";
 import type { BlockState, ItemResult, Outcome, RoundMistake } from "../content/progress";
 import type { GapInput, Level, Task } from "../content/types";
@@ -687,6 +688,8 @@ export interface EntryRules {
   startLevel: Level;
   /** false = kein Knopf „So geht’s“ (Beispiel vor dem Lösen); fehlt = erlaubt */
   examples?: boolean;
+  /** Eintrag aus Rätseln (Knobelaufgaben): eine Runde ist ein Rätsel, danach ist der Eintrag geschafft */
+  raetsel?: true;
 }
 
 /** Standard für Trainingspläne: Kind wählt Anzahl und Stufe, Start mittel */
@@ -695,15 +698,18 @@ export const PLAN_DEFAULTS: EntryRules = { countBy: "child", count: 6, levelBy: 
 export const LEGACY_PLAN_RULES: EntryRules = { countBy: "teacher", count: 6, levelBy: "child", startLevel: 1 };
 
 /** Regeln eines Eintrags auflösen */
-export function entryRules(sheet: Pick<PracticeSheet, "rules">, item: Pick<SheetItem, "count" | "countBy" | "levelBy" | "startLevel">): EntryRules {
+export function entryRules(sheet: Pick<PracticeSheet, "rules">, item: Pick<SheetItem, "count" | "countBy" | "levelBy" | "startLevel"> & Partial<Pick<SheetItem, "blockIds" | "mix">>): EntryRules {
   const base = { ...LEGACY_PLAN_RULES, ...(sheet.rules ?? {}) };
-  const countBy = item.countBy ?? base.countBy;
+  // Rätsel: Anzahlen („3 · 5 · 10“, „mindestens 6“) gelten für sie nicht, ein Rätsel genügt. In einer gemischten Runde zählt jedes wie eine Aufgabe.
+  const raetsel = nurRaetsel(item.blockIds) && !(item.mix && item.blockIds!.length > 1);
+  const countBy = raetsel ? "teacher" : item.countBy ?? base.countBy;
   return {
     countBy,
-    count: item.count ?? base.count,
+    count: raetsel ? 1 : item.count ?? base.count,
     levelBy: item.levelBy ?? base.levelBy,
     startLevel: item.startLevel ?? base.startLevel,
     ...(base.examples === false ? { examples: false } : {}),
+    ...(raetsel ? { raetsel: true as const } : {}),
   };
 }
 

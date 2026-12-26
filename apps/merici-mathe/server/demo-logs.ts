@@ -10,6 +10,7 @@ import type { CheckLog, StepLog, TaskLog } from "../src/shared/api-types.ts";
 import { checkStep, collectGaps, formatInput, solutionInput, type AnyGap } from "../src/content/check.ts";
 import { getBlockDef } from "../src/content/blocks/index.ts";
 import { generateTask } from "../src/content/blocks/registry.ts";
+import { fastRichtig } from "@schule/luecken/src/content/knobel/index.ts";
 import { comboKey, resolveMethods, type CalcMethodPrefs } from "@schule/luecken/src/content/methods.ts";
 
 /** Aufgabe in der Fassung des Kindes, wie der Player sie protokolliert: ohne alt, mit verfahren */
@@ -47,6 +48,7 @@ function wrongInput(gap: AnyGap, rng: Rng): GapInput {
       case "hist": return { kind: "hist", values: gap.answer.map((h, i) => (i === 0 ? h + (gap.snap ?? 1) : h)) };
       case "boxplot": { const a = gap.answer; return { kind: "boxplot", values: [a.min, a.median, a.q1, a.q3, a.max] }; }
       case "curve": { const own = correct.kind === "curve" ? correct : { points: [], level: null }; return { kind: "curve", points: own.points.map(([x, y], i) => [x, y + (i === 0 ? off : 0)] as [number, number]), level: own.level }; }
+      case "knobel": return { kind: "knobel", stand: fastRichtig(gap, rng) ?? gap.loesung };
       case "pie": case "strip": {
         const snap = gap.snap ?? 5;
         const values = [...gap.answer];

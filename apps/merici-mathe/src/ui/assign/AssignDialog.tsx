@@ -21,6 +21,7 @@ import { examApi } from "../../api-exam";
 import { settingsText } from "../exam/TeacherTestEditor";
 import { DEFAULT_EXAM_SETTINGS, type ExamSettings } from "../../shared/exam-types";
 import { SCHOOL_WEEKDAYS, WEEKDAY_SHORT } from "@schule/kern/src/shared/schedule";
+import { istRaetsel, nurRaetsel } from "@schule/kern/src/shared/raetsel";
 import { CountPicker } from "@schule/kern/src/ui/editor/count";
 import { plural, summarize } from "./catalog";
 import { assignService, classList, distinctSuggestions, dueSuggestions, isLessonDay, shortDue, type DueSlot } from "@schule/kern/src/ui/assign/service";
@@ -558,7 +559,8 @@ export function AssignDialog({ what, classes: classesProp, classIds: preselected
               {what.type === "blocks" && (
                 <div className="vt-row vt-count-row">
                   <span className="vt-label">Anzahl</span>
-                  <CountPicker perBlock value={countRule} choices={HOMEWORK_COUNTS} onPick={(countBy, count) => setCountRule({ countBy, count })} />
+                  {!nurRaetsel(what.blockIds) && <CountPicker perBlock value={countRule} choices={HOMEWORK_COUNTS} onPick={(countBy, count) => setCountRule({ countBy, count })} />}
+                  {what.blockIds.some(istRaetsel) && <span className="muted">{what.blockIds.length === 1 ? "Ein Rätsel." : nurRaetsel(what.blockIds) ? "Je Übung ein Rätsel." : "Knobelaufgaben: je ein Rätsel."}</span>}
                 </div>
               )}
               {what.type === "blocks" && (

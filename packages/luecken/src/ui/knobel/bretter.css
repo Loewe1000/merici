@@ -1,0 +1,240 @@
+/* Karten legen und Zahlen einstellen: Bilder, besondere Karten, Knöpfe an den Feldern. Dazu im Rahmen Regelzeile, Bestwert, „Es geht noch mehr“.
+   Grundlage: knobel.css. Papier und Holz haben eigene Töne, damit sie in Hell und Dunkel wie Papier und Holz aussehen. */
+.knb { --papier: #ecd9b4; --papier-rand: #b8945a; --papier-schrift: #4a3512; --holz: #b5834c; --blattgruen: #4b8f3c; --teichwasser: #cfe6ee; --pflaume: #6b3f8f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb { --papier: #6a5636; --papier-rand: #a48552; --papier-schrift: #f7ead0; --holz: #9a6f40; --blattgruen: #7cc068; --teichwasser: #21434f; --pflaume: #b48ad6; } }
+:root[data-theme="dark"] .knb { --papier: #6a5636; --papier-rand: #a48552; --papier-schrift: #f7ead0; --holz: #9a6f40; --blattgruen: #7cc068; --teichwasser: #21434f; --pflaume: #b48ad6; }
+
+/* ---------- Rahmen ---------- */
+.knobel-regelzeile { margin: 6px 0 0; color: var(--muted); font-size: 1.02rem; line-height: 1.4; text-wrap: pretty; }
+.knb-lesen > .knobel-regelzeile { margin: 0 0 8px; }
+.knobel-satz.mehr { color: var(--ink); padding: 4px 12px 4px 10px; border-radius: 10px; background: var(--hint-soft); border: 1.5px solid var(--hint-line, var(--hint)); }
+.knobel-satz.mehr svg { color: var(--hint); }
+.knobel-wert { align-content: start; }
+.knobel-wert.breit { flex-basis: 100%; }
+.knobel-wert dd.knobel-bisher { grid-column: 1 / -1; min-height: 1.35em; font-size: 1rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.knobel-werte.eng .knobel-wert { min-width: 78px; padding: 8px 10px; } .knobel-werte.eng .knobel-bisher { font-size: .88rem; }
+.knobel-weiter { margin: 10px 0 0; color: var(--muted); font-weight: 600; }
+
+/* ---------- Karten ---------- */
+.knb-karte { position: relative; white-space: nowrap; }
+button.knb-karte::after { content: ""; position: absolute; inset: calc(var(--u) * -.1 - 2px); }
+/* schmale Plätze am Handy: etwas breiter treffen als gezeichnet */
+button.knb-platz::after { content: ""; position: absolute; inset: 0 -2px; }
+/* flache Mauersteine: am kleinen Handy greift man auch ein Stück darüber und darunter */
+button.knb-platz.knb-stein:not(.knb-hinweis)::after { inset: -2px -2px -5px; }
+.knb-karte .knb-schloss { position: absolute; right: 7%; top: 7%; width: calc(var(--u) * .2); height: calc(var(--u) * .2); color: var(--muted); }
+.knb-platz.knb-gesperrt { cursor: default; }
+.knb-platz.knb-hinweis::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent-2); border-radius: calc(var(--u) * .18); pointer-events: none; animation: knb-blende .2s ease-out; }
+.knb-platz.an .knb-karte { background: var(--draw-mark); color: #1f2421; border-color: #a69a1f; }
+.knb-text.leise { color: var(--muted); }
+
+.knb-karte.knb-preis { background: color-mix(in srgb, var(--hint-soft) 60%, var(--surface)); border-radius: calc(var(--u) * .3) calc(var(--u) * .12) calc(var(--u) * .12) calc(var(--u) * .3); font-size: calc(var(--u) * .325); padding-left: calc(var(--u) * .03); letter-spacing: -.02em; }
+.knb-karte.knb-preis .knb-loch { position: absolute; left: calc(var(--u) * .1); top: calc(var(--u) * .16); width: calc(var(--u) * .11); height: calc(var(--u) * .11); margin-top: calc(var(--u) * -.055); border-radius: 50%; background: var(--bg, var(--surface-2)); border: 1px solid var(--line-strong, var(--line)); }
+.knb-karte.knb-aussage { font-size: calc(var(--u) * .34); line-height: 1.12; font-weight: 700; text-align: center; padding: 0 calc(var(--u) * .1); white-space: normal; text-wrap: balance; hyphens: none; }
+.knb-karte.knb-geist { border-style: dashed; border-bottom-width: 1.5px; background: transparent; color: var(--muted); font-weight: 550; opacity: .75; }
+.knb-karte.knb-geist .knb-aufdruck { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.knb-karte.knb-dieb { min-height: 0; overflow: hidden; white-space: normal; grid-template-rows: minmax(0, 1fr) auto; font-size: calc(var(--u) * .265); line-height: 1.1; text-align: center; padding: calc(var(--u) * .06) calc(var(--u) * .04) calc(var(--u) * .1); }
+svg.knb-dieb { width: 100%; height: 100%; min-height: 0; }
+.knb-dieb .haut { fill: #f0c9a2; } .knb-dieb .maske, .knb-dieb .muetze { fill: #2e3a40; } .knb-dieb .blick { fill: #fff; } .knb-dieb .mund { fill: none; stroke: #7a4a2b; stroke-width: 1.3; stroke-linecap: round; } .knb-dieb .hemd { fill: var(--draw-aux, #7b878b); }
+
+/* gleiche Zahlen: Form und Farbe */
+.knb-gleich { position: absolute; right: calc(var(--u) * -.02); top: calc(var(--u) * -.02); width: calc(var(--u) * .3); height: calc(var(--u) * .3); overflow: visible; animation: knb-da .2s ease-out; pointer-events: none; }
+.knb-karte .knb-gleich { right: calc(var(--u) * .03); top: calc(var(--u) * .03); width: calc(var(--u) * .24); height: calc(var(--u) * .24); }
+.knb-wert .knb-gleich { right: calc(var(--u) * -.06); top: calc(var(--u) * -.06); width: calc(var(--u) * .22); height: calc(var(--u) * .22); }
+.knb-karte.fest .knb-gleich { right: auto; left: calc(var(--u) * .03); } /* rechts sitzt das Schloss */
+.knb-wert.knb-stein .knb-gleich { right: calc(var(--u) * .035); top: calc(var(--u) * .035); width: calc(var(--u) * .2); height: calc(var(--u) * .2); }
+.knb-gleich path { stroke: var(--surface); stroke-width: 1; paint-order: stroke; }
+.knb-gleich.g1 path { fill: var(--cat-3, #0072b2); } .knb-gleich.g2 path { fill: var(--cat-1, #e69f00); } .knb-gleich.g3 path { fill: var(--cat-5, #cc79a7); } .knb-gleich.g4 path { fill: var(--cat-2, #56b4e9); } .knb-gleich.g5 path { fill: var(--draw-aux, #7b878b); }
+
+.knb-wert { position: absolute; font-variant-numeric: tabular-nums; }
+.knb-wert:has(.knb-vor) { display: flex; align-items: center; justify-content: center; gap: .3em; }
+.knb-wert.klein { font-size: calc(var(--u) * .34); font-weight: 600; color: var(--muted); }
+.knb-wert.links { justify-content: start; }
+.knb-wert.knb-summe { border-radius: calc(var(--u) * .14); background: var(--surface-2); }
+.knb-wert.knb-summe.offen { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.knb-wert.knb-anzeige { border-radius: calc(var(--u) * .12); background: #24322f; color: #e9f6ec; font-size: calc(var(--u) * .4); }
+.knb-wert.knb-anzeige .knb-vor { color: #a9bfb6; font-size: .78em; font-weight: 600; }
+.knb-flaeche.knb-mauerwerk { --fuge: linear-gradient(var(--surface), var(--surface)); border-radius: calc(var(--u) * .07); opacity: .8;
+  background: var(--fuge) 0 33% / 100% 4% no-repeat, var(--fuge) 0 67% / 100% 4% no-repeat, var(--fuge) 50% 0 / 4% 33% no-repeat, var(--fuge) 24% 50% / 4% 33% no-repeat, var(--fuge) 76% 50% / 4% 33% no-repeat, var(--fuge) 50% 100% / 4% 33% no-repeat, color-mix(in srgb, var(--accent-2) 30%, var(--draw-aux, #7b878b)); }
+.knb-flaeche.knb-platte { border-radius: 46% 54% 48% 52% / 40% 44% 56% 60%; border-radius: calc(var(--u) * .42); background: color-mix(in srgb, var(--draw-aux, #7b878b) 34%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--draw-aux, #7b878b) 70%, var(--surface)); border-bottom-width: 5px; }
+
+/* ---------- Bilder in der Anordnung ---------- */
+.knb-kbild { overflow: visible; pointer-events: none; }
+.knb-kbild text, .knb-zbild text { font-weight: 700; text-anchor: middle; dominant-baseline: alphabetic; transform: translateY(.35em); text-rendering: geometricPrecision; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.knb-kbild text.links { text-anchor: start; font-weight: 600; }
+.knb-kbild text.leise { fill: var(--muted); }
+.kb-tuete .papier { fill: var(--papier); stroke: var(--papier-rand); stroke-width: .03; stroke-linejoin: round; }
+.kb-tuete .falz { stroke: var(--papier-rand); stroke-width: .02; opacity: .6; }
+.knb-kbild.kb-tuete text { fill: var(--papier-schrift); }
+.kb-streifen .blatt { fill: color-mix(in srgb, var(--papier) 45%, var(--surface)); stroke: var(--papier-rand); stroke-width: .022; stroke-linejoin: round; }
+.kb-streifen .leer .blatt { fill: none; stroke: var(--line-strong, var(--line)); stroke-dasharray: .09 .07; }
+.kb-streifen g:not(.leer) { animation: knb-blende .2s ease-out; }
+.knb-kbild.kb-streifen .rest .urteil { font-weight: 800; }
+.knb-kbild.kb-streifen .auf .urteil { fill: var(--muted); }
+.kb-zahlband .band { fill: color-mix(in srgb, var(--draw-1) 20%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 55%, transparent); stroke-width: .022; animation: knb-blende .2s ease-out; }
+.kb-hunderter rect { fill: var(--surface); stroke: var(--line); stroke-width: .02; }
+.kb-hunderter .da rect { fill: color-mix(in srgb, var(--draw-1) 24%, var(--surface)); stroke: var(--draw-1); stroke-width: .04; }
+.knb-kbild.kb-hunderter .weg text { fill: var(--muted); opacity: .5; font-weight: 500; }
+.kb-hunderter rect.ziel { fill: none; stroke: var(--accent-2); stroke-width: .13; }
+.kb-hunderter rect, .kb-hunderter text { transition: fill .2s ease, opacity .2s ease; }
+.kb-teich .wasser, .knb-teichbild .wasser { fill: var(--teichwasser); }
+.kb-teich .welle { fill: none; stroke: color-mix(in srgb, var(--draw-1) 45%, transparent); stroke-width: .035; stroke-linecap: round; }
+.kb-teich .strahl { stroke: var(--ink); stroke-width: .03; }
+.knb-kbild.kb-teich text { font-weight: 600; }
+.kb-teich .bogen { fill: none; stroke: var(--draw-1); stroke-width: .05; stroke-dasharray: .12 .08; animation: knb-blende .2s ease-out; }
+.kb-teich .bogen.neu { stroke: var(--draw-2); stroke-dasharray: none; }
+.knb-kbild.kb-teich .weite { font-weight: 750; paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: .12; }
+.kb-teich .stein { fill: color-mix(in srgb, var(--draw-aux, #7b878b) 75%, var(--surface)); stroke: var(--ink); stroke-width: .025; }
+.kb-teich .platsch ellipse, .kb-teich .platsch path { fill: none; stroke: var(--draw-1); stroke-width: .045; stroke-linecap: round; }
+.kb-frosch .leib { fill: var(--blattgruen); stroke: color-mix(in srgb, var(--blattgruen) 60%, #000); stroke-width: .022; }
+.kb-frosch .bein { fill: var(--blattgruen); stroke: color-mix(in srgb, var(--blattgruen) 60%, #000); stroke-width: .022; }
+.kb-frosch .auge { fill: #16201a; } .kb-frosch .mund { fill: none; stroke: #16201a; stroke-width: .025; stroke-linecap: round; }
+.kb-frosch.nass { opacity: .8; }
+.kb-korb .holz { fill: color-mix(in srgb, var(--holz) 22%, var(--surface)); stroke: var(--holz); stroke-width: .06; stroke-linejoin: round; stroke-linecap: round; }
+.kb-korb.offen .holz { fill: none; stroke: var(--line-strong, var(--line)); stroke-dasharray: .1 .09; }
+.kb-korb .pflaume { fill: var(--pflaume); animation: knb-blende .2s ease-out; }
+.kb-korb .stockt { fill: none; stroke: var(--accent-2); stroke-width: .09; stroke-linecap: round; }
+.kb-faltwuerfel polygon { stroke: var(--ink); stroke-width: .03; stroke-linejoin: round; }
+.kb-faltwuerfel .oben polygon { fill: var(--surface); } .kb-faltwuerfel .links polygon { fill: var(--surface-2); } .kb-faltwuerfel .rechts polygon { fill: color-mix(in srgb, var(--draw-aux, #7b878b) 34%, var(--surface)); }
+.kb-faltwuerfel .an polygon { fill: var(--draw-mark); } .knb-kbild.kb-faltwuerfel .an text { fill: #1f2421; }
+.kb-faltwuerfel .unten { stroke: var(--ink); stroke-width: .05; stroke-linecap: round; } .kb-faltwuerfel .an .unten { stroke: #1f2421; }
+.knb-kbild.kb-faltwuerfel .ansicht { fill: var(--muted); font-weight: 600; }
+.knb-ecken { display: grid; grid-template: auto minmax(0, 1fr) / repeat(8, minmax(0, 1fr)); gap: calc(var(--u) * .05); }
+.knb-eckentitel { grid-column: 1 / -1; font-size: max(13px, calc(var(--u) * .24)); line-height: 1.25; color: var(--muted); font-weight: 600; text-align: center; }
+.knb-ecke { display: grid; grid-template-rows: 1.5fr 1fr; place-items: center; min-width: 0; padding: calc(var(--u) * .06) 0; border: 1.5px solid var(--line-strong, var(--line)); border-radius: calc(var(--u) * .14); background: var(--surface); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.knb-ecke { position: relative; } button.knb-ecke::after { content: ""; position: absolute; inset: -2px -1.5px; }
+.knb-ecke b { font-size: calc(var(--u) * .42); line-height: 1; } .knb-ecke small { font-size: calc(var(--u) * .24); line-height: 1; color: var(--muted); font-weight: 600; }
+.knb-ecke.offen { grid-template-rows: 1fr; border: 0; background: var(--surface-2); color: var(--muted); font-size: calc(var(--u) * .34); font-weight: 600; } span.knb-ecke { cursor: default; }
+.knb-ecke.an { background: var(--draw-mark); border-color: #a69a1f; color: #1f2421; } .knb-ecke.an small { color: #3b3f2a; }
+
+/* ---------- Zahlen ---------- */
+.knb-rechts { flex: none; display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+.knb-zahlen.mit-bild .knb-felder { gap: 8px 14px; flex-wrap: nowrap; }
+.knb-stufen { display: flex; align-items: center; gap: 6px; }
+.knb-stufe { width: 48px; height: 48px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-strong, var(--line)); border-bottom-width: 3px; border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.knb-stufe:active:not(:disabled) { transform: translateY(1px); background: var(--surface-2); }
+.knb-stufe:disabled { opacity: .35; cursor: default; }
+.ohne-tasten .knb-felder { width: 100%; justify-content: space-evenly; }
+.ohne-tasten .knb-eingabe, .kb-teich .knb-eingabe { border-color: transparent; background: none; min-width: 1.5em; padding: 0; }
+.knb-eingabe.genau { padding: 0; border: 0; background: none; box-shadow: none; }
+.knb-zellen { display: flex; gap: .12em; }
+.knb-ziffer { width: 1.1em; height: 1.6em; display: grid; place-items: center; border: 2px solid var(--line-strong, var(--line)); border-radius: 12px; background: var(--surface); }
+.knb-ziffer.dran { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.knb-felder.bruch { flex-direction: column; align-items: center; gap: 0; }
+.knb-felder.bruch .knb-feldgruppe { flex-direction: column; align-items: center; }
+.knb-felder.bruch .knb-feld { display: grid; grid-template-columns: 5.4rem auto 5.4rem; gap: 10px; }
+.knb-felder.bruch .knb-feldname { grid-row: 1; grid-column: 1; text-align: right; }
+.knb-bruchstrich { width: 3.4em; height: 4px; margin: 6px 0; border-radius: 2px; background: var(--ink); }
+.knb-notizen { min-height: 0; padding: 10px 14px 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--hint-soft)); border: 1px solid var(--line); }
+.knb-notiztitel { display: block; color: var(--muted); font-size: .92rem; font-weight: 650; }
+.knb-notizen ol { list-style: none; margin: 4px 0 0; padding: 0; height: calc(1.6em * var(--zeilen, 8)); overflow: hidden; line-height: 1.6; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.knb-notiz { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.knb-notiz:first-child { animation: knobel-ein .2s ease-out; }
+.kb-automat .knb-notizen ol { --zeilen: 4; height: calc(2.15em * var(--zeilen)); }
+.kb-automat .knb-notiz { height: 2.15em; line-height: 2.15; }
+
+.kb-maschine .kasten, .kb-automat .kasten { fill: color-mix(in srgb, var(--draw-1) 30%, var(--surface)); stroke: var(--draw-1); stroke-width: .06; }
+.kb-maschine .trichter { fill: color-mix(in srgb, var(--draw-aux, #7b878b) 45%, var(--surface)); stroke: var(--draw-aux, #7b878b); stroke-width: .05; stroke-linejoin: round; }
+.kb-maschine .fenster, .kb-automat .fenster { fill: #24322f; }
+.kb-maschine .niete { fill: var(--draw-1); }
+.kb-automat .schlitz { fill: #24322f; }
+.knb-zbild.kb-maschine .rechnung, .knb-zbild.kb-automat .anzeige { fill: #e9f6ec; animation: knb-blende .2s ease-out; }
+.knb-zbild.kb-maschine .rechnung.leise { fill: #a9bfb6; font-weight: 600; }
+.kb-maschine .heraus rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: .035; }
+.kb-maschine .heraus { animation: knb-faellt .3s ease-out; }
+@keyframes knb-faellt { from { transform: translateY(-.7px); opacity: 0; } to { transform: none; opacity: 1; } }
+.kb-automat .strahl line { stroke: var(--ink); stroke-width: .045; }
+.kb-automat .bereich { fill: var(--draw-mark); stroke: #a69a1f; stroke-width: .03; }
+.knb-zbild.kb-automat .strahl text { font-weight: 550; } .knb-zbild.kb-automat .strahl text.grenze { font-weight: 800; }
+.kb-automat .zeiger { fill: var(--draw-1); stroke: var(--surface); stroke-width: .03; }
+
+.kb-wuerfelbau .vorn { fill: color-mix(in srgb, var(--draw-1) 62%, #fff); } .kb-wuerfelbau .oben { fill: color-mix(in srgb, var(--draw-1) 30%, #fff); } .kb-wuerfelbau .seite { fill: color-mix(in srgb, var(--draw-1) 88%, #000); }
+.kb-wuerfelbau .kb-klotz > * { stroke: color-mix(in srgb, var(--draw-1) 55%, #000); stroke-linejoin: round; }
+.kb-wuerfelbau .gitter { fill: none; opacity: .7; }
+.kb-wuerfelbau .rest .vorn { fill: color-mix(in srgb, var(--draw-2) 62%, #fff); } .kb-wuerfelbau .rest .oben { fill: color-mix(in srgb, var(--draw-2) 32%, #fff); } .kb-wuerfelbau .rest .seite { fill: color-mix(in srgb, var(--draw-2) 88%, #000); }
+.kb-wuerfelbau .rest .kb-klotz > * { stroke: color-mix(in srgb, var(--draw-2) 55%, #000); }
+.kb-wuerfelbau .boden { stroke: var(--line-strong, var(--line)); stroke-width: .04; }
+.knb-zbild.kb-wuerfelbau .schrift { fill: var(--muted); font-weight: 650; } .knb-zbild.kb-wuerfelbau .fehlt { fill: var(--ink); }
+
+.kb-folge .saeule { fill: color-mix(in srgb, var(--draw-1) 34%, var(--surface)); stroke: var(--draw-1); stroke-width: .035; }
+.kb-folge .offen .saeule { fill: var(--line); stroke: none; }
+.kb-folge .trifft .saeule { fill: var(--draw-1); }
+.kb-folge .bruch { fill: none; stroke: var(--surface); stroke-width: .14; }
+.knb-zbild.kb-folge .zahl { paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: .18; }
+.knb-zbild.kb-folge .stelle { fill: var(--muted); font-weight: 600; } .knb-zbild.kb-folge .gesucht .stelle { fill: var(--accent-2-strong, var(--ink)); font-weight: 850; }
+.kb-folge .linie line { stroke: var(--accent-2); stroke-width: .045; stroke-dasharray: .2 .13; } .kb-folge .linie rect { fill: var(--accent-2); } .knb-zbild.kb-folge .linie text { fill: var(--on-accent-2, #fff); }
+
+/* Teich: je Tag eine Spalte */
+.knb-zahlen.kb-teich { flex-direction: column; gap: 18px; justify-content: center; }
+.knb-tage { display: grid; grid-template-columns: repeat(var(--tage), minmax(0, 1fr)); gap: clamp(3px, 1.2cqw, 14px); width: min(100%, calc(var(--tage) * 190px)); }
+.knb-tag { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 6px 0; border-radius: 12px; }
+.knb-tag.dran { background: var(--accent-soft); }
+.knb-tagname { color: var(--muted); font-size: clamp(.82rem, 2cqw, 1.05rem); font-weight: 600; white-space: nowrap; } .knb-tagname b { color: var(--ink); }
+.knb-teichbild { width: 100%; height: auto; display: block; }
+.knb-teichbild .ufer { fill: color-mix(in srgb, var(--holz) 30%, var(--surface)); }
+.knb-teichbild .blatt { fill: var(--blattgruen); animation: knb-da .24s ease-out; transform-box: fill-box; transform-origin: center; }
+.knb-teichbild .blatt.daneben { fill: var(--draw-2); } .knb-teichbild .ader { fill: none; stroke: color-mix(in srgb, var(--blattgruen) 55%, var(--surface)); stroke-linecap: round; }
+.knb-teichbild .frei { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: .06; stroke-dasharray: .12 .1; }
+.knb-abend { height: 1.3em; line-height: 1.3; font-size: clamp(1.15rem, 3.6cqw, 1.9rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+.knb-stufen.senkrecht { flex-direction: column; gap: 4px; } .knb-stufen.senkrecht .knb-stufe { width: min(100%, 60px); min-width: 44px; }
+.knb-stufen.senkrecht .knb-eingabe { height: 1.5em; font-size: clamp(1.2rem, 3.2cqw, 1.7rem); }
+.knb-schalter { display: grid; width: min(100%, 76px); border: 1.5px solid var(--line-strong, var(--line)); border-radius: 12px; overflow: hidden; background: var(--line); gap: 1.5px; }
+.knb-schaltwert { min-height: 48px; padding: 0; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.knb-schaltwert.an { background: var(--accent-strong, var(--accent)); color: var(--on-accent, #fff); }
+.knb-schaltwert:disabled:not(.an) { color: var(--muted); opacity: .45; cursor: default; }
+.knb-teichfuss { display: flex; align-items: center; justify-content: center; gap: 12px 24px; flex-wrap: wrap; min-height: 48px; }
+.knb-vorratzeile { margin: 0; font-size: 1.1rem; font-weight: 600; }
+
+.knb-bild.passt { flex: 0 1 auto; width: min(100%, 560px); align-self: center; }
+.kb-maschine .knb-felder { order: -1; }
+.kb-maschine .knb-feld { flex-direction: column-reverse; }
+.kb-maschine .knb-zahlenteil { gap: 6px; }
+.kb-wuerfel .knb-stufen.senkrecht .knb-stufe { width: 60px; }
+.knb-zbild.kb-kante { width: 52px; height: 52px; flex: none; }
+.knb-feldname { white-space: nowrap; }
+@container knobelbrett (max-aspect-ratio: 11/10) {
+  .knb-zahlen:not(.mit-zettel) .knb-rechts { width: 100%; align-items: center; }
+}
+@container knobelbrett (min-width: 621px) {
+  /* Zettel: Bild und Feld links, Ziffern und Zettel rechts, auch auf fast quadratischer Fläche */
+  .knb-zahlen.mit-zettel { flex-direction: row; gap: clamp(16px, 4cqw, 56px); }
+  .knb-zahlen.mit-zettel .knb-zahlenteil { width: auto; }
+  .knb-zahlen.mit-zettel .knb-rechts { width: calc(3 * clamp(46px, 9cqw, 76px) + 16px); height: 100%; max-height: 620px; justify-content: center; }
+  .knb-zahlen.mit-zettel .knb-tasten { grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(46px, 10cqh, 72px); }
+  .knb-zahlen.mit-zettel .knb-tasten .z0 { grid-column: 1 / 3; } .knb-zahlen.mit-zettel .knb-tasten .weg { grid-column: 3; }
+  .knb-zahlen.mit-zettel .knb-notizen { flex: 0 1 auto; overflow: hidden; }
+}
+@container knobelbrett (max-width: 620px) {
+  .knb-rechts { width: 100%; align-items: center; }
+  .knb-rechts .knb-notizen { width: 100%; max-width: 560px; }
+  .kb-maschine .knb-notizen ol { --zeilen: 4; columns: 2; column-fill: auto; }
+  .knb-felder.bruch .knb-feld { grid-template-columns: 4.1rem auto 4.1rem; gap: 8px; }
+  .knb-zbild.kb-kante { width: 34px; height: 34px; }
+  .kb-wuerfel .knb-feldname { font-size: .95rem; } .kb-wuerfel .knb-felder { gap: 6px; } .kb-wuerfel .knb-stufen.senkrecht .knb-stufe { width: 54px; }
+  .kb-wuerfel .knb-stufen { flex-direction: column-reverse; gap: 2px; } .kb-wuerfel .knb-stufen.senkrecht { flex-direction: column; }
+  .kb-folge .knb-felder, .kb-automat .knb-felder { font-size: 1.6rem; }
+  .knb-felder { font-size: 1.7rem; }
+}
+.knb-lesen .knb-zahlen.kb-teich { width: 100%; max-width: 520px; }
+.knb-lesen .knb-zahlen.kb-maschine .knb-bild, .knb-lesen .knb-zahlen.kb-automat .knb-bild, .knb-lesen .knb-zahlen.kb-folge .knb-bild, .knb-lesen .knb-zahlen.kb-wuerfel .knb-bild { width: 100%; height: 240px; }
+
+/* ---------- Handy hoch: das Brett bekommt die Höhe, die es braucht ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .knobel-spiel[style*="--bh"], .knobel-spiel[style*="--bz"] { height: auto; min-height: 100%; grid-template-rows: auto minmax(var(--brett-min), 1fr) auto; }
+  .knobel-spiel[style*="--bh"] { --brett-min: calc(min(48px, (100vw - 24px) / var(--bb)) * var(--bh)); }
+  .knobel-spiel[style*="--bz"] { --brett-min: var(--bz); }
+  /* Ein langer Schlusssatz ragt aus dem festen Tippfeld: die Fußzeile rückt nach unten, das Brett bleibt stehen */
+  .player:has(.knobel-spiel .knobel-ueberraschung) .task-foot { margin-top: 64px; }
+  .knobel-regelzeile { font-size: .95rem; margin-top: 3px; }
+  .knobel-wert.breit { flex: 1.8 1 0; }
+  .knobel-satz.mehr { padding: 0 8px; line-height: 1.2; }
+  .knobel-wert dd.knobel-bisher { font-size: .88rem; }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .knobel-regelzeile, .knobel-wert dd.knobel-bisher, .knobel-weiter { font-size: 1.25rem; }
+  .knb-wegzeilen { max-width: 860px; } .knb-wegzeile { font-size: 1.3rem; gap: 10px; padding: 0 14px 0 8px; }
+  .kb-maschine .knb-bild.passt { width: min(100%, 720px); }
+  .kb-wuerfel .knb-zahlenteil { max-height: 740px; } .knb-zbild.kb-kante { width: 84px; height: 84px; }
+  .knb-notizen ol { font-size: 1.35rem; } .knb-notiztitel, .knb-feldname, .knb-vorratzeile { font-size: 1.2rem; }
+  .knb-stufe { width: 60px; height: 60px; } .knb-stufen.senkrecht .knb-stufe { height: 48px; }
+}
