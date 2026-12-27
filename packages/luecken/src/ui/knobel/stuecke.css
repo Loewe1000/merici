@@ -1,0 +1,21 @@
+/* Schatzkarte zerteilen (art „stuecke“). Die Stücke sehen in Hell und Dunkel gleich aus, die Zahlen darauf bleiben lesbar. */
+.knb-stuecke { --s1: #e08a80; --s2: #8fb8e6; --s3: #97c98a; --s4: #f0cf5e; }
+.knb-stuecke .knb-svg { overflow: visible; }
+.knb-stuecke .s1 { --s: var(--s1); } .knb-stuecke .s2 { --s: var(--s2); } .knb-stuecke .s3 { --s: var(--s3); } .knb-stuecke .s4 { --s: var(--s4); }
+.knb-stuecke .zahlen text { font-family: var(--mm-font); font-size: 27px; text-anchor: middle; fill: var(--muted); }
+.knb-stuecke .papier { fill: var(--papier); stroke: var(--papier-rand); stroke-width: 2; stroke-opacity: .6; }
+.knb-stuecke .kartenrand { fill: none; stroke: var(--papier-rand); stroke-width: 7; stroke-linecap: round; }
+.knb-stuecke .farbe { fill: var(--s); stroke: rgb(0 0 0 / .16); stroke-width: 2; }
+.knb-stuecke .rand { fill: none; stroke: #2a2320; stroke-width: 7; stroke-linecap: round; }
+.knb-stuecke .nr { font-family: var(--mm-font); font-size: 26px; text-anchor: middle; fill: #2a2320; }
+.knb-stuecke .fliegt { opacity: .86; filter: drop-shadow(0 7px 8px rgb(0 0 0 / .35)); }
+.knb-stuecke .truhe .holz { fill: #8a5227; } .knb-stuecke .truhe .deckel { fill: #a8672f; }
+.knb-stuecke .truhe .holz, .knb-stuecke .truhe .deckel { stroke: #3b2110; stroke-width: 3.5; stroke-linejoin: round; }
+.knb-stuecke .truhe .band { fill: none; stroke: #f2c541; stroke-width: 5; }
+.knb-stuecke .truhe .schloss { fill: #f2c541; stroke: #3b2110; stroke-width: 3; }
+.knb-stuecke .feld { fill: transparent; }
+.knb-stuecke .feld[role="button"] { cursor: pointer; }
+.knb-stuecke .feld:focus { outline: none; }
+.knb-stuecke .feld:focus-visible { stroke: var(--focus); stroke-width: 10; }
+.knb-stuecke .tupfer { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #2a2320; background: var(--s); color: #2a2320; display: grid; place-items: center; font: 400 1rem/1 var(--mm-font); }
+@media (max-width: 599px) { .knb-stuecke .knb-wahl { padding: 0 7px; gap: 5px; } .knb-stuecke .knb-fuss { gap: 6px; } }

@@ -25,8 +25,13 @@ const RAETSEL = [
   "knobel-beruehrende-kreise", "knobel-parkett",
   "knobel-bildformat", "knobel-kuchen", "knobel-schatzsuche", "knobel-symmetrie-woerter",
   "knobel-zwei-moeglichkeiten", "knobel-vieleck-winkelsumme", "knobel-acht-winkel", "knobel-viereck-steckbrief",
+  "knobel-zuo-taxi", "knobel-proz-prozentwert", "knobel-kong-zweimal", "knobel-kons-umkreis",
+  "knobel-kons-thales", "knobel-kons-schwerpunkt", "knobel-kons-winkel", "knobel-kons-schatz",
   "knobel-aegypt", "knobel-zwischen", "knobel-rundungsfalle", "knobel-uhrzeiger", "knobel-groesste-summe", "knobel-plaetzchen",
   "knobel-datensatz-vorgaben", "knobel-zwei-wuerfel", "knobel-ausreisser",
+  "knobel-zuo-karten", "knobel-proz-mehr100", "knobel-rat-aufzug", "knobel-rat-ungleichung", "knobel-rat-kleinste", "knobel-gl-raetsel", "knobel-gl-loesungen", "knobel-gl-fehler",
+  "knobel-zuo-rechtecke", "knobel-proz-spar", "knobel-proz-zeitung", "knobel-rat-muster", "knobel-rat-mauer", "knobel-kong-reichen", "knobel-kong-karte", "knobel-zufall-tuer",
+  "knobel-zuo-tabellen", "knobel-proz-falle", "knobel-gl-alter", "knobel-gl-waagen", "knobel-kong-streichholz", "knobel-zufall-summe", "knobel-zufall-urne", "knobel-zufall-folge",
 ];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 

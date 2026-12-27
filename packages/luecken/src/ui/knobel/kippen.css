@@ -1,0 +1,20 @@
+/* Vorzeichen kippen (art „kippen“) */
+.knb-kippen .feld rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 3; transition: fill .15s ease-out; }
+.knb-kippen .feld text { font-family: var(--mm-font); font-size: 44px; text-anchor: middle; fill: var(--ink); pointer-events: none; }
+.knb-kippen .feld[role="button"] { cursor: pointer; }
+.knb-kippen .feld.minus rect { fill: var(--draw-1); stroke: color-mix(in srgb, var(--draw-1) 60%, var(--ink)); }
+.knb-kippen .feld.minus text { fill: #fff; }
+.knb-kippen .feld:focus { outline: none; }
+.knb-kippen .feld:focus-visible rect { stroke: var(--focus); stroke-width: 9; }
+.knb-kippen .randfeld rect { fill: var(--surface-2); stroke: transparent; stroke-width: 4; }
+.knb-kippen .randfeld .summe { font-family: var(--mm-font); font-size: 32px; text-anchor: middle; fill: var(--ink); }
+.knb-kippen .randfeld .summe.eng { font-size: 28px; }
+.knb-kippen .randfeld .produkt { font-size: 17.5px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
+.knb-kippen .ecke text { font-size: 18.5px; font-weight: 600; text-anchor: middle; fill: var(--muted); }
+.knb-kippen .randfeld.gut rect { stroke: var(--good); fill: var(--good-soft); }
+.knb-kippen .randfeld.nein rect { stroke: var(--knb-rot); stroke-dasharray: 10 7; }
+.knb-kippen .marke { fill: none; stroke: var(--good); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.knb-kippen .nein .marke { stroke: var(--knb-rot); }
+.knb-kippen .gemeint { fill: none; stroke: var(--accent-2); stroke-width: 9; pointer-events: none; animation: knb-kippen-blink .5s ease-in-out 3; }
+@keyframes knb-kippen-blink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .knb-kippen .gemeint { animation: none; } }

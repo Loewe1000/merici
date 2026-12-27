@@ -1,0 +1,38 @@
+/* Rechenkarten in einer Reihe: Säulen (SaeulenketteBild.tsx), Tabelle der drei Kinder (TricktabelleBild.tsx), Karte „− deine Zahl“ */
+.kb-saeulenkette .saeule rect { stroke-width: .025; }
+.kb-saeulenkette .plus rect { fill: color-mix(in srgb, var(--draw-2) 48%, var(--surface)); stroke: color-mix(in srgb, var(--draw-2) 75%, var(--ink)); }
+.kb-saeulenkette .minus rect { fill: color-mix(in srgb, var(--draw-1) 48%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 75%, var(--ink)); }
+.kb-saeulenkette .ende rect { stroke: var(--ink); stroke-width: .05; }
+.kb-saeulenkette .start rect { stroke-dasharray: .09 .06; }
+.kb-saeulenkette .verboten rect { stroke: var(--accent-2); stroke-width: .06; }
+.kb-saeulenkette .bruchlinie { fill: none; stroke: var(--bg, var(--surface)); stroke-width: .08; stroke-linejoin: round; }
+.kb-saeulenkette .null { stroke: var(--ink); stroke-width: .045; }
+.kb-saeulenkette .computer path { stroke: var(--accent); stroke-width: .05; stroke-dasharray: .16 .1; }
+.kb-saeulenkette .decke path { stroke: var(--accent-2); stroke-width: .05; }
+.kb-saeulenkette .decke rect { fill: color-mix(in srgb, var(--accent-2) 26%, transparent); }
+.knb-kbild.kb-saeulenkette text { paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: 9; stroke-linejoin: round; }
+.knb-kbild.kb-saeulenkette .wert { font-family: var(--mm-font); font-weight: 400; }
+.knb-kbild.kb-saeulenkette .ende .wert { font-weight: 700; }
+.knb-kbild.kb-saeulenkette .links { fill: var(--ink); font-weight: 650; }
+.knb-kbild.kb-saeulenkette .zahl { font-family: var(--mm-font); font-weight: 400; }
+.kb-tricktabelle { display: grid; grid-template-rows: repeat(3, 1fr) calc(var(--u) * .4); }
+.kb-tricktabelle .zeile { display: grid; grid-template-columns: calc(var(--u) * 1.2) repeat(var(--n), calc(var(--u) * 1.08)); align-items: center; border-top: 1.5px solid var(--line); }
+.kb-tricktabelle .k0 { border-top: 0; }
+.kb-tricktabelle .start { display: flex; align-items: center; gap: calc(var(--u) * .1); font-size: calc(var(--u) * .36); }
+.kb-tricktabelle .kind { width: calc(var(--u) * .52); height: calc(var(--u) * .6); overflow: visible; flex: none; }
+.kb-tricktabelle .kopf { fill: #f1c9a5; stroke: #4a3524; stroke-width: 1.4; } .kb-tricktabelle .auge { fill: #33241a; } .kb-tricktabelle .mund { fill: none; stroke: #33241a; stroke-width: 1.4; stroke-linecap: round; }
+.kb-tricktabelle .koerper, .kb-tricktabelle .hut { stroke: #33241a; stroke-width: 1.4; stroke-linejoin: round; }
+.kb-tricktabelle .k0 :is(.koerper, .hut) { fill: var(--draw-1); } .kb-tricktabelle .k1 :is(.koerper, .hut) { fill: var(--draw-2); } .kb-tricktabelle .k2 :is(.koerper, .hut) { fill: var(--draw-3); }
+.kb-tricktabelle .feld { justify-self: center; display: grid; place-items: center; width: calc(var(--u) * .98); height: calc(var(--u) * .72); border-radius: calc(var(--u) * .12); }
+.kb-tricktabelle .feld:not(.leer) { background: var(--surface); border: 1.5px solid var(--line-strong); }
+.kb-tricktabelle .feld.leer::after { content: ""; width: calc(var(--u) * .12); height: calc(var(--u) * .12); border-radius: 50%; background: var(--line-strong); }
+.kb-tricktabelle .feld.ende:not(.leer) { border: 2.5px solid var(--ink); }
+.kb-tricktabelle .feld.jetzt { background: var(--draw-mark); color: #1f2421; }
+.kb-tricktabelle .zielfahne { justify-self: end; align-self: end; font-size: max(13px, calc(var(--u) * .27)); font-weight: 650; color: var(--ink); line-height: 1; padding-right: calc(var(--u) * .08); white-space: nowrap; }
+.kb-tricktabelle .stab { position: absolute; top: calc(var(--u) * .1); width: calc(var(--u) * .8); height: calc(var(--u) * 1.2); overflow: visible; }
+.kb-tricktabelle .stiel { stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; } .kb-tricktabelle .stern { fill: #ffd92e; stroke: #6b5200; stroke-width: 1.6; stroke-linejoin: round; }
+.knb-karte.knb-eigenezahl .knb-aufdruck { display: grid; justify-items: center; line-height: 1; }
+.knb-karte.knb-eigenezahl b { font-family: var(--mm-font); font-weight: 400; font-size: calc(var(--u) * .42); line-height: .62; }
+.knb-karte.knb-eigenezahl i { font-style: normal; font-weight: 650; font-size: calc(var(--u) * .26); line-height: 1.02; }
+.knb-karte.knb-rechenkarte .knb-aufdruck { display: inline-flex; align-items: center; justify-content: center; gap: .14em; font-family: var(--mm-font); font-weight: 400; font-size: calc(var(--u) * .44); white-space: nowrap; }
+.knb-karte.knb-rechenkarte .klammer { gap: .04em; font-size: calc(var(--u) * .37); letter-spacing: -.02em; }

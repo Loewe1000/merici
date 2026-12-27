@@ -1,0 +1,15 @@
+/* Zwei Zettel auf einem Tisch */
+.knb-zweizettel .z0 { --ton: var(--draw-1); } .knb-zweizettel .z1 { --ton: var(--draw-2); }
+.knb-zweizettel .tisch { fill: var(--surface); stroke: var(--line-strong); }
+.knb-zweizettel .zettel { fill: var(--ton); fill-opacity: .3; stroke: var(--ton); stroke-linejoin: round; }
+.knb-zweizettel .zettel.z1 { fill: var(--draw-mark); fill-opacity: .5; }
+.knb-zweizettel .zettel.schiebt { fill-opacity: .45; }
+.knb-zweizettel .schraege { stroke: var(--ink); stroke-opacity: .38; }
+.knb-zweizettel .stueck { stroke: var(--ink); stroke-linejoin: round; pointer-events: none; }
+.knb-zweizettel .gelegt rect { fill: var(--ton); } .knb-zweizettel .gelegt .ungerade { fill-opacity: .42; } .knb-zweizettel .gelegt .gerade { fill-opacity: .85; }
+.knb-zweizettel .schild { pointer-events: none; }
+.knb-zweizettel .schild rect { fill: var(--surface); stroke: var(--ton); }
+.knb-zweizettel .schild text { fill: var(--ink); font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.knb-zweizettel .schild .name { stroke: var(--surface); paint-order: stroke; stroke-linejoin: round; } .knb-zweizettel .schild .prozent { font-family: var(--mm-font); font-weight: 400; }
+.knb-zweizettel .ecke { fill: var(--surface); stroke: var(--ton); } .knb-zweizettel .ecke.an { fill: var(--ton); }
+.knobel-brettfeld .knb-zweizettel .knb { --u-max: 130px; }

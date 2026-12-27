@@ -1,0 +1,20 @@
+/* Zeitungsente: Meldungen (EntenblattBild.tsx), Säulen (BesucherBild.tsx), Namenskarten */
+.kb-entenblatt .blatt { fill: var(--papier); stroke: var(--papier-rand); stroke-width: .03; }
+.kb-entenblatt .kopf { stroke: var(--papier-schrift); stroke-width: .02; }
+.knb-kbild.kb-entenblatt text { fill: var(--papier-schrift); font-weight: 500; }
+.knb-kbild.kb-entenblatt .titel { font-weight: 750; letter-spacing: .02em; }
+.kb-entenblatt .name { font-weight: 750; }
+.knb-kbild.kb-entenblatt .mein text { text-anchor: end; font-weight: 650; fill: color-mix(in srgb, var(--accent-2) 62%, var(--papier-schrift)); animation: knb-blende .25s ease-out; }
+.knb-kbild.kb-entenblatt .mein.unten text { text-anchor: start; }
+.knb-kbild.kb-entenblatt .mein.alt text { fill: var(--papier-schrift); opacity: .55; }
+.kb-entenblatt .falsch text { opacity: .55; }
+.kb-entenblatt .strich { stroke: var(--accent-2); stroke-width: .045; stroke-linecap: round; }
+.kb-entenblatt .rumpf { fill: #f4c430; stroke: #4d3a08; stroke-width: .035; stroke-linejoin: round; }
+.kb-entenblatt .fluegel { fill: #e0a81c; stroke: #4d3a08; stroke-width: .03; stroke-linejoin: round; }
+.kb-entenblatt .schnabel { fill: #e8622a; stroke: #4d3a08; stroke-width: .028; stroke-linejoin: round; }
+.kb-entenblatt .auge { fill: #2b2106; }
+.kb-besucher rect { fill: color-mix(in srgb, var(--draw-1) 45%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 75%, var(--ink)); stroke-width: .03; }
+.kb-besucher .benannt rect { fill: color-mix(in srgb, var(--draw-1) 72%, var(--surface)); }
+.kb-besucher .boden { stroke: var(--ink); stroke-width: .04; stroke-linecap: round; }
+.knb-kbild.kb-besucher .titel { font-weight: 600; fill: var(--muted); }
+.knb-karte.knb-schild { padding: 0; font-size: calc(var(--u) * .27); font-weight: 700; letter-spacing: -.02em; }

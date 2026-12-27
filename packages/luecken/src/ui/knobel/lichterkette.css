@@ -1,0 +1,21 @@
+/* Lichterkette (LichterketteBild.tsx) und die Zeilen mit den Ungleichungen (UngleichungBild.tsx) */
+.kb-lichterkette .draht { fill: none; stroke: var(--ink); stroke-width: .045; stroke-linecap: round; }
+.kb-lichterkette .fassung { fill: var(--draw-aux); stroke: var(--ink); stroke-width: .025; stroke-linejoin: round; }
+.kb-lichterkette .birne { fill: color-mix(in srgb, var(--ink) 10%, var(--surface)); stroke: var(--ink); stroke-width: .03; }
+.kb-lichterkette .an .birne { fill: #ffd92e; stroke: #6b5200; stroke-width: .035; }
+.kb-lichterkette .schein { fill: #ffdf4d; opacity: .38; }
+.kb-lichterkette .strahl { fill: none; stroke: #d79b00; stroke-width: .04; stroke-linecap: round; }
+.kb-lichterkette .ring { fill: none; stroke: var(--accent); stroke-width: .05; }
+.knb-kbild.kb-lichterkette text { font-family: var(--mm-font); font-weight: 400; }
+.kb-lichterkette .soll text { font-weight: 700; }
+.kb-lichterkette .an text { font-weight: 700; }
+.kb-lichterkette .nummer { stroke: none; }
+.kb-lichterkette .s0 .ja, .kb-lichterkette .s0 .nummer { fill: var(--draw-1); }
+.kb-lichterkette .s1 .ja, .kb-lichterkette .s1 .nummer { fill: var(--draw-2); }
+.knb-kbild.kb-lichterkette .streifen text { fill: var(--surface); font-weight: 700; font-family: inherit; }
+.kb-lichterkette .nein { fill: var(--line-strong); }
+.kb-lichterkette .offen { fill: var(--line); }
+.kb-ungleichung > span, .kb-ungleichung > b { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; font-size: calc(var(--u) * .5); }
+.kb-ungleichung > b { font-family: var(--mm-font); font-weight: 400; font-size: calc(var(--u) * .7); padding-bottom: .08em; }
+.kb-ungleichung .nr { position: absolute; left: 0; top: 50%; width: calc(var(--u) * .4); height: calc(var(--u) * .4); margin-top: calc(var(--u) * -.2); border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: calc(var(--u) * .27); color: var(--surface); background: var(--draw-1); }
+.kb-ungleichung .nr.n1 { background: var(--draw-2); }

@@ -1,0 +1,25 @@
+/* Ein Taxi für alle: Straße und Weg-Zeit-Diagramm */
+.knb-taxi { gap: 6px; }
+.knb-taxi .g0 { --ton: var(--draw-1); } .knb-taxi .g1 { --ton: var(--draw-2); } .knb-taxi .g2 { --ton: var(--draw-3); }
+.knb-taxi .taxibild text { text-anchor: middle; dominant-baseline: central; } .knb-taxi .taxibild .einheit { text-anchor: end; fill: var(--muted); }
+.knb-taxi .km line { stroke: var(--line); stroke-width: 1; } .knb-taxi .km text, .knb-taxi .min text { fill: var(--muted); font-family: var(--mm-font); font-weight: 400; } .knb-taxi .min line, .knb-taxi .achse { stroke: var(--muted); stroke-width: 1.5; }
+.knb-taxi .gehweg { fill: var(--surface-2); } .knb-taxi .strasse { fill: color-mix(in srgb, var(--draw-aux) 45%, var(--surface)); } .knb-taxi .mitte { stroke: var(--surface); stroke-width: 2; stroke-dasharray: 8 7; }
+.knb-taxi .bahnhof rect { fill: var(--surface-2); stroke: var(--line-strong); } .knb-taxi .bahnhof text { font-weight: 700; }
+.knb-taxi .spaet { fill: var(--knb-rot); fill-opacity: .08; }
+.knb-taxi .zug line { stroke: var(--knb-rot); stroke-width: 2.4; } .knb-taxi .zug .wagen { fill: var(--knb-rot); } .knb-taxi .zug .scheibe, .knb-taxi .zug circle { fill: var(--surface); } .knb-taxi .taxibild .zug text { text-anchor: start; font-family: var(--mm-font); font-weight: 400; }
+.knb-taxi .alt path { fill: none; stroke: var(--muted); stroke-opacity: .5; stroke-width: 2; }
+.knb-taxi .leerfahrt { fill: none; stroke: var(--ink); stroke-opacity: .6; stroke-width: 1.8; stroke-dasharray: 4 5; } .knb-taxi .alt .leerfahrt { stroke: var(--muted); stroke-opacity: .5; }
+.knb-taxi .hilfslinie { stroke: var(--ton); stroke-width: 1.4; stroke-dasharray: 2 5; }
+.knb-taxi .linie path { fill: none; stroke: var(--ton); stroke-linejoin: round; stroke-linecap: round; } .knb-taxi .linie .gang { stroke-width: 2.6; } .knb-taxi .linie .fahrt { stroke-width: 6.5; }
+.knb-taxi .ankunft { fill: var(--surface); stroke: var(--ton); stroke-width: 3; } .knb-taxi .linie .zuspaet { stroke: var(--knb-rot); stroke-width: 3; }
+.knb-taxi .faehnchen .stange { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; } .knb-taxi .faehnchen .tuch { fill: var(--ton); stroke: var(--surface); stroke-width: 1; } .knb-taxi .faehnchen circle { fill: var(--ink); } .knb-taxi .taxibild .faehnchen text { fill: var(--surface); font-weight: 750; }
+.knb-taxi .faehnchen .fang { fill: transparent; touch-action: none; cursor: grab; } .knb-taxi .faehnchen.zieht .tuch { stroke: var(--ink); stroke-width: 2; }
+.knb-taxi .gruppe > :first-child { fill: var(--ton); stroke: var(--surface); stroke-width: 1.6; } .knb-taxi .gruppe text { fill: var(--surface); font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.knb-taxi .taxi .blech { fill: var(--draw-mark); stroke: var(--ink); stroke-width: 1.8; } .knb-taxi .taxi .glas { fill: var(--ink); fill-opacity: .75; }
+.knb-taxi .halte { flex: none; display: flex; gap: 14px; height: 50px; align-items: center; } .knb-taxi .halte.aus { visibility: hidden; }
+.knb-taxi .halt { display: flex; align-items: center; gap: 6px; } .knb-taxi .halt span { display: flex; align-items: center; gap: 4px; min-width: 76px; justify-content: center; font-size: 1.1rem; white-space: nowrap; } .knb-taxi .halt svg { color: var(--ton); } .knb-taxi .halt output { font-weight: 650; }
+.knb-taxi .halt .knb-stufe { min-width: 44px; min-height: 44px; }
+.knb-taxi .fahrten { flex: none; display: flex; gap: 6px; } .knb-taxi .fahrten button { min-height: 46px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.knb-taxi .fahrten button.an { border-color: var(--draw-3); border-width: 2.5px; background: color-mix(in srgb, var(--draw-3) 12%, var(--surface)); } .knb-taxi .fahrten button:disabled { cursor: default; opacity: 1; }
+@container knobelbrett (max-width: 420px) { .knb-taxi .halte { gap: 12px; } .knb-taxi .halt .knb-stufe { width: 44px; } .knb-taxi .halt span { min-width: 70px; font-size: 1rem; } .knb-taxi .halt { gap: 3px; } .knb-taxi .fahrten button { padding: 0 8px; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-taxi { max-width: 1200px; margin: 0 auto; } .knb-taxi .halt span { font-size: 1.4rem; min-width: 110px; } }

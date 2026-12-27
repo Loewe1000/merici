@@ -1,0 +1,32 @@
+/* Drachengold (art „drachen“) */
+.knb-drachen .d1 { --d: #c8372d; } .knb-drachen .d2 { --d: #2f6fb7; } .knb-drachen .d3 { --d: #2f7d4f; } .knb-drachen .d4 { --d: #9a6b00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-drachen { --hell: 1; } :root:not([data-theme="light"]) .knb-drachen .d1 { --d: #e0635a; } :root:not([data-theme="light"]) .knb-drachen .d2 { --d: #6aa6e8; } :root:not([data-theme="light"]) .knb-drachen .d3 { --d: #58b27c; } :root:not([data-theme="light"]) .knb-drachen .d4 { --d: #e2b13c; } }
+:root[data-theme="dark"] .knb-drachen .d1 { --d: #e0635a; } :root[data-theme="dark"] .knb-drachen .d2 { --d: #6aa6e8; } :root[data-theme="dark"] .knb-drachen .d3 { --d: #58b27c; } :root[data-theme="dark"] .knb-drachen .d4 { --d: #e2b13c; }
+.knb-drachen .jahr { font-size: 21px; font-weight: 600; text-anchor: middle; fill: var(--muted); }
+.knb-drachen .band { fill: color-mix(in srgb, var(--d) 13%, var(--surface)); }
+.knb-drachen .name { font-size: 23px; font-weight: 700; fill: var(--d); pointer-events: none; paint-order: stroke; stroke: color-mix(in srgb, var(--d) 13%, var(--surface)); stroke-width: 4; stroke-linejoin: round; }
+.knb-drachen .drache { pointer-events: none; }
+.knb-drachen .kopf { fill: var(--d); } .knb-drachen .fluegel { fill: color-mix(in srgb, var(--d) 55%, var(--surface)); }
+.knb-drachen .auge { fill: #fff; } .knb-drachen .pupille { fill: #1c1c1c; }
+.knb-drachen .treffer { fill: transparent; }
+.knb-drachen .wahlfeld[role="button"] { cursor: pointer; }
+.knb-drachen .kasten { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 2.5; }
+.knb-drachen .zahl { font-family: var(--mm-font); font-size: 28px; text-anchor: middle; fill: var(--ink); }
+.knb-drachen .klein { font-size: 21px; text-anchor: middle; fill: var(--knb-rot); font-weight: 650; }
+.knb-drachen .frisst .kasten { fill: color-mix(in srgb, var(--knb-rot) 12%, var(--surface)); stroke-dasharray: 8 6; stroke: var(--knb-rot); }
+.knb-drachen .an .kasten { fill: var(--d); stroke: var(--ink); stroke-width: 6; stroke-dasharray: none; }
+.knb-drachen .an .zahl, .knb-drachen .an .klein { fill: var(--surface); }
+.knb-drachen .wahlfeld:focus { outline: none; }
+.knb-drachen .wahlfeld:focus-visible .kasten { stroke: var(--focus); stroke-width: 8; }
+.knb-drachen .weg { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.knb-drachen .haufen { pointer-events: none; } .knb-drachen .haufen ellipse { fill: #f2c541; stroke: #7a5200; stroke-width: 2.5; }
+.knb-drachen .goldzeile { fill: color-mix(in srgb, #f2c541 26%, var(--surface)); }
+.knb-drachen .goldwort { font-size: 25px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
+.knb-drachen .gold { font-family: var(--mm-font); font-size: 26px; text-anchor: middle; fill: var(--ink); }
+.knb-drachen .gold.ende { font-size: 29px; }
+.knb-drachen .geprueft { height: 54px; padding-top: 7px; text-align: center; color: var(--muted); font-weight: 600; font-size: 1rem; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.knb-drachen .geprueft p { margin: 0; }
+.knb-drachen .geprueft .zuviel b { color: var(--knb-rot); }
+.knb-drachen .zahl.lang { font-size: 25px; letter-spacing: -.6px; }
+.knb-drachen .geprueft b { color: var(--ink); font-weight: 600; }
+@media (min-width: 1600px) { .knb-drachen .geprueft { font-size: 1.15rem; line-height: 1.25; } }

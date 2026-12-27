@@ -1,0 +1,54 @@
+/* Punkte setzen: Dreiecke vergleichen, Brunnen, Seile, Seifenblasen */
+.knb-setzen:not(.brunnen) .achsen text { stroke: var(--surface); stroke-width: .16px; paint-order: stroke; }
+.knb-setzen .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-setzen .name { fill: var(--ink); stroke: var(--surface); stroke-linejoin: round; paint-order: stroke; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-setzen .wahlring { fill: none; stroke: var(--accent); }
+.knb-wegknopf { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+/* Zwilling */
+.knb-setzen .dreieck { stroke-linejoin: round; }
+.knb-setzen .kante { fill: none; stroke-linecap: round; }
+.knb-setzen .blau { stroke: var(--draw-1); } .knb-setzen .dreieck.blau { fill: var(--draw-1); fill-opacity: .2; }
+.knb-setzen .eigen { stroke: var(--draw-2); } .knb-setzen .dreieck.eigen { fill: var(--draw-2); fill-opacity: .16; }
+.knb-setzen .ecke.blau { fill: var(--draw-1); stroke: none; }
+.knb-setzen .ecke.fest { fill: var(--ink); stroke: var(--surface); }
+.knb-setzen .ecke.frei { fill: var(--surface); stroke: var(--draw-2); }
+.knb-setzen .paar { fill: none; stroke: var(--knb-gruen); stroke-linecap: round; } .knb-setzen .paar.p2 { stroke: var(--knb-rot); } .knb-setzen .paar.p3 { stroke: var(--draw-3); stroke-linecap: butt; }
+.knb-setzen .eck { fill: var(--draw-mark); fill-opacity: .8; stroke: var(--ink); stroke-linejoin: round; } .knb-setzen .eck.e2 { fill: var(--draw-3); fill-opacity: .45; } .knb-setzen .eck.e3 { fill: var(--draw-aux); fill-opacity: .45; }
+.knb-setzen .pendel .zwilling { fill: none; stroke: var(--draw-1); } .knb-setzen .pendel .zwilling.eigen { stroke: var(--draw-2); }
+.knb-setzen .dreieck.eigen.deckt { fill: none; }
+.knb-setzen .pendel .bahn { fill: none; stroke: var(--ink); stroke-linecap: round; }
+.knb-setzen .pendel .arm { stroke: var(--draw-2); stroke-linecap: round; }
+/* Brunnen */
+.knb-setzen .karte { fill: color-mix(in srgb, var(--knb-gruen) 9%, var(--surface)); }
+.knb-setzen.brunnen .knb-gitter circle { r: .05px; }
+.knb-setzen .grenze { stroke: var(--ink); stroke-linecap: butt; }
+.knb-setzen .eigengrenze { stroke: var(--draw-2); }
+.knb-setzen .haken circle { fill: var(--knb-gruen); } .knb-setzen .haken path { fill: none; stroke: var(--surface); stroke-linecap: round; stroke-linejoin: round; }
+.knb-setzen .gebiet { fill-opacity: .3; } .knb-setzen .g0 { fill: var(--draw-1); } .knb-setzen .g1 { fill: var(--draw-3); } .knb-setzen .g2 { fill: var(--draw-aux); } .knb-setzen .g3 { fill: var(--draw-mark); fill-opacity: .55; }
+.knb-setzen g.brunnen .stein { fill: color-mix(in srgb, var(--draw-aux) 45%, var(--surface)); stroke: var(--ink); }
+.knb-setzen g.brunnen.fest .stein { fill: var(--ink); }
+.knb-setzen g.brunnen .wasser { fill: var(--draw-1); } .knb-setzen g.brunnen .glanz { fill: none; stroke: #fff; stroke-linecap: round; }
+.knb-setzen g.brunnen .buchstabe { fill: #fff; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.knb-setzen .stelle circle { fill: var(--surface); stroke: var(--line-strong); }
+/* Seile */
+.knb-setzen .mauer path { stroke: var(--draw-aux); } .knb-setzen .mauer.rot path { stroke: var(--knb-rot); } .knb-setzen .mauer.blau path { stroke: var(--draw-1); }
+.knb-setzen .mauer path { stroke-opacity: .55; } .knb-setzen .mauer path.fuge { stroke: var(--surface); stroke-opacity: .9; }
+.knb-setzen .seil path { fill: none; stroke-linecap: round; }
+.knb-setzen .s0 path { stroke: var(--draw-1); } .knb-setzen .s1 path { stroke: var(--draw-2); } .knb-setzen .s2 path { stroke: var(--draw-3); }
+.knb-setzen .knick circle { fill: var(--surface); stroke: var(--ink); }
+.knb-setzen .pflock circle { fill: color-mix(in srgb, var(--draw-mark) 40%, var(--surface)); stroke: var(--ink); } .knb-setzen .pflock .name { stroke: none; }
+.knb-setzen .winkel path { fill: none; stroke: var(--knb-rot); stroke-linecap: round; stroke-linejoin: round; } .knb-setzen .winkel.recht path { stroke: var(--knb-gruen); }
+.knb-setzen .winkel .grad { font-family: var(--mm-font); font-weight: 400; } 
+.knb-setzen .thaleskreis { fill: none; stroke: var(--knb-gruen); stroke-linecap: round; } .knb-setzen .mittelpunkt { fill: var(--knb-gruen); } .knb-setzen .durchmesser { stroke: var(--knb-gruen); }
+/* Seifenblasen */
+.knb-setzen .wand path { stroke: var(--ink); } .knb-setzen .wand .schraffur { stroke: var(--muted); }
+.knb-setzen .nadel path { stroke: var(--muted); stroke-linecap: round; } .knb-setzen .nadel .kopf { fill: var(--knb-rot); stroke: var(--surface); } .knb-setzen .nadel .spitze { fill: var(--ink); }
+.knb-setzen .blase > circle { stroke: var(--draw-1); stroke-opacity: .75; }
+.knb-setzen .innen { stop-color: var(--draw-1); stop-opacity: .05; } .knb-setzen .haut1 { stop-color: var(--draw-3); stop-opacity: .16; } .knb-setzen .haut2 { stop-color: var(--draw-mark); stop-opacity: .3; } .knb-setzen .haut3 { stop-color: var(--draw-1); stop-opacity: .4; }
+.knb-setzen .blase .glanz { fill: none; stroke: #fff; stroke-opacity: .85; stroke-linecap: round; }
+.knb-setzen .blase .rest { fill: none; stroke: var(--muted); }
+.knb-setzen .tropfen { stroke: var(--draw-1); stroke-linecap: round; }
+.knb-setzen .beruehrung path { stroke: var(--knb-rot); stroke-linecap: round; } .knb-setzen .beruehrung circle { fill: var(--surface); stroke: var(--knb-gruen); }
+.knb-setzen .mitte > circle { fill: color-mix(in srgb, var(--draw-1) 14%, var(--surface)); stroke: var(--draw-1); } .knb-setzen .mitte > .kern { fill: var(--draw-1); stroke: none; }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-setzen .knb { --u-max: 130px; }

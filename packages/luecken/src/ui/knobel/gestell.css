@@ -1,0 +1,18 @@
+/* Gestell aus Stäben (art „gestell“) */
+.knb-gestell .knb-svg { overflow: visible; }
+.knb-gestell .zahlen text { font-family: var(--mm-font); font-size: 24px; text-anchor: middle; fill: var(--muted); }
+.knb-gestell .zahlen.aus { visibility: hidden; }
+.knb-gestell .flaeche { fill: var(--surface); }
+.knb-gestell .fach[role="button"] { cursor: pointer; }
+.knb-gestell .fach:focus { outline: none; }
+.knb-gestell .fach:focus-visible .flaeche { fill: color-mix(in srgb, var(--focus) 30%, var(--surface)); }
+.knb-gestell .fenster polygon { fill: color-mix(in srgb, var(--draw-1) 24%, var(--surface)); }
+.knb-gestell .fenster polyline { fill: none; stroke: #fff; stroke-opacity: .75; stroke-width: 5; stroke-linecap: round; }
+.knb-gestell .strebe { stroke: var(--holz); stroke-width: 15; stroke-linecap: round; }
+.knb-gestell .glanz { stroke: #fff; stroke-opacity: .28; stroke-width: 4; stroke-linecap: round; }
+.knb-gestell .rot .strebe { stroke: var(--knb-rot); stroke-dasharray: 21 17; }
+.knb-gestell .spur { stroke: var(--holz); stroke-width: 5; stroke-dasharray: 3 13; stroke-linecap: round; opacity: .8; }
+.knb-gestell .schloss rect { fill: #4a3a28; stroke: #fff; stroke-width: 2.5; } .knb-gestell .schloss path { fill: none; stroke: #4a3a28; stroke-width: 5; }
+.knb-gestell .stangen { pointer-events: none; }
+.knb-gestell .stangen line { stroke: var(--ink); stroke-width: 8; stroke-linecap: round; }
+.knb-gestell .stangen circle { fill: var(--surface); stroke: var(--ink); stroke-width: 5; }

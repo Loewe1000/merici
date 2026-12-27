@@ -77,8 +77,8 @@ export default function DreieckAnsicht({ brett, stand, onStand }: BrettProps<Dre
                       {gut && da > 0 && d.winkel.map((x, k) => {
                         // Seite gegenüber von k; gleich lang sind Seiten gegenüber gleichen Winkeln
                         if (d.winkel.filter((y) => y === x).length < 2) return null;
-                        const a = d.ecken[(k + 1) % 3], b = d.ecken[(k + 2) % 3], l = Math.hypot(b[0] - a[0], b[1] - a[1]), qx = (-(b[1] - a[1]) / l) * (6 / px), qy = ((b[0] - a[0]) / l) * (6 / px), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-                        return <line key={k} className="gleich" x1={mx - qx} y1={-my + qy} x2={mx + qx} y2={-my - qy} strokeWidth={3 / px} style={{ opacity: da }} />;
+                        const a = d.ecken[(k + 1) % 3], b = d.ecken[(k + 2) % 3];
+                        return <line key={k} className="gleich" x1={a[0]} y1={-a[1]} x2={b[0]} y2={-b[1]} strokeWidth={6 / px} style={{ opacity: da }} />;
                       })}
                     </g>
                   );

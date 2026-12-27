@@ -1,0 +1,23 @@
+/* Spiegel und Licht */
+.knb-strahl { --licht: color-mix(in srgb, var(--draw-2) 78%, var(--draw-mark)); }
+.knb-strahl .boden { fill: var(--surface); stroke: var(--line); stroke-width: .02; }
+.knb-strahl .punkte circle { fill: var(--line-strong); }
+.knb-strahl .licht { fill: none; stroke: var(--licht); stroke-width: .07; stroke-linejoin: round; stroke-linecap: round; }
+.knb-strahl .schein { fill: none; stroke: var(--draw-mark); stroke-width: .26; stroke-opacity: .5; stroke-linejoin: round; stroke-linecap: round; }
+.knb-strahl .alt { fill: none; stroke: var(--muted); stroke-opacity: .55; stroke-width: .05; stroke-dasharray: .14 .1; }
+.knb-strahl .saeule circle { fill: var(--draw-aux); stroke: var(--ink); stroke-width: .03; } .knb-strahl .saeule .innen { fill: color-mix(in srgb, var(--draw-aux) 55%, var(--surface)); stroke: none; }
+.knb-strahl .z1 { fill: var(--surface); stroke: var(--knb-rot); stroke-width: .07; } .knb-strahl .z2 { fill: none; stroke: var(--knb-rot); stroke-width: .06; } .knb-strahl .z3 { fill: var(--knb-rot); }
+.knb-strahl .zielscheibe.an .z1 { fill: var(--draw-mark); } .knb-strahl .glut { fill: var(--draw-mark); fill-opacity: .55; }
+.knb-strahl .lampe .griff { fill: var(--ink); } .knb-strahl .lampe .kopf { fill: var(--draw-mark); stroke: var(--ink); stroke-width: .045; stroke-linejoin: round; }
+.knb-strahl .spiegel { cursor: pointer; outline: none; }
+.knb-strahl .hof { fill: var(--draw-1); fill-opacity: .1; stroke: var(--draw-1); stroke-opacity: .35; stroke-width: .02; }
+.knb-strahl .spiegel.dreht .hof, .knb-strahl .spiegel:focus-visible .hof { stroke-opacity: 1; stroke-width: .045; }
+.knb-strahl .spiegel.hell .hof { fill: var(--draw-mark); fill-opacity: .5; }
+.knb-strahl .spiegel.ausgelassen .hof { stroke: var(--knb-rot); stroke-opacity: 1; stroke-width: .05; stroke-dasharray: .13 .09; }
+.knb-strahl .platte { transition: transform .16s ease-out; }
+.knb-strahl .rand { stroke: var(--ink); stroke-width: .13; stroke-linecap: round; } .knb-strahl .glas { stroke: color-mix(in srgb, var(--draw-1) 30%, var(--surface)); stroke-width: .06; stroke-linecap: round; }
+.knb-strahl .knopf { fill: var(--surface); stroke: var(--ink); stroke-width: .035; }
+.knb-strahl text { fill: var(--ink); font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-strahl .aus { fill: none; stroke: var(--knb-rot); stroke-width: .06; stroke-linecap: round; }
+.knobel-brettfeld .knb-strahl { --u-max: 150px; }
+@media (prefers-reduced-motion: reduce) { .knb-strahl .platte { transition: none; } }

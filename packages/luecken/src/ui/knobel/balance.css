@@ -1,0 +1,14 @@
+/* Pappdreiecke auf der Fingerspitze */
+.knb-balance .p0 { --ton: var(--draw-1); } .knb-balance .p1 { --ton: var(--draw-2); } .knb-balance .p2 { --ton: var(--draw-3); }
+.knb-balance .finger { fill: color-mix(in srgb, var(--draw-2) 30%, var(--surface)); stroke: color-mix(in srgb, var(--draw-2) 70%, var(--ink)); stroke-linecap: round; }
+.knb-balance .spitze { fill: var(--ink); stroke: var(--surface); }
+.knb-balance .flaeche { fill: var(--ton); fill-opacity: .3; stroke: var(--ton); stroke-linejoin: round; }
+.knb-balance .muster.m1 { stroke: var(--draw-2); stroke-opacity: .4; } .knb-balance .muster.m2 { fill: var(--draw-3); fill-opacity: .6; }
+.knb-balance .schatten { fill: var(--ink); fill-opacity: .13; }
+.knb-balance .alt { fill: none; stroke: var(--ton); }
+.knb-balance .pfeil { fill: none; stroke: var(--knb-rot); stroke-linecap: round; stroke-linejoin: round; }
+.knb-balance .kante { stroke: var(--ton); stroke-linecap: round; }
+.knb-balance .nagel circle { fill: var(--surface); stroke: var(--line-strong); } .knb-balance .nagel.an circle { fill: color-mix(in srgb, var(--ton) 32%, var(--surface)); stroke: var(--ton); }
+.knb-balance .nagel text { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-balance .haken circle { fill: var(--knb-gruen); } .knb-balance .haken path { fill: none; stroke: var(--surface); stroke-linecap: round; stroke-linejoin: round; }
+.knobel-brettfeld .knb-balance .knb { --u-max: 130px; }

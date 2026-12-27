@@ -1,0 +1,47 @@
+/* Aufzug (AufzugAnsicht.tsx) */
+.knb-aufzug { --g: clamp(17px, min(3cqw, 4cqh), 34px); width: 100%; height: 100%; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: clamp(10px, 4cqw, 64px); font-size: var(--g); }
+.az-haus { flex: none; display: block; height: min(100cqh, calc(100cqw * .46 * var(--hoch) / var(--weit)), 860px); aspect-ratio: var(--weit) / var(--hoch); overflow: visible; }
+.az-haus text { font-family: var(--mm-font); font-weight: 400; fill: var(--ink); text-anchor: middle; transform: translateY(.35em); }
+.az-haus .erde { fill: color-mix(in srgb, var(--holz) 34%, var(--bg, var(--surface))); }
+.az-haus .gras { stroke: var(--good); stroke-width: .11; stroke-linecap: round; }
+.az-haus .dach { fill: color-mix(in srgb, var(--accent-2) 55%, var(--surface)); stroke: var(--ink); stroke-width: .05; stroke-linejoin: round; }
+.az-haus .wand { fill: var(--surface); stroke: var(--ink); stroke-width: .06; }
+.az-haus .schacht { fill: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
+.az-haus .boden { stroke: var(--line-strong); stroke-width: .035; }
+.az-haus .null text { font-weight: 700; }
+.az-haus .fenster { fill: color-mix(in srgb, var(--ink) 7%, var(--surface)); stroke: var(--line-strong); stroke-width: .035; }
+.az-haus .an .fenster { fill: #ffe066; stroke: #7a5f00; stroke-width: .045; }
+.az-haus .an .nr { fill: #2b2106; font-family: inherit; font-weight: 700; }
+.az-haus .falsch .fenster { stroke: var(--accent-2); stroke-width: .09; }
+.az-haus .kreuz { stroke: color-mix(in srgb, #d5352a 82%, #000); stroke-width: .11; stroke-linecap: round; }
+.az-haus .scheibe { fill: var(--surface); stroke: color-mix(in srgb, #d5352a 82%, #000); stroke-width: .05; }
+.az-haus .fahne path { stroke: var(--ink); stroke-width: .06; stroke-linecap: round; stroke-linejoin: round; }
+.az-haus .an .fahne path { stroke: #2b2106; }
+.az-haus .fahne .tuch { fill: var(--accent-2); stroke-width: .03; }
+.az-haus .seil { stroke: var(--ink); stroke-width: .035; }
+.az-haus .kabine { transition: transform .4s cubic-bezier(.4, 0, .3, 1); }
+.az-haus .kabine.sofort { transition: none; }
+.az-haus .kabine rect { fill: var(--draw-1); stroke: var(--ink); stroke-width: .045; }
+.az-haus .kabine path { stroke: var(--ink); stroke-width: .035; } .az-haus .kabine circle { fill: var(--ink); }
+.az-pult { flex: 1 1 0; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: clamp(12px, 5cqh, 48px); }
+.az-fahrten { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(5px, 1cqw, 10px); }
+.az-fahrt { position: relative; height: clamp(44px, 10cqh, 72px); display: grid; place-items: center; padding: 0; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 1em; }
+button.az-fahrt { cursor: pointer; touch-action: manipulation; animation: knb-rastet .18s ease-out; }
+.az-fahrt.leer { border-style: dashed; background: transparent; }
+.az-fahrt.dran { border: 2px dashed var(--accent); background: var(--accent-soft); }
+.az-fahrt.falsch { border: 3px solid var(--accent-2); }
+.az-fahrt.falsch::after { content: "✗"; position: absolute; right: -6px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, #d5352a 82%, #000); color: #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; }
+.az-fahrt.jetzt { background: var(--draw-mark); color: var(--ink); }
+.az-knoepfe { display: flex; flex-direction: column; gap: clamp(6px, 1.4cqh, 12px); }
+.az-knoepfe.aus { visibility: hidden; }
+.az-reihe { display: grid; grid-template-columns: repeat(var(--spalten), minmax(0, 1fr)); gap: clamp(5px, 1cqw, 12px); }
+.az-knopf.knb-karte { width: 100%; height: clamp(58px, 15cqh, 104px); margin: 0; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: .3em; border-radius: 12px; font-size: 1.55em; }
+.az-knopf svg { width: .55em; height: .55em; flex: none; fill: var(--draw-1); } .az-knopf.ab svg { fill: var(--draw-2); }
+.az-knopf:active { transform: translateY(1px); }
+.az-knopf:disabled { opacity: .38; cursor: default; transform: none; }
+.einmal .az-pult { gap: clamp(10px, 3.4cqh, 34px); }
+.einmal .az-reihe:nth-child(2) { margin-bottom: clamp(4px, 1.6cqh, 14px); }
+.einmal .az-knopf.knb-karte { height: clamp(44px, 9.6cqh, 70px); font-size: 1.2em; }
+.knb-lesen .knb-aufzug { height: auto; max-width: 420px; --g: 16px; gap: 16px; } .knb-lesen .az-haus { height: 260px; } .knb-lesen .az-fahrt { height: 40px; }
+@media (max-width: 599px) { .az-haus { height: min(100cqh, calc(100cqw * .36 * var(--hoch) / var(--weit))); } .einmal .az-knopf svg { display: none; } }
+@media (prefers-reduced-motion: reduce) { .az-haus .kabine { transition: none; } button.az-fahrt { animation: none; } }

@@ -1,0 +1,40 @@
+/* Karten auf Seiten einer Gleichung, Kinder darüber (SeitenAnsicht.tsx) */
+.knb-seiten { --g: clamp(16px, min(3.3cqw, 4cqh), 38px); --hoch: clamp(44px, 9.4cqh, 84px); --luft: clamp(13px, 1.9cqw, 22px); width: 100%; height: 100%; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(9px, 3cqh, 28px); font-size: var(--g); }
+.st-gleichung { width: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(3px, .8cqh, 8px); }
+.st-kinder { flex: none; display: block; width: min(100%, calc(27cqh * 11 / 2.75)); overflow: visible; }
+.zwei .st-kinder { width: min(100%, calc(18cqh * 11 / 2.5)); }
+.st-kinder .koerper { stroke: var(--ink); stroke-width: .025; } .st-kinder .c0 { fill: var(--draw-1); } .st-kinder .c1 { fill: var(--draw-2); } .st-kinder .c2 { fill: var(--draw-3); }
+.st-kinder .kopf { stroke: #3b2a1c; stroke-width: .022; } .st-kinder .auge { fill: #2a1d13; } .st-kinder .mund { fill: none; stroke: #2a1d13; stroke-width: .028; stroke-linecap: round; }
+.st-kinder .arme { fill: none; stroke-width: .11; stroke-linecap: round; }
+.st-kinder .bank { fill: color-mix(in srgb, var(--holz) 70%, var(--surface)); stroke: color-mix(in srgb, var(--holz) 55%, #2a1804); stroke-width: .03; }
+.st-kinder .zahl { font-family: var(--mm-font); fill: var(--ink); text-anchor: middle; transform: translateY(.35em); }
+.st-kinder .zeichen rect { fill: transparent; } .st-kinder .zeichen path { fill: none; stroke: var(--ink); stroke-width: .065; stroke-linecap: round; stroke-linejoin: round; }
+.st-kinder .gleich rect { fill: var(--good-soft); stroke: var(--good); stroke-width: .035; } .st-kinder .gleich path { stroke: var(--ink); stroke-width: .075; }
+.st-seiten { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(3px, .8cqw, 10px); }
+.st-gleich { font-size: 1.5em; }
+.st-fach { min-width: 0; height: calc(3 * var(--hoch) + 2 * 6px + 14px); padding: 6px 6px 6px var(--luft); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 6px var(--luft); border: 1.5px solid var(--line-strong); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.knb-seiten.zwei { --g: clamp(16px, min(2.8cqw, 3.5cqh), 32px); --hoch: clamp(44px, 8.2cqh, 74px); }
+.zwei .st-fach { height: calc(2 * var(--hoch) + 6px + 14px); }
+.st-fach.leer { border-style: dashed; }
+.st-fach.lockt { border: 2px dashed var(--accent); cursor: pointer; }
+.st-fach.ziel { border: 2px solid var(--accent); background: var(--accent-soft); }
+.st-karte.knb-karte { width: auto; min-width: clamp(48px, 5cqw, 80px); height: var(--hoch); margin: 0; padding: 0 clamp(5px, .9cqw, 14px); display: grid; place-items: center; border-radius: 10px; font-size: 1em; }
+.st-karte.knb-karte::after { inset: -2px; }
+/* Plus zwischen den Karten einer Seite */
+.st-fach .st-karte + .st-karte::before { content: "+"; position: absolute; right: 100%; width: var(--luft); text-align: center; font-family: var(--mm-font); font-weight: 400; color: var(--ink); pointer-events: none; }
+.st-karte.gewaehlt { outline: 3px solid var(--accent); outline-offset: 1px; }
+.zwei .st-fach.eng { gap: 6px 11px; padding-left: 11px; padding-right: 3px; }
+.zwei .st-fach.eng .st-karte { min-width: 44px; padding: 0 2px; font-size: .84em; } .zwei .st-fach.eng .st-karte + .st-karte::before { width: 11px; font-size: .9em; }
+.st-vorrat { width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px clamp(6px, 1.2cqw, 14px); }
+.st-stelle { height: var(--hoch); display: grid; justify-items: center; }
+/* sechs Karten: drei je Zeile */
+.st-vorrat:not(:has(.st-stelle:nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 570px; }
+.st-stelle .st-karte { min-width: min(100%, clamp(72px, 14cqw, 150px)); }
+/* Handy: volle Seiten in drei Spalten, damit keine Karte aus dem Kasten läuft */
+@media (max-width: 599px) {
+  .knb-seiten, .knb-seiten.zwei { --hoch: 44px; --g: 16.5px; }
+  .st-fach.eng, .zwei .st-fach.eng { gap: 6px 9px; padding: 3px 3px 3px 9px; }
+  .st-fach.eng .st-karte, .zwei .st-fach.eng .st-karte { min-width: 44px; padding: 0 1px; font-size: 13.5px; } .st-fach.eng .st-karte + .st-karte::before, .zwei .st-fach.eng .st-karte + .st-karte::before { width: 9px; font-size: 13px; }
+  .knb-seiten.zwei { gap: 7px; } .zwei .st-gleichung { gap: 2px; } .zwei .st-fach { height: calc(2 * var(--hoch) + 10px); padding-top: 2px; padding-bottom: 2px; row-gap: 4px; } .zwei .st-fach.eng { row-gap: 4px; }
+}
+.knb-lesen .knb-seiten { height: auto; max-width: 460px; --hoch: 40px; --g: 15px; align-items: stretch; } .knb-lesen .st-kinder { width: 100%; } .knb-lesen .st-vorrat:not(:has(.st-karte)) { display: none; }

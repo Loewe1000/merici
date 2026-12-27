@@ -1,0 +1,23 @@
+/* Bezirke aus Pizza und Nudeln (art „bezirke“) */
+.knb-bezirke { --pizzarot: #d8553f; --nudelblau: #3f7fc4; }
+.knb-bezirke .grund { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 2; }
+.knb-bezirke .ton { fill: color-mix(in srgb, var(--draw-mark) 62%, var(--surface)); }
+.knb-bezirke .rot { fill: var(--pizzarot); } .knb-bezirke .blau { fill: var(--nudelblau); }
+.knb-bezirke .kaese { fill: #f6c64a; stroke: #7d2a14; stroke-width: 3; stroke-linejoin: round; }
+.knb-bezirke .rinde { fill: none; stroke: #7d2a14; stroke-width: 15; stroke-linecap: round; }
+.knb-bezirke .salami { fill: #c8372d; }
+.knb-bezirke .schale { fill: #2f6fb7; stroke: #16375e; stroke-width: 3; stroke-linejoin: round; }
+.knb-bezirke .nudel { fill: none; stroke: #e2a92c; stroke-width: 7; stroke-linecap: round; }
+.knb-bezirke .pizza, .knb-bezirke .nudeln { paint-order: stroke; }
+.knb-bezirke .blass { opacity: .42; }
+.knb-bezirke .grenze { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; pointer-events: none; }
+.knb-bezirke .tipp { fill: none; stroke: var(--hint); stroke-width: 13; stroke-linecap: round; stroke-dasharray: 2 24; pointer-events: none; animation: knb-bezirke-blink .6s ease-in-out 3; }
+.knb-bezirke .schild rect { fill: var(--ink); } .knb-bezirke .schild text { font-family: var(--mm-font); font-size: 23px; text-anchor: middle; fill: var(--surface); }
+.knb-bezirke .schild { pointer-events: none; }
+.knb-bezirke .feld { fill: transparent; }
+.knb-bezirke .feld[role="button"] { cursor: pointer; }
+.knb-bezirke .feld:focus { outline: none; }
+.knb-bezirke .feld:focus-visible { stroke: var(--focus); stroke-width: 9; }
+@keyframes knb-bezirke-blink { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .knb-bezirke .tipp { animation: none; } }
+@media (min-width: 1600px) { .knb-bezirke .knb-legende { font-size: 1.15rem; } }

@@ -1,0 +1,25 @@
+/* Getriebe (GetriebeBild.tsx) und Zahnradkarten */
+.kb-getriebe .zaehne { fill: color-mix(in srgb, var(--draw-1) 38%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 72%, var(--ink)); stroke-width: .022; stroke-linejoin: round; }
+.kb-getriebe .r2 .zaehne { fill: color-mix(in srgb, var(--draw-3) 34%, var(--surface)); stroke: color-mix(in srgb, var(--draw-3) 68%, var(--ink)); }
+.kb-getriebe .r0 .zaehne { fill: color-mix(in srgb, var(--holz) 62%, var(--surface)); stroke: color-mix(in srgb, var(--holz) 60%, var(--ink)); }
+.kb-getriebe .r9 .zaehne { fill: color-mix(in srgb, var(--accent-2) 34%, var(--surface)); stroke: color-mix(in srgb, var(--accent-2) 68%, var(--ink)); }
+.kb-getriebe .zuordnung { fill: none; stroke: var(--muted); stroke-width: .025; stroke-dasharray: .07 .05; }
+.kb-getriebe .platzfarbe { fill: color-mix(in srgb, var(--draw-1) 60%, var(--surface)); } .kb-getriebe .platzfarbe.r2 { fill: color-mix(in srgb, var(--draw-3) 60%, var(--surface)); } .kb-getriebe .platzfarbe.r0 { fill: var(--holz); } .kb-getriebe .platzfarbe.r9 { fill: color-mix(in srgb, var(--accent-2) 65%, var(--surface)); }
+.kb-getriebe .loch { fill: var(--bg, var(--surface)); stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: .018; }
+.kb-getriebe .marke { stroke: var(--ink); stroke-width: .035; stroke-linecap: round; opacity: .55; }
+.kb-getriebe .leer { fill: color-mix(in srgb, var(--surface) 55%, transparent); stroke: var(--muted); stroke-width: .03; stroke-dasharray: .1 .08; }
+.kb-getriebe .achse { fill: var(--ink); }
+.kb-getriebe .kurbel path, .kb-getriebe .fahne > path:not(.tuch) { stroke: var(--ink); stroke-width: .085; stroke-linecap: round; }
+.kb-getriebe .kurbel path.hof, .kb-getriebe .fahne > path.hof { stroke: var(--surface); stroke-width: .16; }
+.kb-getriebe .kurbel circle { fill: var(--holz); stroke: var(--ink); stroke-width: .04; }
+.kb-getriebe .fahne .tuch { fill: var(--accent-2); stroke: var(--ink); stroke-width: .03; stroke-linejoin: round; }
+.kb-getriebe .schild rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: .02; }
+.kb-getriebe .schild:not(.zaehlt) rect { fill: transparent; stroke: transparent; }
+.kb-getriebe .fahnenfarbe:not(.zaehlt) text { text-anchor: end; transform: translate(172px, .35em); }
+.knb-kbild.kb-getriebe .schild text { font-weight: 650; }
+.knb-kbild.kb-getriebe .mal text { text-anchor: end; font-weight: 600; }
+.knb-kbild.kb-getriebe .knb-svgterm text { font-family: var(--mm-font); font-weight: 400; dominant-baseline: alphabetic; }
+.knb-karte.knb-zahnrad { font-size: calc(var(--u) * .36); font-weight: 750; }
+.knb-karte.knb-zahnrad .knb-aufdruck { position: relative; text-shadow: 0 0 .1em var(--surface), 0 0 .1em var(--surface), 0 0 .16em var(--surface), 0 0 .16em var(--surface); font-variant-numeric: tabular-nums; }
+.kb-radkarte { position: absolute; inset: 1%; width: 98%; height: 98%; }
+.kb-radkarte path { fill: color-mix(in srgb, var(--draw-1) 16%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 60%, var(--surface)); stroke-width: 1.6; stroke-linejoin: round; }

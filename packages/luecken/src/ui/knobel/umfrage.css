@@ -1,0 +1,22 @@
+/* Form „umfrage“ (UmfrageAnsicht.tsx) */
+.knb-umfrage { gap: 14px; } .knb-umfrage .f0 { --f: var(--draw-1); } .knb-umfrage .f1 { --f: var(--draw-2); } .knb-umfrage .f2 { --f: var(--draw-3); }
+.knb-antworten { flex: none; width: 100%; max-width: 760px; display: grid; gap: 8px; }
+.knb-antwort { display: grid; grid-template-columns: 7.6rem minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 7px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.knb-antwort .name { font-weight: 700; font-size: 1.1rem; white-space: nowrap; } .knb-antwort .name::before { content: ""; display: inline-block; width: .72em; height: .72em; margin-right: .45em; border-radius: 3px; background: var(--f); }
+.knb-leute { width: 100%; height: 48px; display: block; } .knb-leute path { fill: color-mix(in srgb, var(--f) 80%, var(--ink)); }
+.knb-antwort b { min-width: 1.6em; text-align: center; font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1; } .knb-antwort.neu { margin-top: 6px; }
+.knb-gefragt { flex: none; margin: 0; font-size: 1.1rem; font-weight: 600; color: var(--muted); } .knb-gefragt b { color: var(--ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.knb-balken { flex: none; width: 100%; max-width: 760px; display: grid; gap: 7px; } .knb-balken .zeile { display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); gap: 14px; align-items: center; font-weight: 650; } .knb-balken .zeile > span:first-child { padding-left: 12px; line-height: 1.15; } .knb-balken small { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.knb-prozentbalken { position: relative; display: block; height: 38px; border: 1.5px dashed var(--line-strong); border-radius: 9px; } .knb-balken .zeitung .knb-prozentbalken { border-style: solid; }
+.knb-prozentbalken .innen { position: absolute; inset: 0; border-radius: 7px; overflow: hidden; }
+.knb-prozentbalken .stueck, .knb-prozentbalken .zahl { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; }
+.knb-prozentbalken .stueck { background-color: color-mix(in srgb, var(--f) 34%, var(--surface)); background-image: linear-gradient(90deg, transparent calc(100% - 1.5px), color-mix(in srgb, var(--f) 75%, var(--surface)) 0); background-size: 100% 100%; box-shadow: inset 2px 0 0 var(--surface), inset 0 -5px 0 var(--f); }
+.knb-prozentbalken .zahl b { position: relative; padding: 0 .3em; border-radius: 6px; background: color-mix(in srgb, var(--f) 34%, var(--surface)); font-size: 1rem; font-weight: 750; line-height: 1.35; margin-bottom: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.knb-prozentbalken .marke { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 3px dashed var(--ink); transform: translateX(-1.5px); }
+.knb-balken.alt .eigen .innen { opacity: .45; filter: grayscale(.7); }
+@container knobelbrett (max-width: 620px) {
+  .knb-umfrage { gap: 6px; } .knb-antworten { gap: 5px; } .knb-antwort { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 20px 28px; gap: 0 6px; padding: 3px 4px 3px 9px; border-radius: 12px; } .knb-antwort .name { font-size: .95rem; line-height: 20px; }
+  .knb-antwort .knb-leute { grid-row: 2; height: 28px; } .knb-antwort .knb-stufen { grid-column: 2; grid-row: 1 / 3; gap: 2px; } .knb-antwort .knb-stufe { width: 46px; height: 46px; } .knb-antwort b { font-size: 1.4rem; } .knb-antwort.neu { margin-top: 3px; }
+  .knb-gefragt { font-size: .98rem; line-height: 1.3; } .knb-gefragt b { font-size: 1.1rem; } .knb-balken { gap: 5px; } .knb-balken .zeile { grid-template-columns: 5.3rem minmax(0, 1fr); gap: 6px; font-size: .92rem; } .knb-balken .zeile > span:first-child { padding-left: 4px; } .knb-prozentbalken { height: 28px; } .knb-prozentbalken .zahl b { font-size: .86rem; padding: 0 .18em; } .knb-balken small { font-size: .74rem; }
+}
+@media (min-width: 1500px) and (min-height: 900px) { .knb-antworten, .knb-balken { max-width: 1000px; } .knb-antwort { grid-template-columns: 9rem minmax(0, 1fr) auto; } .knb-antwort .name { font-size: 1.5rem; } .knb-antwort b { font-size: 2.2rem; } .knb-leute { height: 64px; } .knb-gefragt { font-size: 1.5rem; } .knb-gefragt b { font-size: 1.8rem; } .knb-balken .zeile { grid-template-columns: 9rem minmax(0, 1fr); font-size: 1.35rem; } .knb-prozentbalken { height: 54px; } .knb-prozentbalken .zahl b { font-size: 1.4rem; } .knb-balken small { font-size: 1.1rem; } }

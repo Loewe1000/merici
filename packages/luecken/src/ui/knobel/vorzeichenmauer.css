@@ -1,0 +1,24 @@
+/* Plus-Minus-Mauer (art „vorzeichenmauer“) */
+.knb-vorzeichenmauer { --plus: #f0dcc0; --minus: #a34a2a; --fuge: #6b4a2c; }
+.knb-vorzeichenmauer .stein rect { fill: var(--plus); stroke: var(--fuge); stroke-width: 2.5; transition: fill .15s ease-out; }
+.knb-vorzeichenmauer .stein.minus rect { fill: var(--minus); }
+.knb-vorzeichenmauer .zeichen { fill: none; stroke: #3a2410; stroke-width: 7; stroke-linecap: round; }
+.knb-vorzeichenmauer .minus .zeichen { stroke: #fff; }
+.knb-vorzeichenmauer .kippt[role="button"] { cursor: pointer; }
+.knb-vorzeichenmauer .kippt rect { stroke-width: 4; }
+.knb-vorzeichenmauer .ring > g:first-child > rect { stroke: var(--ink); stroke-width: 8; }
+.knb-vorzeichenmauer .soll circle { fill: #fff; stroke: #1f2a28; stroke-width: 2.5; }
+.knb-vorzeichenmauer .soll .zeichen, .knb-vorzeichenmauer .minus .soll .zeichen { stroke: #1f2a28; stroke-width: 4.5; }
+.knb-vorzeichenmauer .marke { fill: none; stroke: #1c6b3f; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.knb-vorzeichenmauer .minus .marke { stroke: #b9f0cd; }
+.knb-vorzeichenmauer .nein .marke { stroke: #b3261e; } .knb-vorzeichenmauer .minus.nein .marke { stroke: #ffd9d4; }
+.knb-vorzeichenmauer .riegel rect { fill: #3a2410; stroke: none; } .knb-vorzeichenmauer .riegel path { fill: none; stroke: #3a2410; stroke-width: 3; }
+.knb-vorzeichenmauer .minus .riegel rect { fill: #ffe9d6; } .knb-vorzeichenmauer .minus .riegel path { stroke: #ffe9d6; }
+.knb-vorzeichenmauer .stein:focus { outline: none; }
+.knb-vorzeichenmauer .stein:focus-visible rect { stroke: var(--focus); stroke-width: 9; }
+.knb-vorzeichenmauer .zuckt { transform-box: fill-box; transform-origin: center; animation: knb-mauer-zucken .3s ease-out; }
+.knb-vorzeichenmauer .blinkt { animation: knb-mauer-blink .5s ease-in-out 3; }
+@keyframes knb-mauer-zucken { 40% { transform: scale(.82); } }
+@keyframes knb-mauer-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .knb-vorzeichenmauer .zuckt, .knb-vorzeichenmauer .blinkt { animation: none; } }
+@media (min-width: 1600px) { .knb-vorzeichenmauer .knb-legende { font-size: 1.15rem; } }

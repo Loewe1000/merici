@@ -1,0 +1,26 @@
+/* Türen und Fälle (art „tueren“) */
+.knb-tueren .blatt { fill: var(--holz); stroke: #5b3b1b; stroke-width: 3; }
+.knb-tueren .tuer .nr { font-family: var(--mm-font); font-size: 34px; text-anchor: middle; fill: #fff; }
+.knb-tueren .knauf { fill: #f2c541; stroke: #5b3b1b; stroke-width: 1.5; }
+.knb-tueren .zettel { fill: #fff8e4; stroke: #5b3b1b; stroke-width: 2; } .knb-tueren .wer { font-size: 25px; font-weight: 700; text-anchor: middle; fill: #2b1c0c; }
+.knb-tueren .zeile { fill: var(--surface-2); }
+.knb-tueren .gesicht circle { stroke: none; } .knb-tueren .gesicht circle:not(:first-child) { fill: #1f1a17; } .knb-tueren .mund { fill: none; stroke: #1f1a17; stroke-width: 2.2; stroke-linecap: round; }
+.knb-tueren .name { font-size: 28px; font-weight: 700; fill: var(--ink); }
+.knb-tueren .zaehler { font-size: 23px; font-weight: 600; text-anchor: middle; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.knb-tueren .feld rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 3; }
+.knb-tueren .feld[role="button"] { cursor: pointer; }
+.knb-tueren .feld.an rect:first-child { fill: color-mix(in srgb, var(--draw-1) 26%, var(--surface)); stroke: var(--draw-1); }
+.knb-tueren .feld.zu > rect { fill: var(--surface-2); stroke-dasharray: 7 7; }
+.knb-tueren .kreuz { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.knb-tueren .schloss rect { fill: var(--muted); stroke: none; } .knb-tueren .schloss path { fill: none; stroke: var(--muted); stroke-width: 6; }
+.knb-tueren .feld .hier { fill: none; stroke-width: 9; stroke: var(--good); } .knb-tueren .feld.vorbei .hier { stroke: var(--knb-rot); stroke-dasharray: 14 10; }
+.knb-tueren .feld:focus { outline: none; } .knb-tueren .feld:focus-visible > rect:first-child { stroke: var(--focus); stroke-width: 9; }
+.knobel-brettfeld .knb-tueren .lampen { touch-action: none; }
+.knb-tueren .lampen { margin-top: 6px; } .knb-tueren .lampen.lesbar { cursor: pointer; }
+.knb-tueren .brett { fill: var(--surface-2); stroke: var(--line); stroke-width: 2; }
+.knb-tueren .lampe circle { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 2; }
+.knb-tueren .lampe.aus circle { fill: color-mix(in srgb, var(--muted) 48%, var(--surface)); }
+.knb-tueren .lampe.gut circle { fill: #37b46c; stroke: #115a30; } .knb-tueren .lampe path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.knb-tueren .lampe .reif, .knb-tueren .lampe.gut .reif, .knb-tueren .lampe.aus .reif { fill: none; stroke: var(--ink); stroke-width: 4; }
+.knb-tueren .satz { margin: 0; height: 28px; padding-top: 5px; color: var(--muted); font-weight: 600; font-size: 1rem; line-height: 1.3; white-space: nowrap; }
+@media (min-width: 1600px) { .knb-tueren .satz { font-size: 1.15rem; } }

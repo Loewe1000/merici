@@ -1,0 +1,26 @@
+/* Gleichung aus Hölzchen (HolzgleichungAnsicht.tsx) */
+.knb-holzgleichung { --g: clamp(16px, min(2.6cqw, 4cqh), 32px); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 7cqh, 70px); font-size: var(--g); }
+.knb-holzgleichung .knb-svg { flex: none; display: block; width: min(100cqw, calc((100cqh - 96px) * var(--weit) / var(--hoch)), calc(var(--weit) * 104px)); height: auto; aspect-ratio: var(--weit) / var(--hoch); border-radius: 14px; overflow: visible; outline-offset: 2px; }
+.knb-holzgleichung .knb-svg[role="application"] { touch-action: none; cursor: pointer; }
+.knb-holzgleichung text { font-family: var(--mm-font); fill: var(--ink); text-anchor: middle; } .knb-holzgleichung .klammer { transform: translateY(.34em); }
+.knb-holzgleichung .druck { fill: none; stroke: var(--ink); stroke-width: .13; stroke-linecap: round; } .knb-holzgleichung .druckpunkt { fill: var(--ink); }
+.knb-holzgleichung .holz rect { fill: var(--holz); stroke: color-mix(in srgb, var(--holz) 55%, #2a1804); stroke-width: .024; }
+.knb-holzgleichung .holz path { fill: none; stroke: color-mix(in srgb, var(--holz) 68%, #2a1804); stroke-width: .014; stroke-linecap: round; opacity: .7; }
+.knb-holzgleichung .holz.neu rect { fill: color-mix(in srgb, var(--holz) 40%, #ffe48f); stroke: var(--ink); stroke-width: .04; }
+.knb-holzgleichung .holz.leer { opacity: .2; }
+.knb-holzgleichung .holz.gewaehlt rect { stroke: var(--accent); stroke-width: .055; } .knb-holzgleichung .holz.gewaehlt { filter: drop-shadow(0 .1px .05px rgb(0 0 0 / .45)); }
+.knb-holzgleichung .holz.gezogen { pointer-events: none; filter: drop-shadow(0 .07px .06px rgb(0 0 0 / .45)); } .knb-holzgleichung .holz.gezogen rect { stroke: var(--accent); stroke-width: .05; }
+.knb-holzgleichung .frei { stroke: var(--accent); stroke-width: .13; stroke-linecap: round; opacity: .34; } .knb-holzgleichung .frei.ueber { opacity: .8; stroke-width: .17; }
+.knb-holzgleichung .alt { stroke: var(--draw-aux); stroke-width: .06; stroke-dasharray: .1 .1; stroke-linecap: round; opacity: .8; }
+.knb-holzgleichung .unlesbar { fill: color-mix(in srgb, var(--ink) 13%, transparent); } .knb-holzgleichung .unlesbar.markiert { stroke: var(--accent-2); stroke-width: .06; }
+.knb-holzgleichung .ring { fill: none; stroke: var(--focus); stroke-width: .05; }
+.hg-proben { width: 100%; max-width: 940px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 2cqw, 28px); }
+.hg-probe { min-width: 0; height: clamp(72px, 14cqh, 120px); display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; padding: 5px 4px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); }
+.hg-waage { display: grid; grid-template-columns: minmax(2.4em, auto) clamp(64px, 11cqw, 128px) minmax(2.4em, auto); align-items: center; gap: .5em; }
+.hg-waage svg { width: 100%; overflow: visible; }
+.n3 .hg-waage { width: 100%; grid-template-columns: minmax(2.4em, auto) minmax(0, 128px) minmax(2.4em, auto); justify-content: center; gap: .3em; }
+.hg-proben.n1 { max-width: clamp(260px, 56cqw, 560px); } .n1 .hg-waage { grid-template-columns: minmax(2.4em, auto) clamp(84px, 17cqw, 190px) minmax(2.4em, auto); }
+.hg-waage .balken { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; } .hg-waage .schale { fill: var(--draw-1); stroke: var(--ink); stroke-width: 2; } .hg-waage .fuss { fill: var(--draw-aux); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.hg-waage .wert { font-size: 1.15em; display: grid; justify-items: center; }
+.schmal .n3 .hg-waage { grid-template-columns: 1fr 1fr; gap: 0 .2em; width: 100%; } .schmal .n3 .hg-waage svg { grid-column: 1 / -1; grid-row: 1; width: 58%; justify-self: center; } .schmal .n3 .wert { font-size: .95em; } .schmal .n3 .hg-probe { height: 84px; } .schmal .n3 .fuer { font-size: .95em; }
+.knb-lesen .knb-holzgleichung { height: auto; align-items: flex-start; --g: 15px; gap: 10px; } .knb-lesen .knb-holzgleichung .knb-svg { width: min(100%, calc(var(--weit) * 30px)); } .knb-lesen .hg-proben { max-width: 460px; } .knb-lesen .hg-probe { height: 72px; }
