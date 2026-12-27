@@ -1,0 +1,27 @@
+/* Torwand (art „torwand“) */
+.knb.knb-torwand { --u-max: 146px; }
+.knb-lesen .knb.knb-torwand { --u-max: 62px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb.knb-torwand { --u-max: 190px; } }
+.knb-torwand .leine, .knb-torwand .faden { stroke: var(--draw-aux); stroke-width: .035; fill: none; stroke-linecap: round; }
+.knb-torwand .schild rect, .knb-torwand .tafel.schild rect { fill: var(--draw-mark); stroke: color-mix(in srgb, var(--ink) 60%, var(--draw-mark)); stroke-width: .035; }
+.knb-torwand .schild { color: var(--ink); transition: opacity .2s ease-out; }
+.knb-torwand .schild.weg rect { fill: none; stroke: var(--line-strong); stroke-dasharray: .08 .06; }
+.knb-torwand .schild.weg { color: var(--muted); }
+.knb-torwand .haken { fill: none; stroke: var(--good); stroke-width: .075; stroke-linecap: round; stroke-linejoin: round; }
+.knb-torwand .schild.tabu rect, .knb-torwand .tafel.tabu rect { fill: var(--surface); stroke: #c62828; stroke-width: .06; }
+.knb-torwand .strich { stroke: #c62828; stroke-width: .06; stroke-linecap: round; }
+.knb-torwand .wand { fill: color-mix(in srgb, var(--draw-1) 13%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 45%, var(--line)); stroke-width: .025; }
+.knb-torwand .treffer .wand { fill: color-mix(in srgb, var(--draw-1) 34%, var(--surface)); stroke: var(--draw-1); }
+.knb-torwand .loch { fill: #1f2a31; stroke: color-mix(in srgb, var(--ink) 40%, var(--surface)); stroke-width: .035; }
+.knb-torwand .nr { font-size: .2px; font-weight: 650; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-torwand .ball circle { fill: #fff; stroke: #26323a; stroke-width: .13; }
+.knb-torwand .ball .flicken { fill: #26323a; }
+.knb-torwand .ball .naht { fill: none; stroke: #26323a; stroke-width: .11; }
+.knb-torwand .tafel { color: var(--ink); }
+.knb-torwand .tafel rect { fill: none; }
+.knb-torwand .tafel.markiert rect { stroke-width: .1; animation: knb-torwand-blink .5s ease-in-out 3; }
+.knb-torwand g[role="button"] { cursor: pointer; }
+.knb-torwand .schuss:focus-visible { outline: none; }
+.knb-torwand .schuss:focus-visible .wand { stroke: var(--focus); stroke-width: .07; }
+@keyframes knb-torwand-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .knb-torwand .tafel.markiert rect { animation: none; } }

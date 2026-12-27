@@ -15,7 +15,7 @@ export function KnobelKnoten({ node }: { node: KnobelContent }) {
   return (
     <div className="knb-lesen">
       {raetsel.regelzeile && <p className="knobel-regelzeile"><RichText text={raetsel.regelzeile} formulas /></p>}
-      <KnobelBrett brett={raetsel.brett} stand={stand} geloest={!leer} />
+      <KnobelBrett brett={raetsel.brett} stand={stand} geloest={!leer} formeln={raetsel.formeln} />
       {!leer && <Messwerte raetsel={raetsel} stand={stand} />}
     </div>
   );

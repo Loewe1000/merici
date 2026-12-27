@@ -1,0 +1,22 @@
+/* Dreieck, das von einer Ecke aus zerschnitten wird */
+.knb-dreieck .teil polygon { fill: var(--draw-1-fill); stroke: var(--ink); stroke-linejoin: round; }
+.knb-dreieck .teil.gut polygon { fill: color-mix(in srgb, var(--knb-gruen) 32%, var(--surface)); }
+.knb-dreieck .teil.nein polygon { fill: color-mix(in srgb, var(--draw-2) 30%, var(--surface)); }
+.knb-dreieck .teil .gleich { stroke: var(--knb-gruen); }
+.knb-dreieck .linie .gewaehlt { fill: var(--accent); fill-opacity: .1; stroke: none; }
+.knb-dreieck .linie line { stroke: var(--accent); }
+.knb-dreieck .linie circle { fill: var(--accent); stroke: var(--surface); }
+.knb-dreieck .zahl text { fill: var(--ink); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-dreieck .zahl rect { fill: var(--surface); fill-opacity: .85; stroke: var(--line-strong); }
+.knb-dreieck .zahl .bogen { fill: none; stroke: var(--ink); stroke-opacity: .7; }
+.knb-dreieck .zahl line { stroke: var(--ink); stroke-opacity: .55; }
+.knb-dreieck .zahl.an rect { fill: var(--accent); fill-opacity: 1; stroke: var(--accent); }
+.knb-dreieck .zahl.an text { fill: var(--on-accent); }
+.knb-dreieck .einstellen { display: flex; align-items: center; gap: 8px; }
+.knb-dreieck .schritt { height: 44px; font-size: 1.4rem; line-height: 1; }
+.knb-dreieck .schneiden { min-height: 44px; }
+.knb-dreieck .einstellen output { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 118px; font-family: var(--mm-font); font-size: 1.15rem; }
+.knb-dreieck .einstellen output b { font-weight: 500; min-width: 46px; text-align: center; }
+.knb-dreieck .einstellen output i { width: 0; height: 24px; border-left: 3px dashed var(--accent); }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-dreieck .knb { --u-max: 150px; }

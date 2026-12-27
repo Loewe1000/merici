@@ -1,0 +1,21 @@
+/* Digitaluhr (form „digitaluhr“ am Zahlenbrett). Anzeige in Hell und Dunkel gleich, deshalb feste Töne. */
+.knb-uhr { --leucht: #ffb347; --leucht-aus: #33403d; }
+.knb-uhr .knb-zahlenteil { gap: 14px; align-items: center; max-height: 620px; }
+.knb-uhr svg { display: block; }
+.knb-uhr .knb-zahlenteil:last-child { margin: 0 auto; }
+.knb-uhr .uhr { width: 100%; max-width: 560px; min-height: 0; flex: 0 1 auto; aspect-ratio: 5.5 / 2.5; }
+.knb-uhr .gehaeuse { fill: #17211f; stroke: #5a6865; stroke-width: .06; }
+.knb-uhr .an { fill: var(--leucht); } .knb-uhr .aus { fill: var(--leucht-aus); opacity: .55; }
+.knb-uhr .feld { fill: transparent; }
+.knb-uhr .ziffer[role="button"] { cursor: pointer; }
+.knb-uhr .ziffer.dran .feld { fill: #2c3b38; stroke: var(--leucht); stroke-width: .045; }
+.knb-uhr .ziffer:focus-visible { outline: none; } .knb-uhr .ziffer:focus-visible .feld { stroke: #fff; stroke-width: .06; }
+.knb-uhr .bilder { width: 100%; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; gap: 16px; }
+.knb-uhr figure { margin: 0; flex: 0 1 100%; min-width: 0; min-height: 0; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.knb-uhr figcaption { flex: none; font-size: 1.05rem; font-weight: 600; color: var(--muted); }
+.knb-uhr figure svg { width: 100%; min-height: 0; flex: 0 1 auto; aspect-ratio: 5.74 / 2.74; }
+.knb-uhr .spiegelrahmen { fill: #b9d3dd; stroke: #6c8791; stroke-width: .05; }
+.knb-uhr .spiegel .gehaeuse { fill: #22302f; }
+.knb-uhr .glanz { stroke: #d8ecf5; stroke-opacity: .16; stroke-width: .22; fill: none; stroke-linecap: round; }
+@container knobelbrett (max-aspect-ratio: 11/10) { .knb-uhr .knb-zahlenteil { gap: 6px; flex: 1 1 0; justify-content: center; } .knb-uhr .uhr { flex: 1.25 1 0; aspect-ratio: auto; } .knb-uhr .bilder { flex: 1 1 0; } .knb-uhr figure svg { flex: 1 1 0; aspect-ratio: auto; } .knb-uhr figure { gap: 0; } .knb-uhr .knb-rechts { width: 100%; display: grid; justify-items: center; } }
+.knb-lesen .knb-uhr .knb-zahlenteil { height: 260px; }

@@ -1,19 +1,45 @@
 // Stand eines Bretts und die Züge darauf: rein, ohne Oberfläche. Jeder Zug liefert einen neuen Stand (oder denselben, wenn er nichts ändert).
+import { eigeneArt, eigeneForm } from "./arten";
+import { bruchLesen, type Bruch } from "./bruch";
 import { KREUZ } from "./zellen";
 import { zahlAus } from "./rechnen";
-import type { BauenBrett, Brett, FaerbenBrett, Karte, KartenBrett, PunkteBrett, Stand, StandVon, Teil, ZahlenBrett, ZahlFeld, Zelle } from "./typen";
+import type { BauenBrett, Brett, FaerbenBrett, FeldGruppe, GrundBrett, GrundStand, Karte, KartenBrett, PunkteBrett, Stand, StandVon, Teil, ZahlenBrett, ZahlFeld, Zelle } from "./typen";
 
 export type Platz = Extract<Teil, { k: "platz" }>;
 export const plaetzeVon = (brett: KartenBrett): Platz[] => brett.teile.filter((teil): teil is Platz => teil.k === "platz");
 export const kartenWert = (karte: Karte | undefined): number | null => (karte ? karte.wert ?? zahlAus(karte.text) : null);
 export const stellenVon = (brett: ZahlenBrett, feld: number): number => brett.felder[feld]?.stellen ?? 3;
+/** genauer Wert einer Karte: bruch, sonst aus dem Aufdruck („5/12“, „0,25“, „−3“), sonst wert (ganze Zahl); null = Rechenzeichen, Text */
+export const kartenBruch = (karte: Karte | undefined): Bruch | null => (!karte ? null : karte.bruch ?? bruchLesen(karte.text) ?? (Number.isInteger(karte.wert) ? [karte.wert!, 1] : null));
 /** Feld, das man nur mit Knöpfen verstellt: Es ist nie leer und beginnt bei 0 */
 export const nurKnoepfe = (feld: ZahlFeld | undefined): boolean => feld?.stell === "stufen" || feld?.stell === "schalter";
-/** Zahl in einem Feld („−1“ nur bei Feldern mit Knöpfen); null = leer oder keine Zahl */
-export const feldZahl = (text: string | undefined): number | null => (text === undefined ? null : text.startsWith("-") ? (zahlAus(text.slice(1)) === null ? null : -zahlAus(text.slice(1))!) : zahlAus(text));
+/** Zahl in einem Feld („-1“, „0,35“, halb getippt „3,“ = 3); null = leer oder keine Zahl */
+export const feldZahl = (roh: string | undefined): number | null => {
+  const text = roh?.replace(/,$/, "");
+  return text === undefined ? null : text.startsWith("-") ? (zahlAus(text.slice(1)) === null ? null : -zahlAus(text.slice(1))!) : zahlAus(text);
+};
+/** dasselbe genau, zum Rechnen mit bruch.ts: „0,35“ = [7, 20] */
+export const feldBruch = (text: string | undefined): Bruch | null => (feldZahl(text) === null ? null : bruchLesen(text!.replace(/,$/, "")));
+/** Zahl als Feldtext; Kommafelder immer mit allen Stellen („0,40“), gerechnet in ganzen Einheiten der letzten Stelle */
+export function stellText(feld: ZahlFeld | undefined, wert: number): string {
+  if (!feld?.komma) return String(wert);
+  const einheiten = Math.round(wert * 10 ** feld.komma), ziffern = String(Math.abs(einheiten)).padStart(feld.komma + 1, "0");
+  return `${einheiten < 0 ? "-" : ""}${ziffern.slice(0, -feld.komma)},${ziffern.slice(-feld.komma)}`;
+}
+/** Zahl nach einem Schritt mit − oder +; ein leeres Feld beginnt am Anfang des Bereichs */
+export const naechsterWert = (feld: ZahlFeld, text: string | undefined, um: 1 | -1): number => {
+  const hier = feldZahl(text), stufe = feld.komma ? 10 ** feld.komma : 1;
+  return hier === null ? Math.max(kleinster(feld), um / stufe) : Math.round(hier * stufe + um) / stufe;
+};
+const kleinster = (feld: ZahlFeld | undefined): number => feld?.von ?? (feld?.vorzeichen ? -Infinity : 0);
+/** Felder einer Gruppe (Namen) */
+export const feldNamen = (gruppe: FeldGruppe): string[] => (typeof gruppe === "string" ? [] : "bruch" in gruppe ? [...gruppe.bruch] : [gruppe.feld]);
 
-export function leererStand<B extends Brett>(brett: B): StandVon<B> {
-  const stand = ((): Stand => {
+export function leererStand<B extends Brett>(ganz: B): StandVon<B> {
+  const eigen = eigeneArt(ganz.art)?.leer(ganz) ?? eigeneForm(ganz)?.leer?.(ganz);
+  if (eigen) return eigen as StandVon<B>;
+  const brett = ganz as GrundBrett;
+  const stand = ((): GrundStand => {
     switch (brett.art) {
       case "karten": return { art: "karten", plaetze: plaetzeVon(brett).map((platz, i) => platz.fest ?? brett.start?.[i] ?? null) };
       case "faerben": {
@@ -27,7 +53,7 @@ export function leererStand<B extends Brett>(brett: B): StandVon<B> {
         for (const [x, y, h] of brett.fest ?? []) hoehen[y * brett.spalten + x] = h;
         return { art: "bauen", hoehen };
       }
-      case "zahlen": return { art: "zahlen", texte: brett.felder.map((feld, i) => brett.start?.[i] ?? (nurKnoepfe(feld) ? "0" : "")) };
+      case "zahlen": return { art: "zahlen", texte: brett.felder.map((feld, i) => feld.fest ?? brett.start?.[i] ?? (nurKnoepfe(feld) ? stellText(feld, 0) : "")) };
     }
   })();
   return stand as StandVon<B>;
@@ -39,6 +65,12 @@ const ganz = (wert: unknown, von: number, bis: number): wert is number => typeof
 export function standPasst(brett: Brett, stand: unknown): stand is Stand {
   const s = stand as Partial<Record<string, unknown>> | null;
   if (!s || typeof s !== "object" || s.art !== brett.art) return false;
+  const eigen = eigeneArt(brett.art);
+  if (eigen) return eigen.istStand(s) && eigen.passt(brett, s as unknown as Stand);
+  return grundPasst(brett as GrundBrett, s) && (eigeneForm(brett)?.passt?.(brett, s as unknown as Stand) ?? true);
+}
+
+function grundPasst(brett: GrundBrett, s: Partial<Record<string, unknown>>): boolean {
   switch (brett.art) {
     case "karten": {
       const plaetze = plaetzeVon(brett), n = plaetze.length, p = s.plaetze;
@@ -53,12 +85,16 @@ export function standPasst(brett: Brett, stand: unknown): stand is Stand {
     case "bauen": return Array.isArray(s.hoehen) && s.hoehen.length === brett.spalten * brett.zeilen && s.hoehen.every((h, i) => ganz(h, 0, brett.hoch) && (h === 0 || !istBaum(brett, i % brett.spalten, Math.floor(i / brett.spalten))))
       && (brett.fest ?? []).every(([x, y, h]) => (s.hoehen as number[])[y * brett.spalten + x] === h);
     case "zahlen": return Array.isArray(s.texte) && s.texte.length === brett.felder.length && s.texte.every((t) => typeof t === "string" && t.length <= 12)
-      && s.texte.every((t, i) => !nurKnoepfe(brett.felder[i]) || imBereich(brett.felder[i], feldZahl(t as string)));
+      && s.texte.every((t, i) => !nurKnoepfe(brett.felder[i]) || imBereich(brett.felder[i], feldZahl(t as string)))
+      && s.texte.every((t, i) => { const feld = brett.felder[i]; return (feld.fest === undefined || t === feld.fest) && (!feld.vorn || /^-?(?:0,\d+)?$/.test(t as string)); });
   }
 }
 
 /** Ist die Zahl für dieses Feld erlaubt? */
-export const imBereich = (feld: ZahlFeld | undefined, zahl: number | null): boolean => zahl !== null && zahl >= (feld?.von ?? 0) && zahl <= (feld?.bis ?? Infinity);
+export const imBereich = (feld: ZahlFeld | undefined, zahl: number | null): boolean => zahl !== null && zahl >= kleinster(feld) && zahl <= (feld?.bis ?? Infinity);
+/** Summen von Kommazahlen ohne Rundungsreste */
+const glatt = (zahl: number): number => Math.round(zahl * 1e6) / 1e6;
+const grenze = (zahl: number): string => String(zahl).replace("-", "−").replace(".", ",");
 
 export const gleicherStand = (a: Stand, b: Stand): boolean => JSON.stringify(a) === JSON.stringify(b);
 export const istLeer = (brett: Brett, stand: Stand): boolean => gleicherStand(stand, leererStand(brett));
@@ -66,7 +102,12 @@ export const istLeer = (brett: Brett, stand: Stand): boolean => gleicherStand(st
 const ZAHLWORT = ["null", "eine", "zwei", "drei", "vier", "fünf", "sechs"];
 
 /** Was fehlt, bevor sich Prüfen lohnt? null = vollständig. Zählt nie als Fehlversuch. */
-export function wasFehlt(brett: Brett, stand: Stand): string | null {
+export function wasFehlt(ganz: Brett, stand: Stand): string | null {
+  const eigen = eigeneArt(ganz.art);
+  if (eigen) return eigen.fehlt(ganz, stand);
+  const form = eigeneForm(ganz)?.fehlt?.(ganz, stand);
+  if (form !== undefined) return form;
+  const brett = ganz as GrundBrett;
   if (brett.art === "karten" && stand.art === "karten") {
     const uebrig = brett.karten.length - new Set(stand.plaetze.filter((k) => k !== null)).size;
     if (brett.fertig === "karten" && !brett.mehrfach) return uebrig === 0 ? null : brett.fehlt ?? (uebrig === 1 ? "Eine Karte liegt noch nicht." : `${uebrig} Karten liegen noch nicht.`);
@@ -81,10 +122,10 @@ export function wasFehlt(brett: Brett, stand: Stand): string | null {
       const kurz = brett.felder.findIndex((feld, i) => feld.genau && stand.texte[i].length < stellenVon(brett, i));
       if (kurz >= 0) return `Die Zahl braucht ${ZAHLWORT[stellenVon(brett, kurz)] ?? stellenVon(brett, kurz)} Ziffern.`;
       const fremd = brett.felder.find((feld, i) => !imBereich(feld, zahlen[i]));
-      if (fremd) return fremd.bis === undefined ? `${fremd.titel ?? fremd.name}: Die Zahl muss mindestens ${fremd.von ?? 0} sein.` : `${fremd.titel ?? fremd.name}: Erlaubt sind Zahlen von ${fremd.von ?? 0} bis ${fremd.bis}.`;
+      if (fremd) return fremd.bis === undefined ? `${fremd.titel ?? fremd.name}: Die Zahl muss mindestens ${grenze(fremd.von ?? 0)} sein.` : fremd.von === undefined && fremd.vorzeichen ? `${fremd.titel ?? fremd.name}: Erlaubt sind Zahlen bis ${grenze(fremd.bis)}.` : `${fremd.titel ?? fremd.name}: Erlaubt sind Zahlen von ${grenze(fremd.von ?? 0)} bis ${grenze(fremd.bis)}.`;
       if (brett.felder.every(nurKnoepfe) && istLeer(brett, stand)) return "Stelle zuerst etwas ein.";
-      const rest = brett.vorrat ? brett.vorrat.summe - zahlen.reduce<number>((a, z) => a + (z ?? 0), 0) : 0;
-      return rest > 0 ? `Es ${rest === 1 ? "ist" : "sind"} noch ${rest} ${brett.vorrat!.name} übrig. Alle sollen verwendet werden.` : null;
+      const rest = brett.vorrat ? glatt(brett.vorrat.summe - zahlen.reduce<number>((a, z) => a + (z ?? 0), 0)) : 0;
+      return rest > 0 ? `Es ${rest === 1 ? "ist" : "sind"} noch ${grenze(rest)} ${brett.vorrat!.name} übrig. Alle sollen verwendet werden.` : null;
     }
     return leer === 0 ? null : brett.felder.length === 1 ? "Trag zuerst eine Zahl ein." : leer === 1 ? "Ein Feld ist noch leer." : `${leer} Felder sind noch leer.`;
   }
@@ -198,10 +239,27 @@ export function schalteKarte(brett: KartenBrett, stand: KartenStand, platz: numb
   return { art: "karten", plaetze: stand.plaetze.map((k, i) => (i === platz ? (k === null ? platz : null) : k)) };
 }
 
+/** Kommafelder und Felder mit Vorzeichen: neuer Text nach einer Taste („,“ = Komma, „vz“ = Vorzeichen wechseln) */
+function tippeFrei(feld: ZahlFeld, alt: string, taste: string): string {
+  const minus = alt.startsWith("-") ? "-" : "", zahl = minus ? alt.slice(1) : alt, [ganz, nach] = zahl.split(","), stellen = feld.stellen ?? 3;
+  if (taste === "leer") return "";
+  if (taste === "vz") return feld.vorzeichen ? (minus ? zahl : `-${zahl}`) : alt;
+  if (feld.vorn) {
+    if (taste === "weg") return (nach ?? "").length > 1 ? alt.slice(0, -1) : zahl ? minus : "";
+    return /^\d$/.test(taste) && (nach ?? "").length < (feld.komma ?? 2) ? `${minus}${feld.vorn}${nach ?? ""}${taste}` : alt;
+  }
+  if (taste === "weg") return zahl ? alt.slice(0, -1) : "";
+  if (taste === ",") return feld.komma && nach === undefined ? `${minus}${ganz || "0"},` : alt;
+  if (!/^\d$/.test(taste)) return alt;
+  if (nach !== undefined) return nach.length < (feld.komma ?? 0) ? alt + taste : alt;
+  return ganz === "0" ? minus + taste : ganz.length < stellen ? alt + taste : alt;
+}
+
 /** Taste des Ziffernblocks: Ziffer anhängen, „weg“ = letzte löschen, „leer“ = Feld leeren. Eine Null vorn gibt es nur in Feldern mit fester Länge. */
 export function tippe(brett: ZahlenBrett, stand: StandVon<ZahlenBrett>, feld: number, taste: string): StandVon<ZahlenBrett> {
-  const alt = stand.texte[feld];
-  if (alt === undefined || nurKnoepfe(brett.felder[feld])) return stand;
+  const alt = stand.texte[feld], f = brett.felder[feld];
+  if (alt === undefined || nurKnoepfe(f) || f.fest !== undefined) return stand;
+  if (f.komma || f.vorn || f.vorzeichen) { const frei = tippeFrei(f, alt, taste); return frei === alt ? stand : { art: "zahlen", texte: stand.texte.map((t, i) => (i === feld ? frei : t)) }; }
   const neu = taste === "weg" ? alt.slice(0, -1) : taste === "leer" ? "" : /^\d$/.test(taste) ? (alt === "0" && !brett.felder[feld].genau ? taste : alt + taste) : alt;
   if (neu === alt || neu.length > stellenVon(brett, feld)) return stand;
   return { art: "zahlen", texte: stand.texte.map((t, i) => (i === feld ? neu : t)) };
@@ -209,9 +267,9 @@ export function tippe(brett: ZahlenBrett, stand: StandVon<ZahlenBrett>, feld: nu
 
 /** Geht dieser Wert in diesem Feld gerade? (Bereich, gemeinsamer Vorrat, aus einem leeren Teich lässt sich nichts abschneiden) */
 export function kannStellen(brett: ZahlenBrett, stand: StandVon<ZahlenBrett>, feld: number, wert: number): boolean {
-  if (!imBereich(brett.felder[feld], wert)) return false;
+  if (brett.felder[feld]?.fest !== undefined || !imBereich(brett.felder[feld], wert)) return false;
   const werte = stand.texte.map((t, i) => (i === feld ? wert : feldZahl(t) ?? 0));
-  if (brett.vorrat && wert > (feldZahl(stand.texte[feld]) ?? 0) && werte.reduce((a, b) => a + b, 0) > brett.vorrat.summe) return false;
+  if (brett.vorrat && wert > (feldZahl(stand.texte[feld]) ?? 0) && glatt(werte.reduce((a, b) => a + b, 0)) > brett.vorrat.summe) return false;
   const bild = brett.bild;
   if (bild?.art === "teich" && wert < 0) {
     let blaetter = 0;
@@ -223,8 +281,8 @@ export function kannStellen(brett: ZahlenBrett, stand: StandVon<ZahlenBrett>, fe
 
 /** Feld auf eine Zahl stellen (− und +, Schalter); geht es nicht, bleibt alles, wie es ist */
 export function stelleZahl(brett: ZahlenBrett, stand: StandVon<ZahlenBrett>, feld: number, wert: number): StandVon<ZahlenBrett> {
-  if (stand.texte[feld] === undefined || !kannStellen(brett, stand, feld, wert) || stand.texte[feld] === String(wert)) return stand;
-  const texte = stand.texte.map((t, i) => (i === feld ? String(wert) : t));
+  if (stand.texte[feld] === undefined || !kannStellen(brett, stand, feld, wert) || stand.texte[feld] === stellText(brett.felder[feld], wert)) return stand;
+  const texte = stand.texte.map((t, i) => (i === feld ? stellText(brett.felder[feld], wert) : t));
   // Teich: Wird ein früher Tag kleiner, kann ein späteres Abschneiden ins Leere gehen. Dieser Tag steht dann wieder auf 0.
   if (brett.bild?.art === "teich") {
     let blaetter = 0;

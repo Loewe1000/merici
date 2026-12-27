@@ -1,0 +1,11 @@
+/* Feld auf der Ebene mit einer festen Zeile darunter: Vorrat an Zügen, Hinweis, eigene Knöpfe */
+.knb-mitfuss { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.knb-ebenenfuss { flex: none; width: 100%; height: 52px; padding-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.knb-ebenenfuss.aus { visibility: hidden; }
+.knb-lesen .knb-mitfuss { height: auto; align-items: flex-start; }
+.knb-lesen .knb-ebenenfuss { display: none; }
+.knb-noch { margin: 0; display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 600; font-size: 1rem; }
+.knb-noch span { display: flex; gap: 5px; }
+.knb-noch i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-strong, var(--line)); }
+.knb-noch i.da { background: var(--draw-1); border-color: var(--draw-1); }
+.knb-einwand { margin: 0; max-width: 60ch; padding-left: 10px; border-left: 4px solid var(--accent-2); font-size: 1rem; font-weight: 600; line-height: 1.25; color: var(--ink); animation: knobel-ein .22s ease-out; }

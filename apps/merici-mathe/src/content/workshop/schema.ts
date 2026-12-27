@@ -591,8 +591,10 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
     "width"
   ],
   "knobel": [
+    "ablauf",
     "anzeige",
     "brett",
+    "formeln",
     "gap",
     "loesung",
     "regeln",
@@ -1191,8 +1193,10 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
     "width": "number"
   },
   "gap:knobel": {
+    "ablauf": "object",
     "anzeige": "array",
     "brett": "object",
+    "formeln": "boolean",
     "gap": "string",
     "loesung": "object",
     "regeln": "array",

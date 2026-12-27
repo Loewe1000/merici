@@ -1,0 +1,27 @@
+/* Bedienteile aus ZahlenPult.tsx: Zeichenfläche oben, darunter Felder und Tasten in fester Höhe. Am Handy zwei Reihen Tasten, sonst eine. */
+.knb-mitpult { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.knb-zeichnung { position: relative; flex: 1 1 0; width: 100%; min-height: 0; }
+.knb-zeichnung > svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.knb-zeichnung text { font-family: inherit; font-weight: 650; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.knb-zeichnung .knb-svgterm text { font-family: var(--mm-font); font-weight: 400; fill: currentColor; }
+.knb-lesen .knb-mitpult { height: auto; align-items: stretch; max-width: 560px; }
+.knb-lesen .knb-zeichnung { flex: none; height: var(--lesen); }
+
+.knb-pult { flex: none; width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 6px; }
+.knb-pult.ohne-stufen { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+.knb-pult.aus { visibility: hidden; }
+.knb-pult .knb-taste { min-width: 0; padding: 0; }
+.knb-pult .weg, .knb-pult .minus, .knb-pult .plus { background: var(--surface-2); }
+@container knobelbrett (max-width: 620px) {
+  .knb-pult { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 48px; gap: 5px; }
+  .knb-pult .z1, .knb-pult .z2, .knb-pult .z3, .knb-pult .z4, .knb-pult .z5 { order: 1; } .knb-pult .minus, .knb-pult .plus { order: 2; }
+  .knb-pult .z6, .knb-pult .z7, .knb-pult .z8, .knb-pult .z9, .knb-pult .z0, .knb-pult .weg { order: 3; } .knb-pult .weg { grid-column: span 2; }
+  .knb-pult.ohne-stufen { grid-template-columns: repeat(6, minmax(0, 1fr)); } .knb-pult.ohne-stufen .knb-taste { order: 0; }
+}
+.knb-stufen.aus .knb-stufe { visibility: hidden; } .knb-stufen.ohne .knb-stufe { display: none; }
+
+.knb-zettel6 { flex: none; width: 100%; max-width: 760px; padding: 6px 12px 8px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--hint-soft)); border: 1px solid var(--line); }
+.knb-zettel6 ol { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--spalten), minmax(0, 1fr)); grid-template-rows: repeat(var(--reihen), 1.55em); gap: 0 12px; font-size: 1rem; line-height: 1.55; font-weight: 600; font-variant-numeric: tabular-nums; }
+.knb-zettel6 li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.knb-zettel6 li:first-child { animation: knobel-ein .2s ease-out; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-pult { max-width: 860px; grid-auto-rows: 66px; } .knb-pult .knb-taste { font-size: 1.8rem; } .knb-zettel6 { max-width: 860px; } .knb-zettel6 ol { font-size: 1.3rem; } }

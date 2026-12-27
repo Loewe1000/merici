@@ -1,0 +1,75 @@
+/* Gemeinsam für neue Bretter ab Klasse 6: gesetzte Terme, zuletzt geprüfte Werte, Ablauf, Bruch- und Kommafelder, Ebene mit Lupe.
+   Klassen: knb- (Bretter und Bedienteile), kb- (einzelne Bilder), knobel- (Rahmen). Eigene Bretter bringen ihre CSS-Datei selbst mit und hängen
+   alle Regeln unter ihre Wurzelklasse (.knb-figur …). Grundlage: knobel.css. */
+
+/* ---------- Terme und Brüche ---------- */
+.knb-term { display: inline-grid; place-items: center; font-weight: 400; line-height: 1; }
+.knb-term .mm-math.inline > .mm-formula { font-size: 1em; color: inherit; }
+.knb-wert .knb-zahl > .knb-term { vertical-align: middle; }
+.knb-karte.knb-term { display: grid; }
+.knb-svgterm text { font-family: var(--mm-font); font-weight: 400; text-anchor: middle; dominant-baseline: central; fill: currentColor; stroke: none; }
+.knb-svgterm line { stroke: currentColor; stroke-linecap: round; }
+.knobel-wert .mm-math.inline > .mm-formula { font-size: .88em; font-weight: 400; color: inherit; }
+/* Zeile mit Brüchen: Platz für zwei Zeilen Meldung mit Brüchen */
+.knobel-spiel.mit-formeln .knobel-wert { align-content: start; }
+.knobel-spiel.mit-formeln .knobel-wert dd:not(.knobel-bisher) { min-height: 2.2em; display: flex; align-items: center; gap: .3em; }
+.knobel-spiel.mit-formeln .knobel-wert dd.knobel-ziel { min-height: 0; }
+.knobel-spiel.mit-formeln .knobel-satz { line-height: 1.8; }
+@media (max-width: 599px) {
+  .knobel-spiel.mit-formeln .knobel-meldung { height: 62px; }
+  .knobel-spiel.mit-formeln .knobel-seite { grid-template-rows: auto 62px 122px; }
+  .knobel-spiel.mit-formeln .knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 62px 122px; }
+  .knobel-spiel.mit-formeln { min-height: 618px; }
+}
+@media (min-width: 600px) {
+  .knobel-spiel.mit-formeln .knobel-meldung { min-height: 64px; }
+  .knobel-spiel.mit-formeln .knobel-seite { grid-template-rows: auto 64px 148px; }
+  .knobel-spiel.mit-formeln .knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 64px 148px; }
+}
+
+/* ---------- zuletzt geprüft: grau, dazu das Wort bzw. ein gestrichelter Strich ---------- */
+.knobel-wert.alt dd:not(.knobel-ziel, .knobel-bisher) { color: var(--muted); font-weight: 550; }
+.knobel-zuletzt { font-weight: 500; }
+.knb-wert.alt { color: var(--muted); }
+.knb-wert.alt .knb-zahl { border-bottom: 2px dashed var(--line-strong, var(--line)); }
+
+/* ---------- Ablauf nach „Prüfen“ ---------- */
+.knobel-spiel.laeuft { position: relative; }
+.knobel-ueberspringen { position: absolute; inset: 0; z-index: 20; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.knobel-ueberspringen:focus-visible { outline-offset: -3px; }
+
+/* ---------- Felder: Brüche nebeneinander, feste Felder, Komma, Vorzeichen ---------- */
+.knb-felder.gruppen { flex-wrap: wrap; align-items: center; gap: 10px 0; font-family: var(--mm-font); }
+.knb-felder.gruppen .knb-zwischen { height: auto; padding: 0 .18em; }
+.knb-felder.gruppen .knb-zwischen .mm-math.inline > .mm-formula { font-size: 1em; }
+.knb-felder.gruppen .knb-eingabe { min-height: 46px; font-family: inherit; font-weight: 400; }
+.knb-felder.gruppen .knb-feldname { font-family: var(--font, inherit); }
+.knb-bruchfeld { flex-direction: column; align-items: center; }
+.knb-bruchfeld .knb-feld { gap: 0; }
+.knb-bruchfeld .knb-bruchstrich { width: 100%; min-width: 2.1em; height: 3px; margin: 7px 0; }
+.knb-eingabe.fest { position: relative; background: var(--surface-2); }
+.knb-feldschloss { position: absolute; right: 4px; top: 4px; width: 13px; height: 13px; color: var(--muted); }
+.knb-ziffern.knb-vorn-null { min-width: 0; padding-right: .06em; }
+.knb-taste:disabled { opacity: .35; cursor: default; }
+.knb-tasten.mit-1 .z0, .knb-tasten.mit-2 .z0 { grid-column: auto; }
+.knb-tasten.mit-2 .weg { grid-column: 1 / -1; }
+@container knobelbrett (max-aspect-ratio: 11/10) {
+  .knb-tasten.mit-1 .weg, .knb-tasten.mit-2 .weg { grid-column: auto; }
+  .knb-tasten.mit-2 { grid-template-columns: repeat(7, 1fr); }
+  .knb-tasten.mit-2 .weg { grid-column: span 2; }
+}
+
+/* ---------- Ebene: Punkte und Griffe ---------- */
+.knb-ebene { position: relative; width: calc(var(--u) * var(--b)); height: calc(var(--u) * var(--h)); }
+.knb-ebene > .knb-svg { width: 100%; height: 100%; overflow: hidden; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); outline-offset: 2px; }
+.knobel-brettfeld .knb-ebene > .knb-svg[role="application"] { touch-action: none; cursor: crosshair; }
+.knb-ebene .knb-griff { fill: var(--draw-1); stroke: var(--surface); }
+.knb-ebene .knb-griff.gewaehlt { fill: var(--accent); }
+.knb-ebene .knb-griffring { fill: none; stroke: var(--accent); stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.knb-lupe { position: absolute; z-index: 6; width: 116px; height: 116px; border-radius: 50%; overflow: hidden; pointer-events: none; background: var(--surface); border: 3px solid var(--ink); box-shadow: 0 4px 14px rgb(0 0 0 / .28); }
+.knb-lupe svg { display: block; width: 100%; height: 100%; }
+/* Zettel mit Brüchen: jede Zeile hoch genug */
+.knb-zahlen.mit-formeln .knb-notizen ol { height: calc(2.4em * var(--zeilen, 4)); }
+.knb-zahlen.mit-formeln .knb-notiz { height: 2.4em; line-height: 2.4; }
+.knb-zahlen.mit-formeln .knb-notiz .mm-math.inline > .mm-formula { font-size: 1.35em; }
+.knb-felder.umbruch { flex-wrap: wrap; gap: 12px 18px; }

@@ -1,0 +1,24 @@
+/* Form „dose“ (DoseAnsicht.tsx) */
+.knb-dose { gap: 8px; }
+.knb-dose .szene { max-height: 330px; }
+.knb-dose .boden { stroke: var(--line-strong); stroke-width: 2; }
+.knb-dose .keks circle, .knb-dose .keks path { fill: #d9a766; stroke: #a87435; stroke-width: 1.4; } .knb-dose .keks .stueck { fill: #5d3a1a; stroke: none; }
+.knb-dose .glas { fill: color-mix(in srgb, var(--draw-1) 10%, transparent); stroke: var(--draw-aux); stroke-width: 2.4; stroke-linejoin: round; }
+.knb-dose .schild { fill: var(--surface); stroke: var(--draw-aux); stroke-width: 1.5; } .knb-dose .knb-zeichnung .dose text { font-weight: 800; }
+.knb-dose .haut { fill: #f0c9a2; } .knb-dose .k0 .haar { fill: #5b3b22; } .knb-dose .k1 .haar { fill: #c98a2b; } .knb-dose .k2 .haar { fill: #2e2a28; stroke: var(--line-strong); stroke-width: .8; } .knb-dose .auge { fill: #2b2320; } .knb-dose .mund { fill: none; stroke: #8a4b32; stroke-width: 1.6; stroke-linecap: round; }
+.knb-dose .k0 .hemd { fill: var(--draw-1); } .knb-dose .k1 .hemd { fill: var(--accent-2); } .knb-dose .k2 .hemd { fill: var(--good); }
+.knb-dose .fell { fill: #c79a6b; stroke: #8f6538; stroke-width: 1.5; stroke-linejoin: round; } .knb-dose .ohr { fill: #8f6538; } .knb-dose .nase { fill: #2b2320; } .knb-dose .schwanz { fill: none; stroke: #c79a6b; stroke-width: 5; stroke-linecap: round; } .knb-dose .maul { fill: #a8433a; }
+.knb-dose .sonne { fill: #f2b63c; } .knb-dose .strahlen { stroke: #f2b63c; stroke-width: 2.4; stroke-linecap: round; }
+.knb-kinder { flex: none; width: 100%; max-width: 640px; list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.knb-kinder li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px 0 6px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; }
+.knb-kinder li.dran { border-color: var(--accent); background: var(--accent-soft); } .knb-kinder li.daneben { border-color: var(--accent-2); }
+.knb-kinder svg { width: 32px; height: 34px; } .knb-kinder .was { white-space: nowrap; display: inline-flex; align-items: center; gap: .3em; } .knb-kinder .spur { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; } .knb-kinder li.daneben .spur { color: var(--accent-2-strong); }
+.knb-keksfeld { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.1rem; font-weight: 600; } .knb-keksfeld .knb-eingabe { font-size: 1.7rem; min-width: 3em; height: 50px; }
+.knb-kekszeile { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+@container knobelbrett (max-width: 620px) {
+  .knb-dose { gap: 6px; } .knb-kekszeile { flex-direction: row; } .knb-kekszeile .knb-zettel6 { flex: 1 1 0; min-width: 0; padding: 4px 9px; } .knb-kekszeile .knb-zettel6 ol { font-size: .92rem; grid-template-columns: minmax(0, 1fr); } .knb-kekszeile .knb-zettel6 li:nth-child(n + 3) { display: none; } .knb-keksfeld { flex-direction: column; gap: 2px; font-size: .95rem; }
+  .knb-kinder li { min-height: 35px; font-size: .98rem; }
+  .knb-kinder.viele { grid-template-columns: repeat(2, minmax(0, 1fr)); } .knb-kinder.viele li { grid-template-columns: 32px minmax(0, 1fr); padding: 0 4px; gap: 5px; } .knb-kinder.viele .spur { font-size: .92rem; } .knb-kinder.viele .lang { display: none; } .knb-kinder.viele .spur:empty { display: none; } .knb-kinder.viele li:has(.spur:not(:empty)) .was { display: none; } .knb-keksfeld .knb-eingabe { height: 46px; }
+}
+@container knobelbrett (max-width: 345px) { .knb-kinder .spur:empty { display: none; } .knb-kinder li:has(.spur:not(:empty)) .was { display: none; } .knb-kinder li { grid-template-columns: 36px minmax(0, 1fr); } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-dose .szene { max-height: 420px; } .knb-kinder { max-width: 760px; } .knb-kinder li { min-height: 52px; font-size: 1.3rem; } .knb-keksfeld { font-size: 1.4rem; } }

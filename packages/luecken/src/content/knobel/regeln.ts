@@ -4,7 +4,9 @@
 import { formatNumber } from "../check";
 import { figurenZellen, type Figur } from "./zellen";
 import { oberflaeche, rechtecke, teile, umfang } from "./figuren";
-import { feldZahl, istFest, istFrei, kartenWert, plaetzeVon, standPasst, wasFehlt } from "./brett";
+import { eigeneArt } from "./arten";
+import { feldBruch, feldZahl, gleicherStand, istFest, istFrei, kartenBruch, kartenWert, plaetzeVon, standPasst, wasFehlt } from "./brett";
+import type { Bruch } from "./bruch";
 import { genau } from "./genau";
 import { rechne, zahlAus } from "./rechnen";
 import type { Anzeige, Brett, KnobelRaetsel, Messung, RegelAngabe, Stand, Zelle } from "./typen";
@@ -18,6 +20,8 @@ export interface Versuch {
   /** Karten: Text bzw. Zahl auf einem Platz (null = leer bzw. keine Zahl) */
   text(platz: number): string | null;
   wert(platz: number): number | null;
+  /** genauer Wert zum Rechnen mit bruch.ts. Karten: Platz (Nummer); Zahlen: Feld (Nummer oder Name). null = leer bzw. keine Zahl */
+  genau(stelle: number | string): Bruch | null;
   /** Karten: Zahl der Plätze */
   plaetze: number;
   /** Färben: Farbe eines Kästchens (0 = leer), alle Kästchen einer Farbe (ohne Angabe: alle gefärbten) */
@@ -62,13 +66,18 @@ export function versuch(brett: Brett, stand: Stand): Versuch {
       const i = typeof feld === "number" ? feld : brett.felder.findIndex((f) => f.name === feld);
       return feldZahl(stand.texte[i]);
     },
+    genau: (stelle) => {
+      if (brett.art === "karten" && stand.art === "karten") { const k = typeof stelle === "number" ? stand.plaetze[stelle] : null; return k === null || k === undefined ? null : kartenBruch(brett.karten[k]); }
+      if (brett.art !== "zahlen" || stand.art !== "zahlen") return null;
+      return feldBruch(stand.texte[typeof stelle === "number" ? stelle : brett.felder.findIndex((f) => f.name === stelle)]);
+    },
     messe: (messung) => {
       const fn = messungen.get(messung.m);
       if (!fn) throw new Error(`Knobelbrett: Messung „${messung.m}“ ist nicht angemeldet`);
       return fn(v, messung);
     },
   };
-  return v;
+  return Object.assign(v, eigeneArt(brett.art)?.versuch?.(brett, stand));
 }
 
 // ---------------------------------------------------------------------------
@@ -270,9 +279,9 @@ export function ueberraschungVon(raetsel: Pick<KnobelRaetsel, "brett" | "ueberra
 
 /**
  * Bestwert bisher je Zeile der Anzeige: zählt jeder vollständige Versuch, an dem nichts falsch ist (Status ok oder mehr). Liefert die neue Liste
- * oder dieselbe, wenn sich nichts ändert.
+ * oder dieselbe, wenn sich nichts ändert. geprueft: false = noch nicht geprüft: Zeilen mit erst: "geprueft" bleiben, wie sie sind.
  */
-export function bestwerte(raetsel: Pick<KnobelRaetsel, "brett" | "regeln" | "anzeige">, stand: Stand, bisher: readonly (number | null)[]): (number | null)[] {
+export function bestwerte(raetsel: Pick<KnobelRaetsel, "brett" | "regeln" | "anzeige">, stand: Stand, bisher: readonly (number | null)[], geprueft = true): (number | null)[] {
   const zeilen = raetsel.anzeige ?? [];
   const alt = zeilen.map((_, i) => bisher[i] ?? null);
   if (!zeilen.some((z) => z.bisher)) return bisher as (number | null)[];
@@ -281,7 +290,7 @@ export function bestwerte(raetsel: Pick<KnobelRaetsel, "brett" | "regeln" | "anz
     if (status !== "ok" && status !== "mehr") return bisher as (number | null)[];
     const v = versuch(raetsel.brett, stand);
     const neu = zeilen.map((zeile, i) => {
-      const wert = zeile.bisher ? v.messe(zeile.wert) : null;
+      const wert = zeile.bisher && (geprueft || !zeile.erst) ? v.messe(zeile.wert) : null;
       if (typeof wert !== "number") return alt[i];
       return alt[i] === null ? wert : zeile.bisher === "klein" ? Math.min(alt[i], wert) : Math.max(alt[i], wert);
     });
@@ -295,13 +304,19 @@ export function zettelZeile(raetsel: Pick<KnobelRaetsel, "brett" | "verlauf">, s
   try { const wert = versuch(raetsel.brett, stand).messe(raetsel.verlauf.zeile); return wert === null ? null : zeig(wert); } catch { return null; }
 }
 
-/** Werte der Zeile „Dein Versuch gerade“ */
-export function messwerte(raetsel: Pick<KnobelRaetsel, "brett" | "anzeige">, stand: Stand): { name: string; wert: string; ziel: string | null; offen: boolean; bisher?: "klein" | "gross"; breit?: true; einheit?: string }[] {
-  const v = versuch(raetsel.brett, stand);
+export interface MesswertZeile { name: string; wert: string; ziel: string | null; offen: boolean; bisher?: "klein" | "gross"; breit?: true; einheit?: string; /** Wert des vorigen Prüfens, das Brett ist inzwischen anders */ alt?: true }
+/**
+ * Werte der Zeile „Dein Versuch gerade“. geprueft = zuletzt geprüfter Stand im Spiel (null = noch keiner), für Zeilen mit erst: "geprueft";
+ * fehlt er, gilt der Stand selbst als geprüft (Musterlösung, Verlauf, Tests).
+ */
+export function messwerte(raetsel: Pick<KnobelRaetsel, "brett" | "anzeige">, stand: Stand, geprueft: Stand | null = stand): MesswertZeile[] {
+  const jetzt = versuch(raetsel.brett, stand);
   return (raetsel.anzeige ?? []).map((zeile: Anzeige) => {
+    const vorher = zeile.erst === "geprueft" ? geprueft : stand, alt = !!vorher && !gleicherStand(vorher, stand);
+    const v = vorher === stand ? jetzt : vorher ? versuch(raetsel.brett, vorher) : { messe: () => null };
     let wert: Messwert = null;
     try { wert = v.messe(zeile.wert); } catch { /* unbekannte Messung: offen */ }
     const mit = (text: string) => text + (zeile.einheit ? "\u202f" + zeile.einheit : "");
-    return { name: zeile.name, wert: wert === null ? "?" : mit(zeig(wert)), ziel: zeile.ziel === undefined ? null : mit(zeig(zeile.ziel)), offen: wert === null, ...(zeile.bisher ? { bisher: zeile.bisher } : {}), ...(zeile.breit ? { breit: true as const } : {}), ...(zeile.einheit ? { einheit: zeile.einheit } : {}) };
+    return { name: zeile.name, wert: wert === null ? "?" : mit(zeig(wert)), ziel: zeile.ziel === undefined ? null : mit(zeig(zeile.ziel)), offen: wert === null, ...(zeile.bisher ? { bisher: zeile.bisher } : {}), ...(zeile.breit ? { breit: true as const } : {}), ...(zeile.einheit ? { einheit: zeile.einheit } : {}), ...(alt ? { alt: true as const } : {}) };
   });
 }

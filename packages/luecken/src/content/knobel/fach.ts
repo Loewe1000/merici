@@ -4,9 +4,11 @@ import type { FachLuecke, GapInput, GapVerdict, Step } from "../types";
 import type { AnyGap } from "../check";
 import { leererStand } from "./brett";
 import { pruefeVersuch } from "./regeln";
+import "./regeln-bruch";
 import "./regeln-felder";
 import "./regeln-karten";
 import "./regeln-zahlen";
+import "./weitere";
 import type { KnobelContent, KnobelEingabe, KnobelRaetsel } from "./typen";
 
 declare module "../types" {

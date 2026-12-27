@@ -1,0 +1,24 @@
+/* Buntes Fenster (art „fenster“). Glas sieht in Hell und Dunkel gleich aus, deshalb feste Töne. */
+.knb-fenster { --glas-rot: #c23b3b; --glas-blau: #2f6fb7; --glas-weiss: #f1f4f2; }
+.knb-fenster .rahmen { fill: color-mix(in srgb, var(--holz) 78%, #3a2410); }
+.knb-fenster .sims { fill: var(--holz); }
+.knb-fenster .glas { fill: var(--glas-weiss); transition: fill .16s ease-out; }
+.knb-fenster .f1 .glas, .knb-fenster .tupfer.f1 { fill: var(--glas-rot); background-color: var(--glas-rot); }
+.knb-fenster .f2 .glas, .knb-fenster .tupfer.f2 { fill: var(--glas-blau); background-color: var(--glas-blau); }
+.knb-fenster .glanz { fill: none; stroke: #fff; stroke-opacity: .5; stroke-width: .07; stroke-linecap: round; stroke-linejoin: round; }
+.knb-fenster .f0 .glanz { stroke: #b9c6c2; }
+.knb-fenster .anteil { color: #1f2a28; }
+.knb-fenster .f1 .anteil, .knb-fenster .f2 .anteil { color: #fff; }
+.knb-fenster .licht { pointer-events: none; }
+.knb-fenster g[role="button"] { cursor: pointer; }
+.knb-fenster .scheibe:focus-visible { outline: none; }
+.knb-fenster .scheibe:focus-visible .glas { stroke: var(--focus); stroke-width: .16; }
+.knb-fenster .kante { pointer-events: none; animation: knb-fenster-blink .5s ease-in-out 3; }
+.knb-fenster .kante line { stroke: #1f2a28; stroke-width: .42; stroke-linecap: round; }
+.knb-fenster .kante .kern { stroke: #ffe14d; stroke-width: .24; }
+.knb-fenster .tupfer { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--line-strong); }
+.knb-fenster .tupfer.f0 { background: var(--glas-weiss); }
+.knb-fenster .tupfer.f1 { background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / .28) 0 2px, transparent 2px 6px); }
+.knb-fenster .tupfer.f2 { background-image: radial-gradient(rgb(255 255 255 / .55) 1.4px, transparent 1.6px); background-size: 6px 6px; }
+@keyframes knb-fenster-blink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .knb-fenster .kante { animation: none; } }

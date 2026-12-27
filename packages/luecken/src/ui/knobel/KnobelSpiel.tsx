@@ -7,14 +7,16 @@ import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
 import { ConfirmDialog } from "@schule/kern/src/ui/common";
 import { fromCore } from "../../adapter";
-import { bestwerte, gleicherStand, istLeer, leererStand, messText, naechsteLoesung, pruefeVersuch, raetselVon, standPasst, tippsVon, ueberraschungVon, zettelZeile, type Stand } from "../../content/knobel";
+import { bestwerte, type Befund, gleicherStand, istLeer, leererStand, messText, naechsteLoesung, pruefeVersuch, raetselVon, standPasst, tippsVon, ueberraschungVon, zettelZeile, type KnobelRaetsel, type Stand } from "../../content/knobel";
 import type { GapInput, Task } from "../../content/types";
 import type { CheckLog, StepLog } from "../../shared/logs";
 import { ContentView } from "../content/ContentView";
 import { RichText } from "../content/richText";
 import type { LueckenResultLog } from "../snapshotCompat";
 import { WorkedWay } from "../worked";
+import { Satz, satzGesprochen } from "./Gesetzt";
 import { KnobelBrett } from "./KnobelBrett";
+import { wenigerBewegung, type Ablauf } from "./lage";
 import { mindestMasse } from "./masse";
 import { Messwerte } from "./Messwerte";
 import "./knobel.css";
@@ -24,6 +26,8 @@ interface SpielZustand {
   knobel: 1; stand: Stand; versuche: number; tipps: number; checks: CheckLog[]; fertig: "geloest" | "angesehen" | null;
   /** bester Wert je Zeile der Anzeige, Zettel mit den letzten Versuchen, Lösung, zu der Tipp 3 gehört */
   best?: (number | null)[]; zettel?: string[]; tippZu?: number;
+  /** zuletzt geprüfter Stand (nur Rätsel mit Ablauf oder erst: "geprueft"); laeuft = der Ablauf lief noch, die Antwort steht aus */
+  geprueft?: Stand; laeuft?: true;
 }
 type Meldung = { ton: "falsch" | "mehr" | "offen" | "gut" | "info"; text: string; n: number; stellen?: number[][] } | null;
 
@@ -36,6 +40,10 @@ const ZETTELRUHE = 700;
 const zeigTipp = (e: HTMLElement | null) => e?.parentElement?.scrollIntoView({ block: "nearest" });
 
 const eingabe = (stand: Stand): GapInput => ({ kind: "knobel", stand });
+
+/** gezeigte Lösung und Weiterspielen: Bild wie nach dem Ablauf */
+const ENDBILD: Ablauf = { n: -1, status: "ok", dauer: 1, laeuft: false };
+const mitAblauf = (raetsel: KnobelRaetsel, befund: Befund): boolean => !!raetsel.ablauf && (raetsel.ablauf.wann !== "geloest" || befund.status === "ok");
 
 export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onResult, onViewState, onTouched }: ExerciseViewProps & { host: NonNullable<ExerciseViewProps["host"]> }) {
   const task = useMemo(() => fromCore(core as never) as Task, [core]);
@@ -66,6 +74,12 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const [nachher, setNachher] = useState<Stand | null>(null);
   const checks = useRef<CheckLog[]>(alt?.checks ?? []);
   const geprueft = useRef<Stand | null>(null);
+  /** Ergebnisse kommen erst mit „Prüfen“: zuletzt geprüfter Stand, laufende Bewegung und die Antwort, die danach kommt */
+  const verdeckt = useMemo(() => !!raetsel.ablauf || JSON.stringify([raetsel.brett, raetsel.anzeige, raetsel.verlauf]).includes('"erst":"geprueft"'), [raetsel]);
+  const [zuletzt, setZuletzt] = useState<Stand | null>(() => (alt?.geprueft && standPasst(brett, alt.geprueft) ? alt.geprueft : null));
+  const [ablauf, setAblauf] = useState<Ablauf | null>(null);
+  const wartet = useRef<{ befund: Befund; stand: Stand } | null>(null);
+  const laeuft = !!ablauf?.laeuft;
   const zaehler = useRef(0);
   const melde = (ton: NonNullable<Meldung>["ton"], text: string, stellen?: number[][]) => setMeldung({ ton, text, n: ++zaehler.current, ...(stellen ? { stellen } : {}) });
   const spielt = fertig === null;
@@ -77,12 +91,13 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   };
 
   const ziehe = (neu: Stand, mit = false) => {
-    if (!spielt || gleicherStand(neu, stand)) return;
+    if (!spielt || laeuft || gleicherStand(neu, stand)) return;
     if (!mit) setZurueck((liste) => [...liste, stand].slice(-ZUEGE));
     setStand(neu);
     // die Meldung gilt dem geprüften Versuch: beim Weiterbauen verschwindet sie
     setMeldung(null);
-    setBest(bestwerte(raetsel, neu, best));
+    setAblauf(null);
+    setBest(bestwerte(raetsel, neu, best, false));
     bewegt.current = true;
     onTouched?.();
     onDraft?.([eingabe(neu)]);
@@ -94,22 +109,53 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
     if (zeile !== null) setZettel((liste) => (liste.at(-1) === zeile ? liste : [...liste, zeile].slice(-hoechstens)));
   };
   useEffect(() => {
-    if (!raetsel.verlauf || !spielt || !bewegt.current) return;
+    if (!raetsel.verlauf || raetsel.verlauf.erst || !spielt || !bewegt.current) return;
     const uhr = window.setTimeout(() => notiere(stand), ZETTELRUHE);
     return () => window.clearTimeout(uhr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stand, spielt]);
   const nimmZurueck = () => {
     const letzter = zurueck.at(-1);
-    if (!letzter) return;
+    if (!letzter || laeuft) return;
     setZurueck(zurueck.slice(0, -1));
     setStand(letzter);
     setMeldung(null);
+    setAblauf(null);
     onDraft?.([eingabe(letzter)]);
   };
 
+  /** Antwort auf einen geprüften Versuch: sofort oder nach dem Ablauf */
+  const antworte = ({ befund, stand: was }: { befund: Befund; stand: Stand }) => {
+    wartet.current = null;
+    setAblauf(mitAblauf(raetsel, befund) ? { n: ++zaehler.current, status: befund.status, dauer: raetsel.ablauf!.dauer, laeuft: false } : null);
+    if (verdeckt) setZuletzt(was);
+    setBest(bestwerte(raetsel, was, best));
+    notiere(was);
+    if (befund.status === "mehr") { melde("mehr", befund.meldung ?? "Das stimmt schon. Es geht noch mehr.", befund.stellen); return; }
+    if (befund.status === "falsch") { melde("falsch", befund.meldung ?? "Das passt noch nicht.", befund.stellen); return; }
+    melde("gut", "Das passt.");
+    beende(true);
+  };
+  const jetztAntworten = useRef(() => {});
+  jetztAntworten.current = () => { if (wartet.current) antworte(wartet.current); };
+  useEffect(() => {
+    if (!laeuft || !ablauf) return;
+    const uhr = window.setTimeout(() => jetztAntworten.current(), Math.min(4, ablauf.dauer) * 1000);
+    return () => window.clearTimeout(uhr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [laeuft, ablauf?.n]);
+  // mitten im Ablauf pausiert oder neu geladen: der Versuch ist schon gezählt, die Antwort kommt sofort
+  useEffect(() => {
+    if (geprueft.current || !alt?.laeuft || alt.fertig || !standPasst(brett, alt.stand)) return;
+    geprueft.current = alt.stand;
+    try { const befund = pruefeVersuch(raetsel, alt.stand); if (befund.status !== "offen") antworte({ befund, stand: alt.stand }); } catch { /* unprüfbar: neu prüfen lassen */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const pruefe = () => {
     if (!spielt) return;
+    // noch einmal „Prüfen“ überspringt den Ablauf; ein doppelter Tipp auf den Knopf zählt nicht
+    if (laeuft) { if (performance.now() - beginn.current > 400) jetztAntworten.current(); return; }
     let befund;
     try { befund = pruefeVersuch(raetsel, stand); } catch { melde("info", "Dieses Rätsel lässt sich gerade nicht prüfen."); return; }
     if (befund.status === "offen") { melde("offen", befund.meldung ?? "Leg zuerst los."); return; }
@@ -120,13 +166,14 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
       setVersuche((n) => n + 1);
     }
     setPruefung({ n: ++zaehler.current, status: befund.status });
-    setBest(bestwerte(raetsel, stand, best));
-    notiere(stand);
-    if (befund.status === "mehr") { melde("mehr", befund.meldung ?? "Das stimmt schon. Es geht noch mehr.", befund.stellen); return; }
-    if (befund.status === "falsch") { melde("falsch", befund.meldung ?? "Das passt noch nicht.", befund.stellen); return; }
-    melde("gut", "Das passt.");
-    beende(true);
+    wartet.current = { befund, stand };
+    if (!mitAblauf(raetsel, befund) || wenigerBewegung()) { antworte(wartet.current); return; }
+    setMeldung(null);
+    beginn.current = performance.now();
+    setAblauf({ n: ++zaehler.current, status: befund.status, dauer: raetsel.ablauf!.dauer, laeuft: true });
+    brettfeld.current?.scrollIntoView({ block: "nearest" });
   };
+  const brettfeld = useRef<HTMLDivElement>(null), beginn = useRef(0);
 
   const holeTipp = () => {
     if (offen >= tipps.length) { setFrage(true); return; }
@@ -142,11 +189,11 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
     host.setDock({
       status: (
         <div className="knobel-werkzeug">
-          <button type="button" className="button ghost knobel-knopf" onClick={nimmZurueck} disabled={!spielt || zurueck.length === 0} aria-label="Einen Zug zurück" data-keep-enter><Undo2 size={22} aria-hidden="true" /><span>Zurück</span></button>
-          <button type="button" className="button ghost knobel-knopf" onClick={() => ziehe(leererStand(brett))} disabled={!spielt || istLeer(brett, stand)} aria-label="Brett leeren" data-keep-enter><RotateCcw size={20} aria-hidden="true" /><span>Leeren</span></button>
+          <button type="button" className="button ghost knobel-knopf" onClick={nimmZurueck} disabled={!spielt || laeuft || zurueck.length === 0} aria-label="Einen Zug zurück" data-keep-enter><Undo2 size={22} aria-hidden="true" /><span>Zurück</span></button>
+          <button type="button" className="button ghost knobel-knopf" onClick={() => ziehe(leererStand(brett))} disabled={!spielt || laeuft || istLeer(brett, stand)} aria-label="Brett leeren" data-keep-enter><RotateCcw size={20} aria-hidden="true" /><span>Leeren</span></button>
         </div>
       ),
-      ...(spielt ? { primary: { label: "Prüfen", onClick: pruefe } } : {}),
+      ...(spielt ? { primary: { label: "Prüfen", onClick: pruefe, ...(laeuft ? { ariaDisabled: true } : {}) } } : {}),
       ariaLabel: "Rätsel",
     });
   });
@@ -171,10 +218,10 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const jetzt = useRef({ stand, versuche, offen, fertig, meldung });
   jetzt.current = { stand, versuche, offen, fertig, meldung };
   useEffect(() => {
-    const zustand: SpielZustand = { knobel: 1, stand, versuche, tipps: offen, checks: fertig ? [] : checks.current, fertig, ...(best.length ? { best } : {}), ...(zettel.length ? { zettel } : {}), ...(tippZu >= 0 ? { tippZu } : {}) };
+    const zustand: SpielZustand = { knobel: 1, stand, versuche, tipps: offen, checks: fertig ? [] : checks.current, fertig, ...(best.length ? { best } : {}), ...(zettel.length ? { zettel } : {}), ...(tippZu >= 0 ? { tippZu } : {}), ...(verdeckt && zuletzt ? { geprueft: zuletzt } : {}), ...(laeuft ? { laeuft: true as const } : {}) };
     onViewState?.(zustand, { step: 0, tries: Math.min(versuche, 200) }, versuche > 0 || offen > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versuche, offen, fertig, best, zettel]);
+  }, [versuche, offen, fertig, best, zettel, zuletzt, laeuft]);
   const begonnen = spielt && !istLeer(brett, stand);
   useEffect(() => { host.setBegun(begonnen); }, [host, begonnen]);
   useEffect(() => { if (fertig) onDraft?.(null); }, [fertig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -200,28 +247,34 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const ueberraschung = fertig === "geloest" ? ueberraschungVon(raetsel, nachher && pruefeVersuch(raetsel, nachher).status === "ok" ? nachher : stand) : null;
   const davor = step.content.filter((node) => node.t !== "knobel");
   const alleTipps = offen >= tipps.length;
+  // im Spiel zählt der zuletzt geprüfte Stand; gezeigte Lösung und Weiterspielen gelten sofort als geprüft
+  const frei = loesungDa || !!nachher, geprueftGezeigt = frei ? gezeigt : zuletzt;
+  const laufGezeigt = frei ? ENDBILD : fertig === "geloest" ? ablauf ?? ENDBILD : ablauf;
+  const text = raetsel.formeln ? satzGesprochen(messText(raetsel, stand, geprueftGezeigt)) : messText(raetsel, stand, geprueftGezeigt);
 
   return (
-    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "")} data-art={brett.art} style={mindestMasse(brett)}>
+    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "") + (raetsel.formeln ? " mit-formeln" : "") + (laeuft ? " laeuft" : "")} data-art={brett.art} style={mindestMasse(brett, raetsel.verlauf?.hoechstens)}>
       <section className="knobel-frage" aria-label="Rätsel">
         <p className="knobel-text"><RichText text={step.instruction} formulas /></p>
         {raetsel.regelzeile && <p className="knobel-regelzeile"><RichText text={raetsel.regelzeile} formulas /></p>}
         {davor.length > 0 && <div className="knobel-davor"><ContentView content={davor} /></div>}
       </section>
 
-      <div className="knobel-brettfeld">
-        <KnobelBrett brett={brett} stand={gezeigt} onStand={spielt ? ziehe : spieltNach ? setNachher : undefined} imSpiel fertig={!spielt} stellen={meldung?.stellen} pruefung={pruefung} geloest={!spielt} zettel={raetsel.verlauf ? { titel: raetsel.verlauf.titel, zeilen: zettel } : undefined} />
-        <span className="visually-hidden" aria-live="polite">{spielt ? messText(raetsel, stand) : ""}</span>
+      <div ref={brettfeld} className="knobel-brettfeld">
+        <KnobelBrett brett={brett} stand={gezeigt} onStand={spielt ? ziehe : spieltNach ? setNachher : undefined} imSpiel fertig={!spielt} stellen={meldung?.stellen} pruefung={pruefung} geloest={!spielt} zettel={raetsel.verlauf ? { titel: raetsel.verlauf.titel, zeilen: zettel, hoechstens: raetsel.verlauf.hoechstens } : undefined} ablauf={laufGezeigt} geprueft={verdeckt ? geprueftGezeigt : undefined} formeln={raetsel.formeln} tipps={spielt ? offen : 0} />
+        <span className="visually-hidden" aria-live="polite">{spielt ? text : ""}</span>
       </div>
+      {laeuft && <button type="button" className="knobel-ueberspringen" aria-label="Überspringen" onClick={() => jetztAntworten.current()} />}
 
       <section className="knobel-seite" aria-label="Dein Versuch">
-        <Messwerte raetsel={raetsel} stand={gezeigt} best={best} />
+        <Messwerte raetsel={raetsel} stand={gezeigt} best={best} geprueft={verdeckt ? geprueftGezeigt : undefined} />
         <div className="knobel-meldung" role="status" aria-live="polite">
           {fertig === "geloest"
             ? <p key="gut" ref={zeigTipp} className="knobel-satz gut"><Check size={22} strokeWidth={3} aria-hidden="true" /><span>Das passt.{versuche > 1 ? ` Gelöst nach ${versuche} Versuchen.` : ""}</span></p>
             : loesungDa
               ? <p key="loesung" className="knobel-satz info"><Eye size={22} aria-hidden="true" /><span>{zeigtEigenen ? "Das ist dein letzter Versuch." : "Das ist eine Lösung."}</span></p>
-              : meldung && <p key={meldung.n} ref={zeigTipp} className={`knobel-satz ${meldung.ton}`}>{meldung.ton === "mehr" && <ChevronsUp size={24} strokeWidth={2.6} aria-hidden="true" />}<span>{meldung.text}</span></p>}
+              : laeuft ? <p key="laeuft" className="knobel-satz info"><span>Antippen überspringt.</span></p>
+              : meldung && <p key={meldung.n} ref={zeigTipp} className={`knobel-satz ${meldung.ton}`}>{meldung.ton === "mehr" && <ChevronsUp size={24} strokeWidth={2.6} aria-hidden="true" />}<span><Satz text={meldung.text} formeln={raetsel.formeln} /></span></p>}
         </div>
         <div className="knobel-tipps">
           {spielt ? (

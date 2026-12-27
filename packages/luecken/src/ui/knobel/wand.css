@@ -1,0 +1,36 @@
+/* Bruchmauer (WandAnsicht.tsx): Breite eines Steins = sein Bruch mal die Breite einer Reihe */
+.knb-wand { --stein: color-mix(in srgb, #c96f4a 42%, var(--surface)); --steinrand: #a3522f; --hoehe: clamp(48px, min(13cqh, 13cqw), 104px); width: 100%; height: 100%; gap: clamp(14px, 5cqh, 46px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-wand { --steinrand: #dd9474; } }
+:root[data-theme="dark"] .knb-wand { --steinrand: #dd9474; }
+.wa-mauer { position: relative; flex: none; width: min(100%, 1180px); padding: 0; display: flex; flex-direction: column; }
+.wa-reihe { position: relative; height: var(--hoehe); }
+.wa-grund { position: absolute; left: 0; top: 2px; bottom: 2px; padding: 0; border: 2px dashed var(--line-strong); border-radius: 5px; background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+button.wa-grund { cursor: pointer; } button.wa-grund::after { content: ""; position: absolute; inset: -4px 0; }
+.wa-reihe.gewaehlt .wa-grund { border-color: var(--accent); background: var(--accent-soft); }
+.wa-reihe.ziel .wa-grund { border: 3px solid var(--accent); }
+.wa-pfosten { position: absolute; z-index: 2; top: -8px; bottom: -8px; width: 5px; margin-left: -2px; border-radius: 3px; background: var(--ink); pointer-events: none; }
+.wa-stein { position: absolute; top: 0; bottom: 0; padding: 2px 1.5px; border: 0; background: none; color: var(--ink); font: inherit; font-size: clamp(16px, calc(var(--hoehe) * .36), 34px); display: block; }
+button.wa-stein { cursor: pointer; }
+.knobel-brettfeld .wa-stein, .knobel-brettfeld .wa-karte { touch-action: none; }
+.wa-koerper { height: 100%; display: grid; place-items: center; border: 2px solid var(--steinrand); border-radius: 4px; background: var(--stein); animation: wa-legt .2s ease-out; transform-origin: left; }
+@keyframes wa-legt { from { transform: scaleX(.6); opacity: .5; } to { transform: none; opacity: 1; } }
+.wa-stein.ragt { z-index: 3; }
+.wa-stein.ragt .wa-koerper { border-right: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 12.5%, 100% 25%, calc(100% - 9px) 37.5%, 100% 50%, calc(100% - 9px) 62.5%, 100% 75%, calc(100% - 9px) 87.5%, 100% 100%, 0 100%); background: repeating-linear-gradient(135deg, var(--stein) 0 9px, color-mix(in srgb, var(--steinrand) 34%, var(--surface)) 9px 14px); }
+.wa-reihe.druck { transform: translateY(1px) scale(.996); }
+.wa-marke { position: absolute; z-index: 4; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--accent); pointer-events: none; }
+.wa-riss { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.wa-riss path { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; }
+.wa-riss path.hell { stroke: var(--surface); stroke-width: 11; }
+.wa-ball { position: absolute; z-index: 7; width: clamp(48px, 11cqw, 110px); aspect-ratio: 1; pointer-events: none; }
+.wa-ball circle { fill: var(--draw-2); stroke: var(--ink); stroke-width: 1.6; } .wa-ball path { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+
+.wa-vorrat { flex: none; display: grid; /* unter der Mauer, ohne den Platz für Überstehendes */ --spalte: clamp(44px, min(9cqw + 22px, (100cqw - 6 * 6px) / var(--je)), 88px); --luecke: clamp(5px, 1cqw, 12px); margin-right: clamp(0px, 100cqw - var(--je) * (var(--spalte) + var(--luecke)), 11.5cqw); justify-content: center; grid-template-columns: repeat(var(--je), var(--spalte)); gap: var(--luecke); }
+.wa-fach { height: clamp(50px, 11.5cqh, 92px); display: grid; }
+.wa-fach:empty::before { content: ""; margin: 3px; border-radius: 8px; background: color-mix(in srgb, var(--line) 45%, transparent); }
+.wa-karte { position: relative; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--steinrand); border-bottom-width: 4px; border-radius: 6px; background: var(--stein); color: var(--ink); font: inherit; font-size: clamp(17px, min(3.4cqw, 4.2cqh), 32px); }
+button.wa-karte { cursor: pointer; animation: knb-da .16s ease-out; }
+button.wa-karte::after { content: ""; position: absolute; inset: -3px; }
+
+.knb-lesen .knb-wand { --hoehe: 42px; height: auto; align-items: flex-start; gap: 14px; max-width: 420px; }
+.knb-lesen .wa-vorrat { grid-template-columns: repeat(var(--je), 36px); gap: 4px; }
+.knb-lesen .wa-fach { height: 42px; } .knb-lesen .wa-karte { font-size: 14px; } .knb-lesen .wa-stein { font-size: 15px; }

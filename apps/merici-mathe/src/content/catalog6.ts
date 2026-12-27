@@ -1157,86 +1157,86 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-aegypt",
-              "title": "Ägyptische Brüche",
-              "description": "Brot gerecht aufteilen wie im alten Ägypten: einen Bruch als Summe verschiedener Stammbrüche (Zähler 1) schreiben.",
+              "id": "knobel-sirup",
+              "title": "Schorle nach Maß",
+              "description": "Kippe ganze Krüge zusammen, bis die Schorle genau richtig schmeckt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Stammbrüche finden, große Stücke",
-                "2": "zwei Stammbrüche finden, das größte Stück führt nicht zum Ziel",
-                "3": "drei Stammbrüche, Schritt für Schritt"
+                "1": "halb Sirup, halb Wasser",
+                "2": "ein anderes Rezept treffen",
+                "3": "alle Krüge, zwei Schüsseln, ein Geschmack"
               },
-              "typeHint": "Bild der Brote, Zahlenlücken im Nenner mit Bedingung (alle verschieden), Bruchlücke",
+              "typeHint": "Knobelbrett: Krüge auskippen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wunderbruch",
-              "title": "Wunderbrüche: Ziffern streichen",
-              "description": "Ein falscher Kürzungstrick liefert das richtige Ergebnis. Vermuten, nachprüfen, Wunderbrüche finden und ein Gegenbeispiel erkennen.",
+              "title": "An der Torwand",
+              "description": "Triff und verfehle so, dass jede gesuchte Quote einmal auf der Tafel steht.",
               "coverage": "new",
               "levels": {
-                "1": "Trick testen und einen zweiten Wunderbruch finden",
-                "2": "den Schwindler unter langen Wunderbrüchen finden",
-                "3": "zwei Ziffernrätsel, dann entscheiden, ob die Regel immer gilt"
+                "1": "drei Quoten in einer Serie",
+                "2": "vier oder fünf Quoten in einer Serie",
+                "3": "eine Quote ist verboten"
               },
-              "typeHint": "Vermutung, Bruchlücke, Auswahl, Zahlenlücke (Ziffer)",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-preisfalle",
-              "title": "Die Preis-Falle",
-              "description": "Ein Preis steigt und sinkt danach wieder. Warum kommt nicht einfach der Anfangspreis heraus?",
-              "coverage": "new",
-              "levels": {
-                "1": "um denselben Prozentsatz rauf und runter",
-                "2": "zwei Reihenfolgen vergleichen",
-                "3": "um welchen Bruchteil muss der Preis sinken"
-              },
-              "typeHint": "Vermutung, Zahlenlücken (Geld), Bruchlücke, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-sirup",
-              "title": "Geschmackstest",
-              "description": "Welche Apfelschorle schmeckt kräftiger? Erst vermuten, dann mit Anteilen und Verhältnissen prüfen.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Krüge vergleichen",
-                "2": "von beiden Zutaten gleich viel dazugießen",
-                "3": "aus zwei Krügen ein Zielverhältnis mischen"
-              },
-              "typeHint": "Vermutung, Bruchlücken, Zahlenlücken, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-zwischen",
-              "title": "Zwischen zwei Dezimalzahlen",
-              "description": "Mit der Lupe immer neue Zahlen zwischen zwei Dezimalzahlen finden, zählen und erkennen, dass es keine letzte gibt.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwischen zwei Zehnteln, die nächste Zahl mit drei Stellen",
-                "2": "zwischen zwei Hundertsteln, Zahlen zählen",
-                "3": "direkt vor der nächsten ganzen Zahl"
-              },
-              "typeHint": "Vermutung, Zahlengerade als Lupe, Zahlenlücken mit Bedingung, Auswahl",
+              "typeHint": "Knobelbrett: Schüsse auf eine Torwand setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-bildformat",
-              "title": "Bildformate",
-              "description": "Fotos und Filme in ein anderes Format bringen: Wie viel wird abgeschnitten, wie viel bleibt schwarz?",
+              "title": "Die Fotowand",
+              "description": "Hänge eine Wand lückenlos mit Fotos voll, die alle dasselbe Format haben.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Fotos in ein quadratisches Feld: welches verliert mehr",
-                "2": "ein Film auf zwei Bildschirmen, dann das Format zum schwarzen Anteil",
-                "3": "schwarzen und abgeschnittenen Anteil vergleichen"
+                "1": "Format 2 : 1, die Zahl der Fotos steht fest",
+                "2": "Format 2 : 1 mit möglichst wenigen Fotos",
+                "3": "das Format musst du selbst finden"
               },
-              "typeHint": "Vermutung, Bild, Zahlenlücken mit Einheit, Bruchlücken, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Rechtecke aufziehen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-preisfalle",
+              "title": "Preis-Achterbahn",
+              "description": "Lege Prozentkarten so, dass der Preis nie zu hoch steigt und nie zu tief fällt.",
+              "coverage": "new",
+              "levels": {
+                "1": "fünf Karten zwischen Decke und Boden",
+                "2": "unterwegs wieder beim Anfangspreis",
+                "3": "so flach wie möglich"
+              },
+              "typeHint": "Knobelbrett: Karten legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-aegypt",
+              "title": "Brot für alle",
+              "description": "Schneide Brote so, dass jedes Kind genau die gleichen Stücke bekommt.",
+              "coverage": "new",
+              "levels": {
+                "1": "höchstens zwei Stücke für jedes Kind",
+                "2": "drei verschieden große Stücke für jedes Kind",
+                "3": "lauter verschiedene Stücke, aber keine Krümel"
+              },
+              "typeHint": "Knobelbrett: Brote aufteilen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-zwischen",
+              "title": "Vögel auf der Stange",
+              "description": "Finde für jeden neuen Vogel einen Platz, auch wenn alle anderen sitzen bleiben.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Vögel, ein oder zwei Plätze stehen fest",
+                "2": "fünf Vögel, zwei Plätze stehen fest",
+                "3": "sechs Vögel, zwei Plätze stehen fest"
+              },
+              "typeHint": "Knobelbrett: Vögel auf eine Stange setzen",
               "digital": "gut",
               "entwurf": true
             }
@@ -1696,72 +1696,72 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-bruchmauer",
-              "title": "Die Bruchmauer",
-              "description": "Eine Zahlenmauer mit Brüchen bzw. Dezimalzahlen ergänzen und herausfinden, wie die Spitze möglichst groß wird.",
-              "coverage": "new",
-              "levels": {
-                "1": "3 Steine unten mit Brüchen, Mauer ergänzen, größte Spitze",
-                "2": "ein Stein unten fehlt, Spitze gegeben, größte Spitze",
-                "3": "4 Steine mit Dezimalzahlen, ein Stein fehlt, größte Spitze"
-              },
-              "typeHint": "Rechenmauer mit Bruchlücken bzw. Zahlenlücken, Vermutung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
               "id": "knobel-halbierungstreppe",
-              "title": "Die Halbierungstreppe",
-              "description": "Immer die Hälfte vom letzten Mal nehmen: Kommt man je ans Ziel? Erst vermuten, dann über den Rest begründen.",
+              "title": "Das bunte Fenster",
+              "description": "Färbe die Scheiben so, dass jede Farbe ihren Anteil bekommt und sich gleiche Farben nicht berühren.",
               "coverage": "new",
               "levels": {
-                "1": "Start mit 1/2, 1/3 oder 1/4, Summe und Rest",
-                "2": "auch kleinere und schwierigere Startbrüche",
-                "3": "Tabelle der Reste, Summe nach vielen Schritten ohne Addieren"
+                "1": "eine Farbe",
+                "2": "zwei Farben",
+                "3": "drei Farben"
               },
-              "typeHint": "Vermutung, Bild, Bruchlücken, Tabelle, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-rundungsfalle",
-              "title": "Die Rundungs-Falle",
-              "description": "Gerundete Zahlen addieren: Kann die wahre Summe anders gerundet werden? Zahlen finden, die das beweisen.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Zahlen finden, deren Summe anders rundet",
-                "2": "kleinste und größte Summe, dann ein Beispiel finden",
-                "3": "drei Zahlen, noch größere Abweichung"
-              },
-              "typeHint": "Vermutung, Zahlenlücken mit Komma und Bedingung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-fehlerdetektiv",
-              "title": "Der Fehler-Detektiv",
-              "description": "Drei Rechnungen, nur eine stimmt. Die falsche Regel durchschauen und mit eigenen Zahlen überlisten.",
-              "coverage": "new",
-              "levels": {
-                "1": "Brüche addieren",
-                "2": "Kommazahlen addieren",
-                "3": "gemischte Zahlen abziehen"
-              },
-              "typeHint": "Auswahl, Bruchlücke bzw. Zahlenlücke, Auswahl",
+              "typeHint": "Knobelbrett: Fensterscheiben färben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-klassenfahrt",
-              "title": "Der billigste Fahrschein",
-              "description": "Einzeltickets, Gruppentickets und Klassenticket: die billigste Möglichkeit für alle finden.",
+              "title": "Zu viel Kleingeld",
+              "description": "Bezahle auf Klassenfahrt am Automaten so, dass der Geldbeutel leicht wird.",
               "coverage": "new",
               "levels": {
-                "1": "billigste Mischung für den Rest, dann möglichst viele Kinder für festes Geld",
-                "2": "wann ein Kind umsonst mitfährt, dann einen Klassenpreis festlegen",
-                "3": "ab wie vielen Kindern lohnt sich das Klassenticket"
+                "1": "ein Automat, sieben Münzen",
+                "2": "ein Automat, neun Münzen",
+                "3": "zwei Automaten"
               },
-              "typeHint": "Vermutung, Zahlenlücken (Anzahl und Geld)",
+              "typeHint": "Knobelbrett: Münzen einwerfen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-bruchmauer",
+              "title": "Die Bruchmauer",
+              "description": "Baue eine Mauer aus Bruchsteinen, in der keine zwei Fugen übereinander liegen.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Reihen",
+                "2": "vier Reihen",
+                "3": "Steine bleiben übrig"
+              },
+              "typeHint": "Knobelbrett: Steine legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-fehlerdetektiv",
+              "title": "Kein Strich am Krug",
+              "description": "Miss mit Krügen ohne Striche eine genaue Menge ab.",
+              "coverage": "new",
+              "levels": {
+                "1": "kurzer Weg",
+                "2": "langer Weg",
+                "3": "ohne Wasserhahn"
+              },
+              "typeHint": "Knobelbrett: Krüge umgießen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-rundungsfalle",
+              "title": "Die ungenaue Waage",
+              "description": "Finde Gewichte, die zu allen Anzeigen einer ungenauen Waage passen.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Steine",
+                "2": "drei Steine",
+                "3": "kein Stein allein"
+              },
+              "typeHint": "Knobelbrett: Gewichte einstellen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2070,58 +2070,58 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-uhrzeiger",
-              "title": "Der Winkel zwischen den Uhrzeigern",
-              "description": "Vermutungen über die Uhrzeiger prüfen: Winkel berechnen und herausfinden, wann die Zeiger übereinander liegen.",
+              "id": "knobel-beruehrende-kreise",
+              "title": "Das Räderwerk",
+              "description": "Stecke Zahnräder so auf die Stifte, dass sich alle drehen.",
               "coverage": "new",
               "levels": {
-                "1": "halbe Stunden: stimmt die Behauptung",
-                "2": "Winkel bei Zeiten mit Minuten, eine Stunde später",
-                "3": "wann liegen die Zeiger genau übereinander"
+                "1": "fünf Räder",
+                "2": "ein Rad ist übrig",
+                "3": "ein Stift bleibt leer"
               },
-              "typeHint": "Vermutung, Uhr, Zahlenlücken mit Grad bzw. Minuten",
+              "typeHint": "Knobelbrett: Zahnräder aufstecken",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-schatzsuche",
-              "title": "Schatzsuche mit dem Zirkel",
-              "description": "Aus zwei Abständen zu zwei Orten die möglichen Schatzorte finden, indem man Kreise zeichnet und die Schnittpunkte setzt.",
+              "id": "knobel-uhrzeiger",
+              "title": "Die Uhr ohne Zahlen",
+              "description": "Lies eine verdrehte Uhr ohne Zahlen ab, zum Schluss suchst du einen winzigen Winkel.",
               "coverage": "new",
               "levels": {
-                "1": "beide Orte finden und B so verschieben, dass nur einer bleibt",
-                "2": "ein dritter Hinweis entscheidet zwischen zwei Stellen",
-                "3": "Anzahl der Orte bestimmen und passende Abstände finden"
+                "1": "runde Uhrzeiten",
+                "2": "zwei gleich lange Zeiger",
+                "3": "ein winziger Winkel"
               },
-              "typeHint": "Zirkel (Kreise zeichnen) und Schnittpunkte setzen, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Uhr einstellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-winkelfaecher",
-              "title": "Gleiche Winkel um einen Punkt",
-              "description": "Gleiche Winkel um einen Punkt: warum die Zirkelblume aufgeht und welche Vielecke sich genau zeichnen lassen.",
+              "title": "Die Schablone",
+              "description": "Erzeuge mit groben Schablonen feine Winkel und am Ende Sterne.",
               "coverage": "new",
               "levels": {
-                "1": "mit dem Zirkel den Radius abtragen und die Blume erklären",
-                "2": "ab wie vielen Ecken der Winkel groß genug ist",
-                "3": "welche Vielecke haben ganzzahlige Mittelpunktswinkel, und wie viele sind es"
+                "1": "zwei Schablonen, höchstens fünfmal anlegen",
+                "2": "einmal ganz herum",
+                "3": "es soll ein Stern werden"
               },
-              "typeHint": "Vermutung, Zirkel, Zahlenlücken mit Grad, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Winkelschablonen anlegen",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-beruehrende-kreise",
-              "title": "Kreise, die sich berühren",
-              "description": "Aus den Abständen sich berührender Kreise die Radien herausfinden.",
+              "id": "knobel-schatzsuche",
+              "title": "Das Kreuz auf der Karte",
+              "description": "Triff mit wenigen Kreisen genau das Kreuz.",
               "coverage": "new",
               "levels": {
-                "1": "drei Kreise, aus drei Abständen die Radien",
-                "2": "Ring aus vier Kreisen, fehlender Abstand ohne Radien",
-                "3": "nur Umfang und eine Seite bekannt"
+                "1": "zwei Kreise",
+                "2": "drei Kreise",
+                "3": "fünf Kreise aus nur zwei Punkten"
               },
-              "typeHint": "Vermutung, Zeichnung mit Kreisen, Zahlenlücken mit Einheit",
+              "typeHint": "Knobelbrett: Kreise zeichnen",
               "digital": "gut",
               "entwurf": true
             }
@@ -3063,72 +3063,72 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-groesser-kleiner",
-              "title": "Zahlenkarten: größtes Ergebnis",
-              "description": "Zahlenkarten so in Bruchaufgaben mit Teilen legen, dass das Ergebnis möglichst groß oder klein wird.",
-              "coverage": "new",
-              "levels": {
-                "1": "drei Karten, eine Zahl durch einen Bruch",
-                "2": "vier Karten, Malnehmen und Teilen",
-                "3": "sechs Karten zur Auswahl, größtes mal kleinstes Ergebnis"
-              },
-              "typeHint": "Vermutung, Zahlenkarten in Lücken (jede passende Anordnung zählt), Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
               "id": "knobel-kommaverschiebung",
-              "title": "Der Klecks auf den Kommas",
-              "description": "Ein Klecks hat die Kommas gelöscht: alle Möglichkeiten finden, sie wieder in die Faktoren zu setzen.",
+              "title": "Die Kommaflöhe",
+              "description": "Die Kommas sind weggehüpft. Setze sie so zurück, dass die Rechnung wieder stimmt.",
               "coverage": "new",
               "levels": {
-                "1": "Malaufgabe mit einer Nachkommastelle, zwei Möglichkeiten",
-                "2": "zwei Nachkommastellen, drei Möglichkeiten",
-                "3": "Geteiltaufgabe, drei Möglichkeiten"
+                "1": "kleines Malnehmen",
+                "2": "größeres Malnehmen",
+                "3": "fünf Zahlen"
               },
-              "typeHint": "Vermutung, offene Zahlenpaare, Zahlenlücke",
+              "typeHint": "Knobelbrett: Ziffern antippen",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-groesste-summe",
-              "title": "Die größte Summe",
-              "description": "Vier Zahlen oder Brüche so in ■ · ■ + ■ · ■ setzen, dass die Summe möglichst groß oder klein wird.",
+              "id": "knobel-groesser-kleiner",
+              "title": "Zwei Knöpfe",
+              "description": "Erreiche mit nur zwei Rechenknöpfen genau die gesuchte Zahl.",
               "coverage": "new",
               "levels": {
-                "1": "natürliche Zahlen, größte Summe",
-                "2": "Stammbrüche, größte Summe",
-                "3": "Brüche auch über 1, größte und kleinste Summe"
+                "1": "kurzer Weg",
+                "2": "langer Weg",
+                "3": "drei Knöpfe, anderer Start"
               },
-              "typeHint": "Vermutung, Auswahllisten in den Kästchen, Bruchlücken",
+              "typeHint": "Knobelbrett: Knöpfe drücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kuchen",
-              "title": "Der Kuchen: Anteile vom Rest",
-              "description": "Kinder nehmen nacheinander einen Teil vom Rest: Anteile berechnen und so wählen, dass alle gleich viel bekommen.",
+              "title": "Der Blechkuchen",
+              "description": "Teile einen Kuchen mit geraden Schnitten so, dass alle Bestellungen dabei sind.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Kinder, wer isst mehr, mit Streifenbild",
-                "2": "Bruchteil vom Rest so wählen, dass drei Kinder gleich viel bekommen",
-                "3": "drei bis fünf Kinder, alle gleich viel, alle Bruchteile selbst finden"
+                "1": "zwei Schnitte",
+                "2": "drei Schnitte",
+                "3": "vier Schnitte"
               },
-              "typeHint": "Vermutung, Bruchlücken, Streifenbild",
+              "typeHint": "Knobelbrett: Schnitte verschieben",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-groesste-summe",
+              "title": "Plus oder mal?",
+              "description": "Finde Zahlen, bei denen zwei verschiedene Rechnungen dasselbe ergeben.",
+              "coverage": "new",
+              "levels": {
+                "1": "eine Zahl steht fest",
+                "2": "drei Zahlen",
+                "3": "Minus und Geteilt"
+              },
+              "typeHint": "Knobelbrett: Zahlen und Brüche eintippen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-plaetzchen",
-              "title": "Die Dosen-Diebe",
-              "description": "Mehrere Kinder nehmen nacheinander einen Bruchteil von dem, was gerade in der Dose liegt. Aus dem Rest rückwärts rechnen.",
+              "title": "Der Hund und die Kekse",
+              "description": "Finde heraus, wie viele Kekse in der Dose lagen, wenn nie einer zerbricht.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Kinder, mit Zwischenschritt",
-                "2": "drei Kinder, Startzahl und wer am meisten nahm",
-                "3": "drei oder vier Kinder, auch zwei Drittel und drei Viertel"
+                "1": "zwei Kinder",
+                "2": "drei Kinder, möglichst wenige Kekse",
+                "3": "und am Morgen wird geteilt"
               },
-              "typeHint": "Zahlenlücken, Vermutung, Auswahl",
+              "typeHint": "Knobelbrett: eine Zahl eintippen, der Film zeigt, ob sie passt",
               "digital": "gut",
               "entwurf": true
             }
@@ -3536,58 +3536,58 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-symmetrie-woerter",
-              "title": "Symmetrische Wörter",
-              "description": "Wörter auf Spiegelsymmetrie prüfen und halbe Wörter an der Spiegelachse ergänzen.",
+              "id": "knobel-achsen-zaehlen",
+              "title": "Umgelegt",
+              "description": "Lege wenige Hölzchen um, bis die Figur genau die verlangte Symmetrie hat.",
               "coverage": "new",
               "levels": {
-                "1": "waagerechte Achse, halbes Wort und ganze Wörter",
-                "2": "senkrechte Achse, Codewörter aus der linken Hälfte",
-                "3": "Wörter erkennen, von denen nur die obere Hälfte zu sehen ist"
+                "1": "ein Hölzchen",
+                "2": "zwei Hölzchen",
+                "3": "Windrad oder vier Achsen"
               },
-              "typeHint": "Mehrfachauswahl, Bild, Auswahl je Buchstabe",
+              "typeHint": "Knobelbrett: Hölzchen umlegen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-uhr-spiegel",
               "title": "Die Uhr im Spiegel",
-              "description": "Aus dem Spiegelbild einer Uhr die wirkliche Zeit bestimmen und Zeiten finden, die im Spiegel gleich aussehen.",
+              "description": "Stelle eine Digitaluhr so, dass ihr Spiegelbild etwas Bestimmtes zeigt.",
               "coverage": "new",
               "levels": {
-                "1": "volle und halbe Stunden, Zeiten mit gleichem Spiegelbild",
-                "2": "Viertelstunden und zehn Minuten, zweite Uhr",
-                "3": "Fünf-Minuten-Zeiten, Unterschied der Zeiten, gleiches Spiegelbild"
+                "1": "im Spiegel oder auf dem Kopf genauso",
+                "2": "Spiegel gegen Kopfstand",
+                "3": "später als auf der Uhr"
               },
-              "typeHint": "Uhrbild, Zahlenlücken",
+              "typeHint": "Knobelbrett: Digitaluhr stellen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-symmetrie-woerter",
+              "title": "Der Buchstabe muss heim",
+              "description": "Bring einen Buchstaben nur durch Spiegeln auf seinen Platz.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei gerade Achsen",
+                "2": "auch schräge Achsen",
+                "3": "seitenverkehrt, drei Achsen"
+              },
+              "typeHint": "Knobelbrett: Spiegelachsen legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-falten-schneiden",
-              "title": "Falten und Schneiden",
-              "description": "Ein Blatt wird gefaltet und gelocht: Lochzahlen vorhersagen, unmögliche Anzahlen erkennen und Löcher an den Falten spiegeln.",
+              "title": "Schnipp, schnapp",
+              "description": "Schneide ein gefaltetes Blatt so, dass es aufgeklappt genau passt.",
               "coverage": "new",
               "levels": {
-                "1": "ein bis vier Faltungen, eine unmögliche Lochzahl erkennen",
-                "2": "auch rückwärts: Zahl der Faltungen",
-                "3": "Löcher im Gitter setzen, Löcher auf den Falten"
+                "1": "zweimal gefaltet",
+                "2": "dreimal gefaltet",
+                "3": "das Blatt soll zerfallen"
               },
-              "typeHint": "Zahlenlücken, Bild, Auswahl, Punkte im Gitter",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-achsen-zaehlen",
-              "title": "Figuren symmetrisch färben",
-              "description": "Im Gitter möglichst wenige Felder dazufärben, damit eine Figur dreh- oder achsensymmetrisch wird, und die Achsen der fertigen Figur untersuchen.",
-              "coverage": "new",
-              "levels": {
-                "1": "halbe Drehung, Achsen der fertigen Figur",
-                "2": "Vierteldrehung ohne Achse",
-                "3": "zwei Achsen verlangt, es entstehen vier"
-              },
-              "typeHint": "Vermutung, Kästchen färben, Zahlenlücken",
+              "typeHint": "Knobelbrett: gefaltetes Blatt einschneiden",
               "digital": "gut",
               "entwurf": true
             }
@@ -3996,72 +3996,72 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-zwei-moeglichkeiten",
-              "title": "Gleichschenklig: ein Winkel ist bekannt",
-              "description": "Aus einem Winkel eines gleichschenkligen Dreiecks alle möglichen Dreiecke finden.",
+              "id": "knobel-parkett",
+              "title": "Der Kranz",
+              "description": "Lege Fliesen lückenlos rund um eine Fliese in der Mitte.",
               "coverage": "new",
               "levels": {
-                "1": "Winkel aus Beziehungen zwischen Spitze und Basis",
-                "2": "Zahl der möglichen Dreiecke und beide angeben",
-                "3": "Winkel, bei denen es nur ein Dreieck gibt"
+                "1": "rund um ein Dreieck oder Quadrat",
+                "2": "rund um ein Sechseck",
+                "3": "drei Fliesen sind zu viel"
               },
-              "typeHint": "Zahlenlücken, offene Zahlenpaare",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-vieleck-winkelsumme",
-              "title": "Welche Winkelsummen gibt es?",
-              "description": "Vielecke in Dreiecke zerlegen und prüfen, welche Winkelsummen und Innenwinkel möglich sind.",
-              "coverage": "new",
-              "levels": {
-                "1": "Ecken abschneiden: wie ändert sich die Winkelsumme",
-                "2": "mögliche und unmögliche Winkelsummen",
-                "3": "mögliche Innenwinkel regelmäßiger Vielecke"
-              },
-              "typeHint": "Vermutung, Bild, Tabelle, Auswahl, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-acht-winkel",
-              "title": "Der Käfer im Zickzack",
-              "description": "Winkel bei einem Zickzackweg zwischen zwei Parallelen bestimmen, mit einer Hilfsparallele.",
-              "coverage": "new",
-              "levels": {
-                "1": "ein Knick, Knickwinkel gesucht",
-                "2": "ein Knick, rückwärts und gleiche Winkel",
-                "3": "zwei Knicke und eine allgemeine Gleichung"
-              },
-              "typeHint": "Vermutung, Bild, Winkellücken, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Fliesen anlegen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-viereck-steckbrief",
-              "title": "Vierecke bauen",
-              "description": "Die vierte Ecke im Gitter so setzen, dass das Viereck die verlangten Eigenschaften hat.",
+              "title": "Ecke für Ecke",
+              "description": "Verwandle ein Viereck in ein anderes. Nach jedem Zug muss es symmetrisch sein.",
               "coverage": "new",
               "levels": {
-                "1": "Drachen und Raute",
-                "2": "gleich lange Diagonalen, Trapez mit Spiegelachse",
-                "3": "Diagonalen gleich lang und senkrecht, Parallelogramm"
+                "1": "drei Züge",
+                "2": "vier Züge",
+                "3": "fast fertig"
               },
-              "typeHint": "Punkte im Gitter (alle passenden Lagen zählen), Auswahl",
+              "typeHint": "Knobelbrett: Ecken versetzen",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-parkett",
-              "title": "Parkett: Was passt an einen Punkt?",
-              "description": "Herausfinden, welche regelmäßigen Vielecke allein oder gemischt um einen Punkt lückenlos passen.",
+              "id": "knobel-zwei-moeglichkeiten",
+              "title": "Lauter gleichschenklige",
+              "description": "Zerschneide ein Dreieck, bis nur noch gleichschenklige Dreiecke da sind.",
               "coverage": "new",
               "levels": {
-                "1": "eine Sorte, Lücke am Bild",
-                "2": "zwei Sorten mischen",
-                "3": "zwei gleiche oder drei verschiedene Sorten"
+                "1": "ein Schnitt",
+                "2": "zwei Schnitte",
+                "3": "drei Schnitte"
               },
-              "typeHint": "Vermutung, Auswahl, Bild, offene Zahlenpaare",
+              "typeHint": "Knobelbrett: Dreieck zerschneiden",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-acht-winkel",
+              "title": "Der rote Winkel",
+              "description": "Miss wenige Winkel, bis du den roten kennst.",
+              "coverage": "new",
+              "levels": {
+                "1": "fünf Geraden",
+                "2": "zwei Geraden sind parallel",
+                "3": "der blaue soll geheim bleiben"
+              },
+              "typeHint": "Knobelbrett: Winkel messen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-vieleck-winkelsumme",
+              "title": "Schnittmuster",
+              "description": "Zerschneide eine Figur so, dass die Stücke eine Bestellung erfüllen.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Schnitte",
+                "2": "zwei oder drei Schnitte",
+                "3": "immer drei Schnitte"
+              },
+              "typeHint": "Knobelbrett: Figur zerschneiden",
               "digital": "gut",
               "entwurf": true
             }
@@ -4456,44 +4456,44 @@ export const klasse6: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-datensatz-vorgaben",
-              "title": "Datensätze mit Vorgaben",
-              "description": "Fehlende Zahlen so ergänzen, dass Mittelwert, Median und Spannweite passen, und den größtmöglichen Mittelwert finden.",
+              "id": "knobel-ausreisser",
+              "title": "Beide werden besser",
+              "description": "Schick Kinder in eine andere Gruppe, und auf einmal sind alle Gruppen besser.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Lücken bei gegebenem Mittelwert",
-                "2": "Median und Mittelwert, größte Zahl eingrenzen",
-                "3": "vier Lücken und größtmöglicher Mittelwert"
+                "1": "zwei Gruppen, zwei Kinder wechseln",
+                "2": "drei Gruppen, höchstens zwei Kinder wechseln",
+                "3": "so viele Wechsel wie möglich"
               },
-              "typeHint": "offene Zahlenlücken mit Bedingung, Zahlenlücken",
+              "typeHint": "Knobelbrett: Kinder in andere Gruppen schicken",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-datensatz-vorgaben",
+              "title": "Im Gleichgewicht",
+              "description": "Verschiebe nur wenige Steine und halte die Wippe im Gleichgewicht.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Steine, der höchste Turm wandert",
+                "2": "Turm und Spannweite ändern sich",
+                "3": "alles soll um 1 wachsen"
+              },
+              "typeHint": "Knobelbrett: Steine auf einer Wippe verschieben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zwei-wuerfel",
-              "title": "Ist das Würfelspiel fair?",
-              "description": "Gewinnregeln für zwei Würfel vergleichen, die Paare zählen und ein Spiel fair machen.",
+              "title": "Würfelduell",
+              "description": "Beschrifte Würfel so, dass am Ende der richtige öfter gewinnt.",
               "coverage": "new",
               "levels": {
-                "1": "Augensummen verteilt, wer gewinnt öfter",
-                "2": "Regeln mit Produkt, Summe oder Unterschied",
-                "3": "Summen so wählen, dass das Spiel fair ist"
+                "1": "kleinere Zahlen, trotzdem öfter gewinnen",
+                "2": "der dritte Würfel schließt den Kreis",
+                "3": "drei Würfel, die sich im Kreis schlagen"
               },
-              "typeHint": "Vermutung, Raster, Zahlenlücken, Auswahl, offene Zahlenpaare",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-ausreisser",
-              "title": "Der Durchschnittslohn-Trick",
-              "description": "Mit Löhnen untersuchen, wie ein sehr hoher Wert den Durchschnitt verzerrt, den Median aber kaum.",
-              "coverage": "new",
-              "levels": {
-                "1": "vier Löhne selbst erfinden",
-                "2": "Median und Durchschnitt vorgegeben",
-                "3": "Mindestlohn der Chefin, Wirkung einer Erhöhung"
-              },
-              "typeHint": "Vermutung, offene Zahlenlücken mit Bedingung, Auswahl",
+              "typeHint": "Knobelbrett: Karten auf Würfel legen",
               "digital": "gut",
               "entwurf": true
             }

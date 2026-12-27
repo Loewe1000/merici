@@ -1,0 +1,23 @@
+/* Figur mit geraden Schnitten von Randmarke zu Randmarke */
+.knb-zerlegen .stueck { stroke: var(--ink); stroke-linejoin: round; }
+.knb-zerlegen .f0 { fill: var(--draw-1-fill); } .knb-zerlegen .f1 { fill: color-mix(in srgb, var(--draw-mark) 34%, var(--surface)); } .knb-zerlegen .f2 { fill: color-mix(in srgb, var(--knb-gruen) 24%, var(--surface)); }
+.knb-zerlegen .f3 { fill: color-mix(in srgb, var(--draw-3) 24%, var(--surface)); } .knb-zerlegen .f4 { fill: color-mix(in srgb, var(--draw-2) 28%, var(--surface)); }
+.knb-zerlegen .stueck.falsch { stroke: var(--knb-rot); stroke-dasharray: .2 .12; }
+.knb-zerlegen .stueck.da { stroke: var(--knb-gruen); }
+.knb-zerlegen .summe text, .knb-zerlegen .schild text { fill: var(--ink); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-zerlegen .summe text { stroke: var(--surface); stroke-opacity: .7; paint-order: stroke; }
+.knb-zerlegen .summe line { stroke: var(--ink); }
+.knb-zerlegen .schnitt { stroke: var(--ink); }
+.knb-zerlegen .vor { stroke: var(--accent); }
+.knb-zerlegen .tipp { stroke: var(--hint); }
+.knb-zerlegen .marke { fill: var(--surface); stroke: var(--ink); }
+.knb-zerlegen .marke.eck { fill: var(--ink); }
+.knb-zerlegen .marke.an { fill: var(--accent); stroke: var(--accent); }
+.knb-zerlegen .weg circle { fill: var(--surface); stroke: var(--ink); }
+.knb-zerlegen .weg path { stroke: var(--ink); fill: none; stroke-linecap: round; }
+.knb-zerlegen .schild rect { fill: var(--surface); stroke: var(--line-strong); }
+.knb-zerlegen .schild.da rect { fill: var(--good-soft); stroke: var(--knb-gruen); }
+.knb-zerlegen .schild.da path { fill: none; stroke: var(--knb-gruen); stroke-linecap: round; stroke-linejoin: round; }
+.knb-zerlegen .schild.offen rect { stroke: var(--knb-rot); stroke-dasharray: .16 .1; }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-zerlegen .knb { --u-max: 130px; }

@@ -1,0 +1,27 @@
+/* Hölzchen (art „staebe“) */
+.knb-staebe .knb-svg[role="application"] { touch-action: none; cursor: pointer; border-radius: 14px; }
+.knb-staebe .punkt { fill: var(--muted); }
+.knb-staebe .frei { stroke: var(--line-strong); stroke-width: .03; stroke-linecap: round; stroke-dasharray: .001 .1; }
+.knb-staebe .frei.lockt { stroke: var(--accent); stroke-width: .045; }
+.knb-staebe .frei.alt { stroke: var(--draw-aux); stroke-opacity: .55; stroke-width: .07; stroke-dasharray: .12 .1; }
+.knb-staebe .frei.ueber { stroke: var(--accent); stroke-opacity: 1; stroke-width: .16; stroke-dasharray: none; opacity: .45; }
+.knb-staebe .holz rect { fill: var(--holz); stroke: color-mix(in srgb, var(--holz) 55%, #2a1804); stroke-width: .022; }
+.knb-staebe .holz path { fill: none; stroke: color-mix(in srgb, var(--holz) 68%, #2a1804); stroke-width: .014; stroke-linecap: round; opacity: .7; }
+.knb-staebe .holz.neu rect { fill: color-mix(in srgb, var(--holz) 45%, #ffe9b0); stroke-width: .035; }
+.knb-staebe .holz.leer { opacity: .2; }
+.knb-staebe .holz.gewaehlt rect { stroke: var(--accent); stroke-width: .05; }
+.knb-staebe .holz.gewaehlt { filter: drop-shadow(0 .06px .05px rgb(0 0 0 / .5)); }
+.knb-staebe .holz.gezogen rect { stroke: var(--accent); stroke-width: .045; }
+.knb-staebe .holz.gezogen { pointer-events: none; filter: drop-shadow(0 .06px .06px rgb(0 0 0 / .45)); }
+.knb-staebe .ring { fill: none; stroke: var(--focus); stroke-width: .045; }
+.knb-staebe .achse { stroke: var(--draw-1); stroke-width: .05; stroke-dasharray: .16 .09 .03 .09; stroke-linecap: round; pointer-events: none; }
+.knb-staebe .drehbild line { stroke: var(--draw-1); stroke-width: .07; stroke-opacity: .75; stroke-linecap: round; }
+.knb-staebe .drehpunkt { fill: var(--surface); stroke: var(--draw-1); stroke-width: .05; }
+.knb-staebe .rest { margin: 6px 0 0; height: 28px; padding: 0 12px; border-radius: 8px; font-size: 1.05rem; line-height: 28px; font-weight: 600; white-space: nowrap; }
+.knb-staebe .rest.aus { visibility: hidden; }
+.knb-staebe .rest.voll { background: var(--hint-soft); animation: knb-staebe-nein .3s ease-out; }
+@keyframes knb-staebe-nein { 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }
+.knb.knb-staebe { --u-max: 170px; }
+.knb-lesen .knb.knb-staebe { --u-max: 70px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb.knb-staebe { --u-max: 230px; } .knb-staebe .rest { font-size: 1.35rem; } }
+@media (prefers-reduced-motion: reduce) { .knb-staebe .rest.voll { animation: none; } }

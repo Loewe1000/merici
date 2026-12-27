@@ -1,19 +1,26 @@
 // Zahlen einstellen: große Felder, fester Ziffernblock im Brett, auf Wunsch Minus und Plus oder Schalter und ein Bild, das mitzeichnet.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Delete, Minus, Play, Plus } from "lucide-react";
-import { feldZahl, kannStellen, nurKnoepfe, stelleZahl, stellenVon, tippe, zeigZahl, type ZahlenBrett } from "../../content/knobel";
+// Mit gruppen stehen Bruchfelder und Rechenzeichen nebeneinander; Tasten für Komma und Vorzeichen gibt es nur, wenn ein Feld sie braucht.
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { Delete, Lock, Minus, Play, Plus } from "lucide-react";
+import { feldNamen, feldZahl, kannStellen, naechsterWert, nurKnoepfe, stelleZahl, stellenVon, tippe, versuch, zeigZahl, type FeldGruppe, type ZahlenBrett, type ZahlFeld } from "../../content/knobel";
+import { MathView } from "../content/MathView";
 import { RichText } from "../content/richText";
+import { eigenesBild, type ZahlenBildProps } from "./ansichten";
+import { Satz, termTex } from "./Gesetzt";
 import type { BrettProps } from "./typen";
 import { abende, AutomatBild, FolgenBild, KantenBild, MaschinenBild, Teichbild, WuerfelBild } from "./ZahlenBilder";
 
 /** Bild zu den Zahlen */
-function Bild({ brett, zahlen, texte }: { brett: ZahlenBrett; zahlen: (number | null)[]; texte: string[] }): ReactNode {
-  const b = brett.bild;
+function Bild({ brett, zahlen, stand, onStand }: { brett: ZahlenBrett; zahlen: (number | null)[]; stand: BrettProps<ZahlenBrett>["stand"]; onStand: BrettProps<ZahlenBrett>["onStand"] }): ReactNode {
+  const b = brett.bild, { texte } = stand;
   if (!b) return null;
+  const eigen = eigenesBild("zahlen", b.art), Eigen = eigen?.Bild as ComponentType<ZahlenBildProps<never>> | undefined;
+  if (Eigen) return <div className={"knb-bild" + (eigen!.verhaeltnis ? " passt" : "")} style={eigen!.verhaeltnis ? { aspectRatio: eigen!.verhaeltnis } : undefined}><Eigen bild={b as never} brett={brett} zahlen={zahlen} v={versuch(brett, stand)} onStand={onStand} /></div>;
   if (b.art === "teich") return null;
   if (b.art === "maschine") return <div className="knb-bild passt" style={{ aspectRatio: "10 / 4.8" }}><MaschinenBild regel={b.maschine} text={texte[0]} stellen={stellenVon(brett, 0)} /></div>;
   if (b.art === "wuerfel") return <div className="knb-bild"><WuerfelBild kanten={b.kanten} kleine={b.kleine} zahlen={zahlen} /></div>;
   if (b.art === "folge") return <div className="knb-bild"><FolgenBild linien={b.linien} stellen={b.stellen} zahlen={zahlen} /></div>;
+  if (b.art !== "automat") return null;
   return <div className="knb-bild passt" style={{ aspectRatio: `10 / ${b.von === undefined ? 2.9 : 5.2}` }}><AutomatBild zaehler={zahlen[0]} nenner={zahlen[1]} von={b.von} bis={b.bis} /></div>;
 }
 
@@ -37,25 +44,30 @@ function Halteknopf({ tun, aus, name, children }: { tun: () => void; aus: boolea
 
 const SCHALTER: Record<number, string> = { 1: "einsetzen", 0: "nichts", [-1]: "abschneiden" };
 
-export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettProps<ZahlenBrett>) {
+/** lässt sich dieses Feld mit den Tasten füllen? (kein Schloss, nicht nur Knöpfe) */
+const tippbar = (feld: ZahlFeld): boolean => !nurKnoepfe(feld) && feld.fest === undefined;
+
+export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel, formeln }: BrettProps<ZahlenBrett>) {
   const { felder } = brett, spielt = !!onStand, bild = brett.bild;
-  const [aktiv, setAktiv] = useState(0);
+  const [aktiv, setAktiv] = useState(() => Math.max(0, felder.findIndex((feld) => feld.fest === undefined)));
   const zahlen = stand.texte.map(feldZahl);
   /** neu angetipptes Feld: die nächste Ziffer ersetzt die alte Zahl */
   const frisch = useRef(true);
-  const mitTasten = felder.some((feld) => !nurKnoepfe(feld));
+  const mitTasten = felder.some(tippbar), mitKomma = felder.some((feld) => feld.komma && !feld.vorn && tippbar(feld)), mitVorzeichen = felder.some((feld) => feld.vorzeichen && tippbar(feld));
   const druecke = (taste: string) => {
-    if (!onStand || nurKnoepfe(felder[aktiv])) return;
+    if (!onStand || !tippbar(felder[aktiv])) return;
     // eine fertige Zahl mit fester Stellenzahl wird mit der nächsten Ziffer neu begonnen
     const neu = frisch.current || (felder[aktiv].genau && stand.texte[aktiv].length >= stellenVon(brett, aktiv));
-    const vorher = neu && /^\d$/.test(taste) ? tippe(brett, stand, aktiv, "leer") : stand;
+    const vorher = neu && /^[\d,]$/.test(taste) ? tippe(brett, stand, aktiv, "leer") : stand;
     frisch.current = false;
     onStand(tippe(brett, vorher, aktiv, taste));
   };
   const waehle = (i: number) => { setAktiv(i); frisch.current = true; };
   const stelle = (i: number, wert: number) => { if (!onStand) return; waehle(i); onStand(stelleZahl(brett, stand, i, wert)); };
   /** Minus und Plus: von einem leeren Feld geht es an den Anfang des Bereichs */
-  const schritt = (i: number, um: 1 | -1) => (zahlen[i] === null ? Math.max(felder[i].von ?? 0, um) : zahlen[i]! + um);
+  const schritt = (i: number, um: 1 | -1) => naechsterWert(felder[i], stand.texte[i], um);
+  /** Pfeiltasten: nächstes Feld ohne Schloss */
+  const weiter = (um: 1 | -1) => { for (let k = 1; k <= felder.length; k++) { const i = (aktiv + um * k + felder.length * k) % felder.length; if (felder[i].fest === undefined) { waehle(i); return; } } };
   const taste = useRef<(e: KeyboardEvent) => void>(() => {});
   taste.current = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("[role=dialog]")) return;
@@ -64,8 +76,11 @@ export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettP
     else if (/^\d$/.test(e.key)) druecke(e.key);
     else if (e.key === "Backspace" && nurKnoepfe(felder[aktiv])) stelle(aktiv, 0);
     else if (e.key === "Backspace") druecke("weg");
+    else if ((e.key === "," || e.key === ".") && felder[aktiv].komma) druecke(",");
+    else if (e.key === "-" && felder[aktiv].vorzeichen && tippbar(felder[aktiv])) druecke("vz");
     else if (stellbar && ["ArrowUp", "ArrowDown", "+", "-"].includes(e.key)) { const um = e.key === "ArrowUp" || e.key === "+" ? 1 : -1; if (kannStellen(brett, stand, aktiv, schritt(aktiv, um))) stelle(aktiv, schritt(aktiv, um)); }
-    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") waehle((aktiv + (e.key === "ArrowRight" ? 1 : felder.length - 1)) % felder.length);
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") weiter(e.key === "ArrowRight" ? 1 : -1);
+    else if (brett.gruppen && (e.key === "ArrowUp" || e.key === "ArrowDown")) weiter(e.key === "ArrowDown" ? 1 : -1);
     else return;
     e.preventDefault();
   };
@@ -89,10 +104,13 @@ export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettP
   const zeigt = (text: string) => text.replace("-", "−");
   const eingabe = (i: number) => {
     const feld = felder[i], text = stand.texte[i], n = stellenVon(brett, i), name = `${feld.titel ?? feld.name}: ${text ? zeigt(text) : "leer"}`;
-    const inhalt = feld.genau
+    const inhalt = feld.vorn
+      ? <><span className="knb-ziffern knb-vorn-null">{(text.startsWith("-") ? "−" : "") + feld.vorn}</span><span className="knb-zellen">{Array.from({ length: feld.komma ?? 2 }, (_, k) => { const nach = text.split(",")[1] ?? ""; return <span key={k} className={"knb-ziffer" + (spielt && aktiv === i && k === Math.min(nach.length, (feld.komma ?? 2) - 1) ? " dran" : "")}>{nach[k] ?? ""}</span>; })}</span>{feld.einheit && <span className="knb-einheit">{feld.einheit}</span>}</>
+      : feld.genau
       ? <span className="knb-zellen">{Array.from({ length: n }, (_, k) => <span key={k} className={"knb-ziffer" + (spielt && aktiv === i && k === (text.length >= n ? 0 : text.length) ? " dran" : "")}>{text[k] ?? ""}</span>)}</span>
       : <><span className="knb-ziffern" style={{ minWidth: `${Math.min(n, 3) * 0.62}em` }}>{zeigt(text)}</span>{feld.einheit && <span className="knb-einheit">{feld.einheit}</span>}</>;
-    const klasse = "knb-eingabe" + (feld.genau ? " genau" : "") + (spielt && aktiv === i && mitTasten ? " aktiv" : "");
+    if (feld.fest !== undefined) return <div className="knb-eingabe fest" role="img" aria-label={`${name}, fest`}>{inhalt}<Lock className="knb-feldschloss" aria-hidden="true" /></div>;
+    const klasse = "knb-eingabe" + (feld.genau || feld.vorn ? " genau" : "") + (spielt && aktiv === i && mitTasten ? " aktiv" : "");
     if (!spielt || nurKnoepfe(feld)) return <div className={klasse} role="img" aria-label={name}>{inhalt}</div>;
     return <button type="button" className={klasse} aria-pressed={aktiv === i} aria-label={name} onClick={() => waehle(i)} data-keep-enter>{inhalt}</button>;
   };
@@ -105,8 +123,10 @@ export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettP
   };
 
   const block = mitTasten && (spielt || imSpiel) && (
-    <div className={"knb-tasten" + (spielt ? "" : " aus")} role="group" aria-label="Ziffern">
+    <div className={"knb-tasten" + (spielt ? "" : " aus") + (mitKomma || mitVorzeichen ? ` mit-${Number(mitKomma) + Number(mitVorzeichen)}` : "")} role="group" aria-label="Ziffern">
       {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((z) => <button key={z} type="button" className={`knb-taste z${z}`} onClick={() => druecke(z)} data-keep-enter>{z}</button>)}
+      {mitKomma && <button type="button" className="knb-taste komma" aria-label="Komma" disabled={!felder[aktiv].komma || !!felder[aktiv].vorn} onClick={() => druecke(",")} data-keep-enter>,</button>}
+      {mitVorzeichen && <button type="button" className="knb-taste vz" aria-label="Vorzeichen wechseln" disabled={!felder[aktiv].vorzeichen} onClick={() => druecke("vz")} data-keep-enter>±</button>}
       <button type="button" className="knb-taste weg" aria-label="Letzte Ziffer löschen" onClick={() => druecke("weg")} data-keep-enter><Delete size={24} aria-hidden="true" /></button>
     </div>
   );
@@ -148,11 +168,21 @@ export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettP
   }
 
   const bruch = brett.form === "bruch", senkrecht = felder.length > 3;
+  const nummer = (name: string) => felder.findIndex((feld) => feld.name === name);
+  const gruppe = (g: FeldGruppe, i: number) => {
+    if (typeof g === "string") return <span key={i} className="knb-zwischen"><MathView tex={termTex(g)} inline big /></span>;
+    const namen = feldNamen(g).map(nummer);
+    return (
+      <div key={i} className={"knb-feldgruppe" + (namen.length > 1 ? " knb-bruchfeld" : "")} role="group" aria-label={namen.length > 1 ? "Bruch" : undefined}>
+        {namen.map((n, k) => <div key={n} className="knb-feld">{k > 0 && <span className="knb-bruchstrich" aria-hidden="true" />}{mitStufen(n)}{felder[n].titel && namen.length === 1 && <span className="knb-feldname">{felder[n].titel}</span>}</div>)}
+      </div>
+    );
+  };
   return (
-    <div className={"knb knb-zahlen" + (bild ? ` mit-bild kb-${bild.art}` : "") + (mitTasten ? "" : " ohne-tasten") + (zettel ? " mit-zettel" : "") + (felder.some((f) => f.stell) ? " mit-stufen" : "")}>
+    <div className={"knb knb-zahlen" + (bild ? ` mit-bild kb-${bild.art}` : "") + (mitTasten ? "" : " ohne-tasten") + (zettel ? " mit-zettel" : "") + (formeln ? " mit-formeln" : "") + (felder.some((f) => f.stell) ? " mit-stufen" : "")}>
       <div className="knb-zahlenteil">
-        <Bild brett={brett} zahlen={zahlen} texte={stand.texte} />
-        <div className={"knb-felder" + (bruch ? " bruch" : "")} role="group" aria-label="Zahlen">
+        <Bild brett={brett} zahlen={zahlen} stand={stand} onStand={onStand} />
+        {brett.gruppen ? <div className="knb-felder gruppen" role="group" aria-label="Zahlen">{brett.gruppen.map(gruppe)}</div> : <div className={"knb-felder" + (bruch ? " bruch" : "") + (mitKomma || mitVorzeichen ? " umbruch" : "")} role="group" aria-label="Zahlen">
           {felder.map((feld, i) => (
             <div key={i} className="knb-feldgruppe">
               {bruch && i === 1 && <span className="knb-bruchstrich" aria-hidden="true" />}
@@ -166,7 +196,7 @@ export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettP
             </div>
           ))}
           {brett.danach && <span className="knb-zwischen">{brett.danach}</span>}
-        </div>
+        </div>}
       </div>
       {(block || zettel) && (
         <div className="knb-rechts">
@@ -174,7 +204,7 @@ export function ZahlenAnsicht({ brett, stand, onStand, imSpiel, zettel }: BrettP
           {zettel && (
             <div className="knb-notizen" role="group" aria-label={zettel.titel}>
               <span className="knb-notiztitel">{zettel.titel}</span>
-              <ol>{[...zettel.zeilen].reverse().map((zeile, i) => <li key={zettel.zeilen.length - i} className="knb-notiz">{bild?.art === "automat" ? <RichText text={zeile} /> : zeile}</li>)}</ol>
+              <ol style={formeln ? { "--zeilen": Math.min(4, zettel.hoechstens ?? 4) } as CSSProperties : undefined}>{[...zettel.zeilen].reverse().map((zeile, i) => <li key={zettel.zeilen.length - i} className="knb-notiz">{bild?.art === "automat" ? <RichText text={zeile} /> : <Satz text={zeile} formeln={formeln} />}</li>)}</ol>
             </div>
           )}
         </div>

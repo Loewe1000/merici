@@ -1,0 +1,7 @@
+/* Kartenbilder „duellwuerfel“ und „duelltafel“ */
+.knb-duell .rot, .knb-duell.rot { --ton: var(--accent-2); } .knb-duell .blau, .knb-duell.blau { --ton: var(--draw-1); } .knb-duell .gruen, .knb-duell.gruen { --ton: #3f9a54; }
+.knb-duell text { font-family: inherit; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.knb-duell .feld { fill: color-mix(in srgb, var(--ton) 14%, var(--surface)); stroke: var(--ton); stroke-width: 3; }
+.knb-duell .wuerfel { fill: var(--ton); } .knb-duell .oben { fill: color-mix(in srgb, var(--ton) 60%, #fff); } .knb-duell .seite { fill: color-mix(in srgb, var(--ton) 75%, #000); } .knb-duell .hell { fill: #fff; }
+.knb-duell .zelle { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; } .knb-duell .zelle.rot, .knb-duell .zelle.blau, .knb-duell .zelle.gruen { fill: color-mix(in srgb, var(--ton) 26%, var(--surface)); stroke: var(--ton); }
+.knb-duell .marke { fill: var(--ton); } .knb-duell text.offen, .knb-duell .offen text { fill: var(--muted); font-weight: 600; }

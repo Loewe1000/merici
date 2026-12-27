@@ -1,0 +1,16 @@
+/* Kreise legen: Zirkelkarte mit Kreuz */
+.knb-kreise .kreis { fill: none; stroke: var(--draw-1); stroke-opacity: .75; }
+.knb-kreise .kreis.neu { stroke-opacity: 1; }
+.knb-kreise .kreis.trifft { stroke: var(--knb-gruen); stroke-opacity: 1; }
+.knb-kreise .vorschau { fill: var(--accent); fill-opacity: .05; stroke: var(--accent); }
+.knb-kreise .punkt { fill: var(--surface); stroke: var(--draw-1-text); }
+.knb-kreise .punkt.fest { fill: var(--ink); stroke: var(--surface); }
+.knb-kreise .punkt.mitte { fill: var(--accent); stroke: var(--accent); }
+.knb-kreise text { fill: var(--ink); stroke: var(--surface); paint-order: stroke; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.knb-kreise .ziel path { fill: none; stroke: var(--knb-rot); }
+.knb-kreise .ziel .schein { fill: var(--knb-gruen); fill-opacity: .14; stroke: var(--knb-gruen); }
+.knb-kreise .zirkel line { stroke: var(--draw-2); stroke-linecap: round; }
+.knb-kreise .zirkel circle { fill: var(--draw-2); }
+.knb-kreise .tipp { fill: none; stroke: var(--hint); }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-kreise .knb { --u-max: 130px; }

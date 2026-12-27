@@ -17,7 +17,9 @@ export interface BrettProps<B extends Brett> {
   /** gelöst: Teile mit erst: "geloest" erscheinen */
   geloest?: boolean;
   /** Zettel mit den letzten Versuchen */
-  zettel?: { titel: string; zeilen: readonly string[] };
+  zettel?: { titel: string; zeilen: readonly string[]; hoechstens?: number };
+  /** Texte mathematisch setzen (raetsel.formeln) */
+  formeln?: boolean;
 }
 
 /** Maße eines Bretts für die Größe in Einheiten (knobel.css rechnet daraus --u) */

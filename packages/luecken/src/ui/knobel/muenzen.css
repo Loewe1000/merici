@@ -1,0 +1,51 @@
+/* Münzen und Automaten (MuenzenAnsicht.tsx). Münzen und Automat haben eigene Töne, damit sie in Hell und Dunkel wie Metall aussehen. */
+.knb-muenzen { --m: clamp(48px, min(9.6cqw, 11.5cqh), 96px); --gold: #e0b650; --goldrand: #a87b1c; --silber: #dcdfe2; --silberrand: #8b9398; --kupfer: #d18a63; --kupferrand: #99552f; --gehaeuse: color-mix(in srgb, var(--draw-1) 22%, var(--surface)); width: 100%; height: 100%; gap: clamp(12px, 4.4cqh, 44px); }
+.mz-muenze { display: block; width: 100%; height: 100%; }
+.mz-muenze circle { stroke-width: 2.5; }
+.mz-muenze .rand { fill: var(--gold); stroke: var(--goldrand); }
+.mz-muenze .riffel { fill: none; stroke: var(--goldrand); stroke-width: 2; stroke-dasharray: 2 4; opacity: .7; }
+.mz-muenze .kern { fill: var(--silber); stroke: var(--silberrand); }
+.mz-muenze.m200 .rand { fill: var(--silber); stroke: var(--silberrand); } .mz-muenze.m200 .kern { fill: var(--gold); stroke: var(--goldrand); }
+.mz-muenze.m5 .rand { fill: var(--kupfer); stroke: var(--kupferrand); } .mz-muenze.m5 .riffel { stroke: var(--kupferrand); }
+.mz-muenze text { text-anchor: middle; fill: #2a2413; font-weight: 750; }
+.mz-muenze .wert { font-size: 45px; dominant-baseline: central; } .mz-muenze .art { font-size: 20px; dominant-baseline: central; font-weight: 700; }
+.mz-muenze:not(.m200, .m100) .wert { font-size: 43px; }
+.mz-muenze.m200 .wert, .mz-muenze.m100 .wert { font-size: 42px; transform: translateY(-9px); } .mz-muenze.m200 .art, .mz-muenze.m100 .art { font-size: 19px; }
+
+.mz-automaten { flex: none; width: 100%; display: flex; justify-content: center; gap: clamp(8px, 3cqw, 36px); }
+.mz-automat { position: relative; display: flex; flex-direction: column; gap: clamp(8px, 1.8cqh, 16px); padding: clamp(8px, 1.6cqh, 16px) clamp(8px, 1.6cqw, 18px); border: 2px solid color-mix(in srgb, var(--draw-1) 45%, var(--line)); border-radius: 16px; background: var(--gehaeuse); }
+.mz-automat.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.mz-automat.ziel { border-color: var(--accent); }
+.zwei .mz-automat { flex: 0 1 calc(var(--m) * 3.4 + 40px); min-width: 0; }
+.mz-waehlen { position: absolute; inset: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.mz-kopf { display: flex; align-items: stretch; gap: 10px; pointer-events: none; }
+.mz-fenster { flex: none; display: grid; place-items: center; width: calc(var(--m) * 1.25); border-radius: 10px; background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--draw-1) 40%, var(--line)); }
+.mz-ware { width: 64%; height: auto; max-height: calc(var(--m) * 1.15); }
+.mz-ware .tuete { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .mz-ware .etikett { fill: #e69f00; } .mz-ware .frucht { fill: #fff3d0; } .mz-ware .halm { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.mz-ware .brezel { fill: none; stroke: #a8642b; stroke-width: 8; stroke-linecap: round; }
+.mz-anzeige { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: center; gap: 2px 12px; padding: 7px 12px; border-radius: 10px; background: #24322f; color: #e9f6ec; font-size: clamp(16px, min(2.7cqw, 3.6cqh), 30px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mz-anzeige small { font-size: .78em; color: #b6cabf; } .mz-anzeige b { font-weight: 700; justify-self: end; }
+.zwei .mz-anzeige { grid-template-columns: 1fr; gap: 0; padding: 5px 9px; } .zwei .mz-anzeige b { justify-self: start; } .zwei .mz-fenster { width: calc(var(--m) * .95); }
+.mz-schlitze { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: center; gap: clamp(5px, 1cqw, 12px); }
+.mz-schlitz { position: relative; display: grid; place-items: center; width: var(--m); height: var(--m); padding: 0; border: 0; background: none; }
+.mz-schlitz > i { width: 78%; height: 78%; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--ink) 38%, transparent); background: color-mix(in srgb, var(--surface) 50%, transparent); }
+.zwei .mz-schlitz:not(.belegt) { pointer-events: none; }
+.mz-schlitz.belegt { animation: knb-rastet .18s ease-out; z-index: 1; }
+button.mz-schlitz, button.mz-stueck { cursor: pointer; }
+.knobel-brettfeld button.mz-schlitz, .knobel-brettfeld button.mz-stueck { touch-action: none; }
+.mz-schale { pointer-events: none; display: flex; justify-content: center; align-items: center; gap: 4px; min-height: calc(var(--m) * .84); padding: 3px 8px; border-radius: 8px 8px 16px 16px; background: color-mix(in srgb, var(--ink) 22%, var(--gehaeuse)); }
+.mz-hinweis { font-size: clamp(14px, min(2.2cqw, 3cqh), 24px); color: var(--ink); opacity: .78; }
+.mz-faellt { width: calc(var(--m) * .76); height: calc(var(--m) * .76); }
+
+.mz-beutel { flex: none; display: grid; grid-template-columns: repeat(var(--alle), auto); justify-content: center; gap: clamp(3px, .8cqw, 10px); padding: clamp(8px, 1.8cqh, 16px) clamp(10px, 2cqw, 22px); border-radius: 18px 18px 30px 30px; background: color-mix(in srgb, var(--holz) 26%, var(--surface)); border: 2px solid var(--holz); }
+.mz-fach { width: var(--m); height: var(--m); display: grid; }
+.mz-fach.weg::before { content: ""; margin: 12%; border-radius: 50%; background: color-mix(in srgb, var(--holz) 26%, transparent); }
+.mz-stueck { position: relative; padding: 0; border: 0; background: none; display: block; animation: knb-da .16s ease-out; }
+@container knobelbrett (max-aspect-ratio: 1/1) {
+  .mz-beutel { grid-template-columns: repeat(var(--je), auto); }
+  .mz-automat:only-child { width: min(100%, 560px); }
+}
+
+.knb-lesen .knb-muenzen { --m: 40px; height: auto; align-items: flex-start; gap: 12px; max-width: 420px; }
+.knb-lesen .mz-automaten { justify-content: flex-start; }
+.knb-lesen .mz-anzeige { font-size: 15px; } .knb-lesen .mz-hinweis { font-size: 13px; }

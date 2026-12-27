@@ -1,0 +1,24 @@
+/* Buchstabe auf einer Karte, der an gelegten Achsen umklappt */
+.knb-spiegeln .wiese { fill: var(--surface); }
+.knb-spiegeln .teich rect { fill: color-mix(in srgb, var(--draw-1) 38%, var(--surface)); }
+.knb-spiegeln .teich path { fill: none; stroke: var(--draw-1-text); stroke-linecap: round; }
+.knb-spiegeln .karte path { fill: none; stroke-width: .3; stroke-linejoin: round; stroke-linecap: round; }
+.knb-spiegeln .karte.umriss rect { fill: var(--draw-mark); fill-opacity: .16; stroke: var(--ink); stroke-dasharray: .2 .13; }
+.knb-spiegeln .karte.umriss path { stroke: var(--ink); stroke-opacity: .24; }
+.knb-spiegeln .karte.umriss.da rect { stroke: var(--knb-gruen); fill: var(--knb-gruen); }
+.knb-spiegeln .karte.abdruck rect { fill: var(--draw-1); fill-opacity: .05; stroke: var(--draw-1); stroke-opacity: .35; }
+.knb-spiegeln .karte.abdruck path { stroke: var(--draw-1); stroke-opacity: .28; }
+.knb-spiegeln .karte.jetzt rect { fill: var(--draw-1-fill); fill-opacity: .9; stroke: var(--draw-1-text); }
+.knb-spiegeln .karte.jetzt path { stroke: var(--draw-1-text); }
+.knb-spiegeln .karte.jetzt.da rect { fill: var(--good-soft); stroke: var(--knb-gruen); }
+.knb-spiegeln .karte.jetzt.da path { stroke: var(--knb-gruen); }
+.knb-spiegeln .karte.nein rect { fill: none; stroke: var(--knb-rot); stroke-dasharray: .16 .12; }
+.knb-spiegeln .karte.nein path { stroke: none; }
+.knb-spiegeln .achse { stroke: var(--draw-2-text); stroke-linecap: round; }
+.knb-spiegeln .achse.an { stroke: var(--accent-2); }
+.knb-spiegeln .achse.vor { stroke: var(--accent); }
+.knb-spiegeln .achse.tipp { stroke: var(--hint); }
+.knb-spiegeln .achse.nein { stroke: var(--knb-rot); }
+.knb-spiegeln .anfang { fill: var(--accent); }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-spiegeln .knb { --u-max: 140px; }

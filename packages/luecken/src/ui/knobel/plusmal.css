@@ -1,0 +1,18 @@
+/* Form „plusmal“ (PlusmalAnsicht.tsx) */
+.knb-plusmal { gap: 18px; }
+.knb-zweizeilen { flex: 0 1 auto; width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: clamp(8px, 2cqh, 20px); }
+.knb-rechenzeile { display: flex; align-items: center; justify-content: center; min-height: 108px; font-size: clamp(1.45rem, 5.6cqw, 2.8rem); font-family: var(--mm-font); }
+.knb-rechenzeile.r1 { min-height: 2.9em; }
+.knb-rechenzeile .glied { display: inline-flex; align-items: center; } .knb-rechenzeile .op { padding: 0 .32em; }
+.knb-rechenzeile .ergebnis { min-width: 2.1em; display: inline-flex; justify-content: center; } .knb-rechenzeile .offen { color: var(--muted); }
+.knb-kasten { min-width: max(1.75em, 46px); height: 48px; padding: 0 .2em; display: inline-grid; place-items: center; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; } button.knb-kasten { cursor: pointer; }
+.knb-kasten.aktiv { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.knb-bruchkasten { display: inline-grid; justify-items: center; gap: 5px; } .knb-bruchkasten i { width: 100%; height: 3px; border-radius: 2px; background: var(--ink); } .knb-bruchkasten .nenner { height: 44px; display: grid; place-items: center; }
+.knb-leerkasten { width: 1.3em; height: 1.3em; border: 2px dashed var(--line-strong); border-radius: 8px; }
+.knb-vergleich { display: grid; grid-template-columns: minmax(0, 1fr) 60px; align-items: center; gap: 12px; height: 80px; padding: 0 10px 0 14px; border-radius: 14px; background: var(--surface-2); }
+.knb-vergleich .balken { display: grid; gap: 5px; border-left: 3px solid var(--ink); padding: 3px 0; } .knb-vergleich .balken i { display: block; height: 25px; border-radius: 0 5px 5px 0; transition: width .22s ease-out; } .knb-vergleich .b0 { background: var(--draw-1); } .knb-vergleich .b1 { background: repeating-linear-gradient(135deg, var(--draw-2) 0 7px, color-mix(in srgb, var(--draw-2) 70%, var(--surface)) 7px 11px); }
+.knb-vergleich .gross { font-family: var(--mm-font); font-size: 2.5rem; line-height: 1; text-align: center; animation: knb-da .18s ease-out; } .knb-vergleich .gleich { color: var(--good); }
+.knb-rechenzeile.r0 .ergebnis { color: var(--draw-1-text, var(--ink)); } .knb-rechenzeile.r1 .ergebnis { color: var(--draw-2-text, var(--ink)); }
+@media (prefers-reduced-motion: reduce) { .knb-vergleich .balken i { transition: none; } }
+@container knobelbrett (max-width: 620px) { .knb-rechenzeile { min-height: 104px; } .knb-vergleich { height: 54px; } .knb-vergleich .balken i { height: 17px; } .knb-plusmal { gap: 12px; } .knb-rechenzeile .op { padding: 0 .22em; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-zweizeilen { max-width: 760px; } .knb-rechenzeile { font-size: 3rem; min-height: 150px; } .knb-kasten { height: 64px; } .knb-bruchkasten .nenner { height: 60px; } .knb-vergleich { height: 108px; } .knb-vergleich .balken i { height: 34px; } .knb-vergleich .gross { font-size: 3.4rem; } }

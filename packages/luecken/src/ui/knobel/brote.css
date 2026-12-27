@@ -1,0 +1,37 @@
+/* Form „brote“ (BroteAnsicht.tsx) */
+.knb-brote { gap: 6px; }
+.knb-brote .laib { fill: color-mix(in srgb, var(--papier) 82%, var(--holz)); stroke: var(--holz); stroke-width: 1.5; }
+.knb-brote .schnitt { stroke: var(--surface); fill: none; }
+.knb-brote .fort { fill: var(--surface); }
+.knb-brote .uebrig { fill: none; stroke: var(--accent-2); stroke-width: 3; stroke-dasharray: 5 3; }
+.knb-brote .uebrig.klein { fill: color-mix(in srgb, var(--accent-2) 45%, transparent); stroke-width: 1.4; stroke-dasharray: none; }
+.knb-brote .teller { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.knb-brote .knb-zeichnung text.leise { fill: var(--muted); font-weight: 600; }
+.knb-brotvorrat { flex: none; width: 100%; max-width: 760px; height: 30px; display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 600; }
+.knb-brotvorrat .laibe { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 3px; } .knb-brotvorrat .laibe i { width: 14px; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--papier) 82%, var(--holz)); border: 1px solid var(--holz); }
+.knb-brotsorten { flex: 0 1 auto; width: 100%; max-width: 760px; display: grid; grid-auto-rows: minmax(0, 74px); gap: 4px; min-height: 0; }
+.knb-brotsorte { display: grid; grid-template: "bruch reihe stufen" minmax(0, 1fr) "bruch zahl stufen" auto / 34px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 2px 4px 2px 6px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); min-height: 0; }
+.knb-brotsorte.fehlt { border-color: var(--accent-2); }
+.knb-brotbruch { grid-area: bruch; font-size: 1.08rem; text-align: center; }
+.knb-brotreihe.knb-zeichnung { grid-area: reihe; height: 100%; min-height: 20px; }
+.knb-brotzahl { grid-area: zahl; font-size: .86rem; line-height: 1.25; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.knb-brotsorte .knb-stufen { grid-area: stufen; gap: 2px; } .knb-brotsorte .knb-stufe { width: 44px; height: 44px; }
+.knb-brotwert { min-width: 1.45em; text-align: center; font-size: 1.35rem; font-variant-numeric: tabular-nums; animation: knb-da .16s ease-out; }
+.knb-tellerzeile { flex: 1 1 96px; min-height: 92px; max-height: 190px; width: 100%; max-width: 760px; display: flex; gap: 10px; align-items: stretch; }
+.knb-brotteller.knb-zeichnung { height: auto; }
+.knb-brotzettel { flex: none; min-width: 132px; padding: 4px 10px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--hint-soft)); border: 1px solid var(--line); }
+.knb-brotzettel ol { list-style: none; margin: 0; padding: 0; } .knb-brotzettel li { height: 2.15em; display: flex; align-items: center; font-size: .92rem; }
+.knb-brotzettel .knb-notiztitel { font-size: .85rem; }
+.knb-lesen .knb-brotsorten { grid-auto-rows: 60px; } .knb-lesen .knb-brotreihe.knb-zeichnung { height: 100%; } .knb-lesen .knb-tellerzeile { flex: none; height: 110px; } .knb-lesen .knb-brotteller.knb-zeichnung { flex: 1; height: 100%; }
+@container knobelbrett (min-width: 621px) {
+  .knb-brotsorte.ohne .knb-brotzahl { grid-row: 1 / 3; }
+  .knb-brotsorte { grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 14px; padding: 4px 10px; } .knb-brotbruch { font-size: 1.35rem; } .knb-brotzahl { font-size: 1rem; }
+  .knb-brotsorte .knb-stufe { width: 48px; height: 48px; } .knb-brotwert { font-size: 1.7rem; } .knb-brotvorrat { font-size: 1.15rem; } .knb-brotvorrat .laibe i { width: 20px; height: 13px; }
+  .knb-brotzettel { min-width: 190px; } .knb-brotzettel li { font-size: 1.1rem; } .knb-brotzettel .knb-notiztitel { font-size: .95rem; }
+}
+@container knobelbrett (max-width: 620px) {
+  .knb-brotsorten { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 66px; gap: 4px; }
+  .knb-brotsorte { grid-template: "bruch stufen stufen" 44px "zahl zahl reihe" 17px / 26px auto minmax(0, 1fr); column-gap: 6px; padding: 0 4px 0 8px; } .knb-brotsorte .knb-stufen { justify-self: end; }
+  .knb-brotzahl { font-size: .82rem; line-height: 1; } .knb-brotreihe.knb-zeichnung { min-height: 0; height: 15px; }
+}
+@media (min-width: 1500px) and (min-height: 900px) { .knb-brote > * { max-width: 860px; } .knb-brotsorten { grid-auto-rows: minmax(0, 88px); } .knb-brotzahl { font-size: 1.2rem; } .knb-brotbruch { font-size: 1.6rem; } }

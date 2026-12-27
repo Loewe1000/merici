@@ -1,0 +1,46 @@
+/* Gefaltetes Blatt (art „faltblatt“): zwei Zeichnungen, quer nebeneinander, hoch untereinander */
+.knb-faltblatt.knb { width: 100%; height: 100cqh; display: grid; grid-template: minmax(0, auto) 28px / minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px 26px; align-content: center; justify-items: center; }
+.knb-faltblatt figure { display: contents; }
+.knb-faltblatt svg { display: block; width: 100%; height: 100%; max-height: min(590px, 100cqh - 40px); min-height: 0; align-self: center; touch-action: manipulation; grid-row: 1; }
+.knb-faltblatt figcaption { grid-row: 2; height: 28px; line-height: 28px; font-size: 1.05rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.knb-faltblatt .gefaltet > * { grid-column: 1; } .knb-faltblatt .offen > * { grid-column: 2; }
+.knb-faltblatt .rest { color: var(--ink); padding: 0 10px; border-radius: 8px; }
+.knb-faltblatt .rest.voll { background: var(--hint-soft); animation: knb-faltblatt-nein .3s ease-out; }
+@keyframes knb-faltblatt-nein { 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }
+.knb-faltblatt { --blatt: #fbf3de; --blattrand: #b59b63; --faltton: #8a6d2f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-faltblatt { --blatt: #d9cba6; --blattrand: #8d7a4d; --faltton: #6b5322; } }
+:root[data-theme="dark"] .knb-faltblatt { --blatt: #d9cba6; --blattrand: #8d7a4d; --faltton: #6b5322; }
+.knb-faltblatt .lage { fill: color-mix(in srgb, var(--blatt) 88%, #7a6330); stroke: var(--blattrand); stroke-width: .02; }
+.knb-faltblatt .unter { fill: var(--surface); }
+.knb-faltblatt .griff { fill: transparent; }
+.knb-faltblatt .blatt { fill: var(--blatt); stroke: color-mix(in srgb, var(--blattrand) 55%, var(--blatt)); stroke-width: .02; }
+.knb-faltblatt .raus .blatt { fill: color-mix(in srgb, var(--ink) 22%, var(--surface)); }
+.knb-faltblatt .schnitt { fill: none; stroke: var(--ink); stroke-width: .045; stroke-dasharray: .13 .09; }
+.knb-faltblatt .stern { fill: var(--draw-2); stroke: #7a4d00; stroke-width: .03; stroke-linejoin: round; }
+.knb-faltblatt .rand { fill: none; stroke: var(--blattrand); stroke-width: .035; }
+.knb-faltblatt .falte, .knb-faltblatt .rand, .knb-faltblatt .stern { pointer-events: none; }
+.knb-faltblatt .falte { fill: none; stroke: var(--faltton); stroke-width: .15; stroke-linecap: round; stroke-linejoin: round; }
+.knb-faltblatt g[role="button"] { cursor: pointer; }
+.knb-faltblatt .kaestchen:focus-visible { outline: none; }
+.knb-faltblatt .kaestchen:focus-visible .griff { stroke: var(--focus); stroke-width: .16; }
+@media (hover: hover) { .knb-faltblatt g[role="button"]:not(.raus):hover .blatt { fill: color-mix(in srgb, var(--draw-1) 18%, var(--blatt)); } }
+.knb-faltblatt .papier { fill: var(--blatt); }
+.knb-faltblatt .klappt .papier { fill: color-mix(in srgb, var(--blatt) 86%, #7a6330); }
+.knb-faltblatt .teil.t1 { fill: color-mix(in srgb, var(--draw-1) 38%, var(--blatt)); } .knb-faltblatt .teil.t2 { fill: color-mix(in srgb, var(--draw-2) 42%, var(--blatt)); } .knb-faltblatt .teil.t3 { fill: color-mix(in srgb, #2f7d4f 38%, var(--blatt)); }
+.knb-faltblatt .offen svg { background: color-mix(in srgb, var(--ink) 22%, var(--surface)); border-radius: 8px; }
+.knb-faltblatt .falten path { fill: none; stroke: var(--faltton); stroke-width: .05; stroke-dasharray: .22 .16; stroke-opacity: .7; }
+.knb-faltblatt .blass { fill: color-mix(in srgb, var(--blatt) 60%, var(--surface)); }
+.knb-faltblatt .hier { fill: var(--blatt); stroke: var(--faltton); stroke-width: .1; stroke-linejoin: round; }
+.knb-faltblatt .pfeile path { fill: none; stroke: #4a3b17; stroke-width: .13; stroke-linecap: round; stroke-linejoin: round; }
+.knb-faltblatt text { text-anchor: middle; dominant-baseline: central; font-weight: 750; font-variant-numeric: tabular-nums; }
+.knb-faltblatt .loecher text { fill: var(--ink); } .knb-faltblatt .teile text { fill: #2b2412; }
+.knb-faltblatt .offen.alt svg { opacity: .45; }
+.knb-faltblatt .offen > svg { height: auto; aspect-ratio: calc((2 * var(--s) + .6) / (2 * var(--z) + .6)); }
+@container knobelbrett (max-aspect-ratio: 11/10) {
+  .knb-faltblatt.knb { grid-template: minmax(0, 1.4fr) 26px minmax(0, 1fr) 26px / minmax(0, 1fr); gap: 2px; align-content: stretch; }
+  .knb-faltblatt .offen > * { grid-column: 1; } .knb-faltblatt .offen > svg { grid-row: 3; width: auto; height: 100%; aspect-ratio: calc((2 * var(--s) + .6) / (2 * var(--z) + .6)); max-width: 100%; } .knb-faltblatt .offen > figcaption { grid-row: 4; height: 26px; line-height: 26px; }
+}
+.knb-lesen .knb-faltblatt.knb { height: 240px; max-width: 460px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-faltblatt.knb { max-width: 1240px; margin: 0 auto; } .knb-faltblatt svg { max-height: 760px; } .knb-faltblatt figcaption { font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .knb-faltblatt .rest.voll { animation: none; } }
+.knb-lesen .knb-faltblatt .rest { visibility: hidden; } .knb-lesen .knb-faltblatt figcaption { font-size: .9rem; line-height: 1.15; white-space: normal; text-align: center; }

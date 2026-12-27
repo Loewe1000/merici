@@ -1,0 +1,18 @@
+/* Brettart „gruppen“ (GruppenAnsicht.tsx) */
+.knb-gruppen { gap: 4px; }
+.knb-gruppen .rot { --ton: var(--accent-2); } .knb-gruppen .blau { --ton: var(--draw-1); } .knb-gruppen .gelb { --ton: #d9a400; }
+.knb-gruppen .band { fill: color-mix(in srgb, var(--ton) 9%, var(--surface)); stroke: color-mix(in srgb, var(--ton) 55%, var(--line)); stroke-width: 1.6; }
+.knb-gruppen .offen .band { stroke: var(--accent); stroke-width: 2.6; stroke-dasharray: 7 5; cursor: pointer; } .knb-gruppen .hier .band { fill: var(--accent-soft); }
+.knb-gruppen .zeichen, .knb-gruppen .herkunft { fill: var(--ton); }
+.knb-gruppen .gruppe .leise { fill: var(--muted); font-weight: 550; } .knb-gruppen .knb-zeichnung .skala { fill: var(--muted); font-weight: 550; }
+.knb-gruppen .achse { stroke: var(--muted); stroke-width: 1.4; }
+.knb-gruppen .mittel { stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; } .knb-gruppen .alt { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 4 4; }
+.knb-gruppen .richtung.hoch { fill: var(--good); } .knb-gruppen .richtung.tief { fill: var(--accent-2); } .knb-gruppen .richtung.gleich { stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; }
+.knb-gruppen .kind { outline: none; } .knb-gruppen .kind[role=button] { cursor: pointer; touch-action: none; }
+.knb-gruppen .kind .ziel { fill: transparent; } .knb-gruppen .kopf { fill: color-mix(in srgb, var(--ton) 34%, var(--surface)); stroke: var(--ton); stroke-width: 2.2; }
+.knb-gruppen .kind.gewaehlt .kopf, .knb-gruppen .kind:focus-visible .kopf { stroke: var(--accent-strong); stroke-width: 4; } .knb-gruppen .marke { fill: var(--surface); stroke: var(--ton); stroke-width: 1.6; }
+.knb-gruppen .weich { transition: transform .28s ease-out; }
+.knobel-brettfeld .knb-gruppen .knb-zeichnung > svg { touch-action: none; }
+.knb-gruppensatz { flex: none; margin: 0; height: 1.7em; line-height: 1.7; font-weight: 650; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .knb-gruppen .weich { transition: none; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-gruppensatz { font-size: 1.35rem; } }

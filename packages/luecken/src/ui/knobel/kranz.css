@@ -1,0 +1,31 @@
+/* Fliesenkranz (art „kranz“) */
+.knb.knb-kranz { --u-max: 150px; }
+.knb-lesen .knb.knb-kranz { --u-max: 52px; }
+.knb-kranz .blatt { transition: transform .35s cubic-bezier(.3, .7, .3, 1); }
+.knb-kranz .fliese { stroke: var(--surface); stroke-width: .045; stroke-linejoin: round; fill-opacity: .9; }
+.knb-kranz .mitte { fill: var(--ink); fill-opacity: .72; }
+.knb-kranz .n3 { fill: var(--cat-1); } .knb-kranz .n4 { fill: var(--cat-2); } .knb-kranz .n5 { fill: var(--cat-5); } .knb-kranz .n6 { fill: var(--cat-3); } .knb-kranz .n8 { fill: #4f9a5b; } .knb-kranz .n12 { fill: #a98bd0; }
+.knb-kranz .fliese.gewaehlt { stroke: var(--accent); stroke-width: .09; }
+.knb-kranz .fliese.leer { opacity: .2; }
+.knb-kranz .fliese.gezogen { stroke: var(--accent); stroke-width: .06; fill-opacity: .75; pointer-events: none; }
+.knb-kranz .zuviel { fill: #d03a30; fill-opacity: .8; stroke: #7d140d; stroke-width: .045; stroke-linejoin: round; pointer-events: none; }
+.knb-kranz .probe { fill: var(--surface); fill-opacity: .55; stroke: #d03a30; stroke-width: .07; pointer-events: none; }
+.knb-kranz .probe.gut { stroke: var(--good); }
+.knb-kranz .punkt { fill: var(--surface); stroke: var(--muted); stroke-width: .035; stroke-dasharray: .09 .06; }
+.knb-kranz .hof { fill: transparent; }
+.knb-kranz .platz { cursor: pointer; }
+.knb-kranz .platz.lockt .punkt { stroke: var(--accent); fill: var(--accent-soft); stroke-dasharray: none; }
+.knb-kranz .platz.gewaehlt .punkt { fill: var(--accent); stroke: var(--accent); }
+.knb-kranz g:focus-visible { outline: none; }
+.knb-kranz .platz:focus-visible .hof, .knb-kranz .sorte:focus-visible .fach { stroke: var(--focus); stroke-width: .05; }
+.knb-kranz .stelle { fill: none; stroke: #ffe14d; stroke-width: .1; paint-order: stroke; filter: drop-shadow(0 0 .03px #000); pointer-events: none; animation: knb-kranz-blink .5s ease-in-out 3; }
+@keyframes knb-kranz-blink { 50% { opacity: .15; } }
+.knb-kranz .sorte { cursor: pointer; }
+.knb-kranz .fach { fill: var(--surface-2); stroke: transparent; stroke-width: .035; }
+.knb-kranz .sorte.gewaehlt .fach { fill: var(--accent-soft); stroke: var(--accent); }
+.knb-kranz .sorte.aus { opacity: .32; cursor: default; }
+.knb-kranz text { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-kranz .rest { margin: 4px 0 0; height: 28px; line-height: 28px; font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
+.knb-kranz .rest span { color: var(--muted); }
+@media (min-width: 1500px) and (min-height: 900px) { .knb.knb-kranz { --u-max: 190px; } .knb-kranz .rest { font-size: 1.35rem; } }
+@media (prefers-reduced-motion: reduce) { .knb-kranz .blatt { transition: none; } .knb-kranz .stelle { animation: none; } }

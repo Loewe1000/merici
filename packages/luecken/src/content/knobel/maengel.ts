@@ -1,10 +1,11 @@
 // Prüfung eines gebauten Rätsels (Selbsttest, Tests): Ist es lösbar, ist nichts geschenkt, verraten die Tipps nicht alles?
 import type { Task } from "../types";
+import { eigeneArt, eigeneForm } from "./arten";
 import { tippsVon, tippVerraet } from "./aufgabe";
-import { gleicherStand, leererStand, plaetzeVon, standPasst } from "./brett";
+import { gleicherStand, feldNamen, feldZahl, leererStand, naechsterWert, nurKnoepfe, plaetzeVon, standPasst, stellText } from "./brett";
 import { raetselVon } from "./fach";
 import { messwerte, pruefeVersuch, ueberraschungVon } from "./regeln";
-import type { KnobelRaetsel, Stand } from "./typen";
+import type { GrundStand, KnobelRaetsel, Stand } from "./typen";
 
 const STRICH = /—| – /;
 
@@ -30,6 +31,15 @@ export function knobelMaengel(task: Pick<Task, "steps">): string[] {
     if (tippVerraet(brett, eintrag.loesung, eintrag.tipp)) maengel.push(`Der Tipp „${eintrag.tipp}“ verrät die ganze Lösung.`);
   }
   if (brett.art === "karten" && brett.schmal && plaetzeVon({ ...brett, teile: brett.schmal.teile }).length !== plaetzeVon(brett).length) maengel.push("Die Anordnung für schmale Bildschirme hat andere Plätze.");
+  maengel.push(...(eigeneArt(brett.art)?.maengel?.(brett, loesung) ?? []), ...(eigeneForm(brett)?.maengel?.(brett, loesung) ?? []));
+  if (!istStand(loesung)) maengel.push("Der Server würde die Musterlösung beim Melden ablehnen (istStand).");
+  if (raetsel.ablauf && !(raetsel.ablauf.dauer > 0 && raetsel.ablauf.dauer <= 4)) maengel.push("Ein Ablauf nach dem Prüfen dauert höchstens 4 Sekunden.");
+  if (!raetsel.formeln && ((brett.art === "karten" && brett.karten.some((k) => k.form === "term" || k.bruch)) || (brett.art === "zahlen" && !!brett.gruppen))) maengel.push("Bruchkarten, Terme und Bruchfelder brauchen formeln: true (sonst stehen Brüche in Meldungen mit Schrägstrich).");
+  if (brett.art === "zahlen") {
+    const namen = brett.felder.map((f) => f.name), drin = brett.gruppen?.flatMap(feldNamen);
+    if (drin && (drin.length !== namen.length || namen.some((n) => !drin.includes(n)))) maengel.push("Jedes Feld kommt in gruppen genau einmal vor.");
+    if (brett.felder.some((f) => f.vorn && (nurKnoepfe(f) || f.genau))) maengel.push("Ein Feld mit fester 0 vor dem Komma hat Tasten und keine feste Länge.");
+  }
   // nach dem Speichern als JSON muss alles gleich sein (keine Funktionen, kein undefined in Listen)
   if (JSON.stringify(JSON.parse(JSON.stringify(raetsel))) !== JSON.stringify(raetsel) || !gleicherStand(loesung, JSON.parse(JSON.stringify(loesung)) as Stand)) maengel.push("Das Rätsel übersteht das Speichern nicht (nur reine Daten erlaubt).");
   const tipps = tippsVon(step);
@@ -43,7 +53,9 @@ export function knobelMaengel(task: Pick<Task, "steps">): string[] {
 
 /** Stände, die ein Zug von der Musterlösung entfernt sind (für Beispielprotokolle und Tests) */
 export function nachbarn(raetsel: KnobelRaetsel): Stand[] {
-  const s = raetsel.loesung, brett = raetsel.brett;
+  const brett = raetsel.brett, eigen = eigeneArt(brett.art);
+  if (eigen) return eigen.nachbarn(brett, raetsel.loesung);
+  const s = raetsel.loesung as GrundStand;
   switch (s.art) {
     case "karten": if (brett.art === "karten" && brett.schalter) return s.plaetze.map((k, i) => ({ ...s, plaetze: s.plaetze.map((q, j) => (j === i ? (k === null ? i : null) : q)) }));
       return [
@@ -54,7 +66,9 @@ export function nachbarn(raetsel: KnobelRaetsel): Stand[] {
     case "faerben": return s.farben.flatMap((f, i) => (f === 0 || (brett.art === "faerben" && brett.fest?.some(([x, y]) => y * brett.spalten + x === i)) ? [] : [{ ...s, farben: s.farben.map((q, j) => (j === i ? 0 : q)) }]));
     case "punkte": return s.punkte.length > 1 ? s.punkte.map((_, i) => ({ ...s, punkte: s.punkte.filter((_, j) => j !== i) })) : s.punkte.map(([x, y]): Stand => ({ ...s, punkte: [[x > 0 ? x - 1 : x + 1, y]] }));
     case "bauen": return s.hoehen.flatMap((h, i) => (h === 0 || (brett.art === "bauen" && brett.fest?.some(([x, y]) => y * brett.spalten + x === i)) ? [] : [{ ...s, hoehen: s.hoehen.map((q, j) => (j === i ? h - 1 : q)) }]));
-    case "zahlen": return s.texte.flatMap((t, i) => (/^-?\d+$/.test(t) ? [1, -1].map((um) => ({ ...s, texte: s.texte.map((q, j) => (j === i ? String(Math.max(0, Number(t) + um)).padStart(brett.art === "zahlen" && brett.felder[i]?.genau ? t.length : 1, "0") : q)) })) : []));
+    // Kommafelder und Felder mit Schloss
+    case "zahlen": if (brett.art === "zahlen" && brett.felder.some((f) => f.komma || f.fest !== undefined || f.vorzeichen)) return brett.felder.flatMap((f, i) => { const wert = feldZahl(s.texte[i]); return f.fest !== undefined || wert === null ? [] : ([1, -1] as const).map((um) => ({ ...s, texte: s.texte.map((q, j) => (j === i ? stellText(f, naechsterWert(f, q, um)) : q)) })); });
+      return s.texte.flatMap((t, i) => (/^-?\d+$/.test(t) ? [1, -1].map((um) => ({ ...s, texte: s.texte.map((q, j) => (j === i ? String(Math.max(0, Number(t) + um)).padStart(brett.art === "zahlen" && brett.felder[i]?.genau ? t.length : 1, "0") : q)) })) : []));
   }
 }
 /** nahe an der Musterlösung und wirklich falsch (bei „so klein wie möglich“: noch nicht der beste Wert); keiner gefunden = null */
@@ -76,6 +90,6 @@ export function istStand(wert: unknown): wert is Stand {
     case "punkte": return reihe(s.punkte, (p) => Array.isArray(p) && p.length === 2 && p.every((x) => kurz(x))) && (s.gestrichen === undefined || reihe(s.gestrichen, (i) => kurz(i, 20)));
     case "bauen": return reihe(s.hoehen, (h) => kurz(h, 20));
     case "zahlen": return reihe(s.texte, (t) => typeof t === "string" && t.length <= 12);
-    default: return false;
+    default: return typeof s.art === "string" && JSON.stringify(s).length <= 8000 && (eigeneArt(s.art)?.istStand(s) ?? false);
   }
 }

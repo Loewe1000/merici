@@ -1,0 +1,35 @@
+/* Räderwerk (art „raeder“) */
+.knb-raeder .platte { fill: var(--surface); stroke: var(--line-strong); stroke-width: .05; }
+.knb-raeder .gitter line { stroke: var(--draw-grid); stroke-width: .035; }
+.knb-raeder .zahnrad { fill: color-mix(in srgb, var(--draw-1) 42%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 72%, var(--ink)); stroke-width: .05; stroke-linejoin: round; }
+.knb-raeder .motor .zahnrad { fill: color-mix(in srgb, var(--draw-2) 48%, var(--surface)); stroke: color-mix(in srgb, var(--draw-2) 70%, var(--ink)); }
+.knb-raeder .loch { fill: var(--surface); fill-opacity: .72; stroke: color-mix(in srgb, var(--draw-1) 60%, var(--ink)); stroke-width: .03; }
+.knb-raeder .motor .loch { stroke: color-mix(in srgb, var(--draw-2) 60%, var(--ink)); }
+.knb-raeder .radius { stroke: var(--ink); stroke-width: .09; stroke-linecap: round; }
+.knb-raeder .nabe { fill: var(--ink); }
+.knb-raeder .rad.rot .zahnrad { fill: color-mix(in srgb, #d03a30 45%, var(--surface)); stroke: color-mix(in srgb, #dc3a2c 68%, var(--ink)); stroke-dasharray: .22 .1; fill-opacity: .8; }
+.knb-raeder .kreuz { stroke: color-mix(in srgb, #dc3a2c 68%, var(--ink)); stroke-width: .17; stroke-linecap: round; transform: translate(0, .62px); }
+.knb-raeder .rad.gewaehlt .zahnrad, .knb-raeder .rad.gezogen .zahnrad { stroke: var(--accent); stroke-width: .13; }
+.knb-raeder .rad.leer { opacity: .2; }
+.knb-raeder .rad.gezogen { pointer-events: none; filter: drop-shadow(0 .12px .12px rgb(0 0 0 / .4)); opacity: .92; }
+.knb-raeder .rad.markiert { animation: knb-raeder-blink .5s ease-in-out 3; }
+@keyframes knb-raeder-blink { 50% { opacity: .35; } }
+.knb-raeder .pfeil { fill: none; stroke: var(--ink); stroke-width: .08; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.knb-raeder .hof { fill: transparent; }
+.knb-raeder .stift.leer .zapfen { fill: var(--draw-aux); stroke: var(--ink); stroke-width: .05; }
+.knb-raeder .stift.leer.motor .zapfen { fill: var(--draw-2); }
+.knb-raeder .stift .zapfen { fill: var(--surface); stroke: var(--ink); stroke-width: .06; }
+.knb-raeder .stift:not(.leer) .zapfen { r: .3px; }
+.knb-raeder .stift.lockt .hof { fill: var(--accent); fill-opacity: .16; }
+.knb-raeder .stift.gewaehlt .hof, .knb-raeder .stift.ueber .hof { fill: var(--accent); fill-opacity: .3; stroke: var(--accent); stroke-width: .07; }
+.knb-raeder text { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-raeder .name { font-size: .46px; } .knb-raeder .stift.leer .name { font-size: .56px; paint-order: stroke; stroke: var(--surface); stroke-width: .12; }
+.knb-raeder .fach { fill: var(--surface-2); stroke: transparent; stroke-width: .08; }
+.knb-raeder .sorte { cursor: pointer; } .knb-raeder .sorte.gewaehlt .fach { fill: var(--accent-soft); stroke: var(--accent); }
+.knb-raeder .sorte.aus { cursor: default; opacity: .35; }
+.knb-raeder .anzahl { font-size: .74px; } .knb-raeder .wort { font-size: .58px; font-weight: 600; fill: var(--muted); }
+.knb-raeder g:focus-visible { outline: none; }
+.knb-raeder .stift:focus-visible .hof, .knb-raeder .sorte:focus-visible .fach { stroke: var(--focus); stroke-width: .12; }
+.knb-raeder .stift { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .knb-raeder .rad.markiert { animation: none; } }
+.knb-lesen .knb.knb-raeder { --u-max: 34px; }

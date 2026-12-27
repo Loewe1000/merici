@@ -1,0 +1,48 @@
+/* Kommaflöhe (KommaAnsicht.tsx): große Ziffern zum Antippen, am Handy bricht die Rechnung vor dem Gleichheitszeichen um */
+.knb-komma { --z: clamp(40px, min(9cqh, calc(96cqw / (var(--ziffern) + var(--zeichen) * .8))), 84px); width: 100%; height: 100%; gap: clamp(8px, 5cqh, 52px); }
+.kf-vorlesen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.kf-rechnung { display: flex; flex-wrap: wrap; justify-content: center; font-family: var(--mm-font); }
+.kf-seite { display: flex; flex-direction: column; align-items: stretch; }
+.kf-zeile { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: 4px; }
+.kf-gruppe { display: flex; align-items: center; }
+.kf-zeichen { width: calc(var(--z) * .78); display: grid; place-items: center; font-size: calc(var(--z) * .76); }
+.kf-zahl { display: flex; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); }
+.kf-ziffer { position: relative; display: grid; place-items: center; width: var(--z); height: max(50px, calc(var(--z) * 1.36)); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: calc(var(--z) * .88); }
+button.kf-ziffer { cursor: pointer; touch-action: manipulation; border-radius: 12px; }
+button.kf-ziffer::before { content: ""; position: absolute; right: -1px; bottom: 9%; width: 3px; height: 20%; border-radius: 2px; background: var(--line-strong); }
+button.kf-ziffer[aria-pressed="true"]::before { content: none; }
+@media (hover: hover) { button.kf-ziffer:hover { background: var(--accent-soft); } }
+.kf-ziffer.cursor { box-shadow: inset 0 0 0 3px var(--accent); }
+.kf-floh { display: block; overflow: visible; }
+.kf-floh .leib { fill: var(--ink); } .kf-floh .bein { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; } .kf-floh .auge { fill: var(--surface); } .kf-floh .blick { fill: var(--ink); }
+.kf-ziffer .kf-floh { position: absolute; z-index: 2; right: 0; bottom: -4%; width: calc(var(--z) * .37); height: auto; transform: translateX(50%); pointer-events: none; animation: kf-huepft .42s ease-out; }
+@keyframes kf-huepft { 0% { transform: translate(-60%, 190%); } 55% { transform: translate(20%, -110%) rotate(-14deg); } 85% { transform: translate(50%, 8%) scale(1.08, .88); } 100% { transform: translateX(50%); } }
+.kf-wert { height: 1.7em; margin: 6px 0 0; display: grid; place-items: center; font-size: clamp(18px, min(3.2cqw, 4.4cqh), 38px); }
+.kf-wert span { padding: 0 .6em; border-radius: 8px; background: var(--surface-2); animation: knb-blende .2s ease-out; }
+.kf-wert.offen span { display: none; }
+.kf-seite.rechts .kf-wert { padding-left: calc(var(--z) * .78); }
+.kf-unten { flex: none; display: flex; align-items: flex-end; justify-content: center; gap: clamp(24px, 9cqw, 90px); }
+.kf-schar { display: flex; gap: clamp(6px, 1.4cqw, 14px); min-width: calc(var(--z) * 1.9); justify-content: center; align-items: flex-end; }
+.kf-schar.aus { visibility: hidden; }
+.kf-schar .kf-floh { width: clamp(21px, 4.6cqw, 48px); height: auto; }
+.kf-waage { width: clamp(118px, 32cqw, 340px); height: auto; overflow: visible; }
+.kf-waage path { stroke-linecap: round; stroke-linejoin: round; fill: none; stroke: var(--ink); stroke-width: 4; }
+.kf-waage .faden { stroke-width: 1.6; } .kf-waage .schale { fill: var(--draw-1); stroke: var(--ink); stroke-width: 2; } .kf-waage .knauf { fill: var(--ink); }
+.kf-waage.offen { opacity: .4; }
+/* lange Rechnung: zwei Zeilen, damit die Ziffern groß bleiben */
+@container knobelbrett (max-width: 1000px) {
+  .knb-komma.lang { --z: clamp(40px, min(9cqh, calc(94cqw / (var(--seite) + 2.4))), 84px); }
+  .lang .kf-rechnung { flex-direction: column; align-items: center; gap: clamp(6px, 2cqh, 20px); }
+  .lang .kf-seite.rechts .kf-wert { padding-left: 0; }
+}
+@container knobelbrett (max-width: 620px) {
+  .knb-komma, .knb-komma.lang { --z: clamp(38px, 12.05cqw, 62px); }
+  .kf-rechnung, .lang .kf-rechnung { flex-direction: column; align-items: center; gap: 6px; }
+  .kf-zeichen { width: calc(var(--z) * .54); }
+  .kf-seite.rechts .kf-wert { padding-left: 0; }
+  .kf-wert { margin-top: 3px; }
+}
+
+.knb-lesen .knb-komma, .knb-lesen .knb-komma.lang { --z: 24px; height: auto; align-items: flex-start; gap: 12px; }
+.knb-lesen .knb-komma .kf-rechnung { flex-direction: row; justify-content: flex-start; } .knb-lesen .kf-ziffer { height: 36px; }
+.knb-lesen .kf-wert { font-size: 17px; }

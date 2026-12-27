@@ -1,0 +1,36 @@
+/* Form „steinwaage“ (SteinwaageAnsicht.tsx) */
+.knb-steinwaage { gap: 12px; }
+.knb-steinwaage .stein circle, .knb-steinwaage .stein path { stroke-width: 1.8; stroke-linejoin: round; }
+.knb-steinwaage .s0 circle { fill: color-mix(in srgb, var(--draw-1) 42%, var(--surface)); stroke: var(--draw-1); }
+.knb-steinwaage .s1 path { fill: color-mix(in srgb, var(--draw-2) 38%, var(--surface)); stroke: var(--draw-2); } .knb-steinwaage .s1 .oben { fill: color-mix(in srgb, var(--draw-2) 18%, var(--surface)); } .knb-steinwaage .s1 .seite { fill: color-mix(in srgb, var(--draw-2) 60%, var(--surface)); }
+.knb-steinwaage .s2 path { fill: color-mix(in srgb, var(--draw-3) 30%, var(--surface)); stroke: var(--draw-3); }
+.knb-steinwaage .stein .glanz { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.knb-steinwaage .platte { fill: var(--draw-aux); } .knb-steinwaage .kasten { fill: color-mix(in srgb, var(--draw-aux) 40%, var(--surface)); stroke: var(--draw-aux); stroke-width: 2; stroke-linejoin: round; } .knb-steinwaage .fenster { fill: #24322f; }
+.knb-steinwaage .knb-zeichnung .anzeige { fill: #e9f6ec; }
+.knb-wiegen { flex: 1 1 0; min-height: 0; width: 100%; max-width: 720px; display: flex; gap: 14px; align-items: center; justify-content: center; }
+.knb-waagenbild.knb-zeichnung { flex: 1 1 0; height: 100%; max-height: 300px; }
+.knb-wiegezettel { flex: none; border-collapse: collapse; padding: 0; background: color-mix(in srgb, var(--surface) 88%, var(--hint-soft)); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
+.knb-wiegezettel th { padding: 5px 8px 2px; font-size: .82rem; font-weight: 600; color: var(--muted); text-align: left; } .knb-wiegezettel td { height: 40px; padding: 2px 8px; }
+.knb-wiegezettel tr.dran td { background: var(--accent-soft); }
+.knb-wiegezettel .steine { display: flex; align-items: center; min-width: 78px; } .knb-wiegezettel .soll { font-size: 1.2rem; font-weight: 750; white-space: nowrap; } .knb-wiegezettel small { font-size: .85rem; font-weight: 600; color: var(--muted); }
+.knb-steinwaage .eigen { display: inline-flex; align-items: center; gap: 3px; min-width: 3.1em; font-weight: 700; font-size: 1.08rem; } .knb-steinwaage .eigen svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.knb-steinwaage .eigen.passt svg { color: var(--good); } .knb-steinwaage .eigen.daneben svg { color: var(--accent-2); } .knb-steinwaage .eigen.alt { color: var(--muted); font-weight: 550; } .knb-steinwaage .eigen.alt svg { color: var(--muted); }
+.knb-steine { flex: none; width: 100%; max-width: 720px; display: grid; grid-template-columns: repeat(var(--steine), minmax(0, 200px)); justify-content: center; gap: 8px; }
+.knb-steinfeld { display: grid; grid-template-columns: minmax(16px, 1fr) minmax(0, 60px) minmax(0, 60px) minmax(16px, 1fr); gap: 3px; align-items: center; justify-items: center; padding: 6px 2px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.knb-steinfeld .kopf { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 1.05rem; }
+.knb-steinfeld .null { grid-column: 1; grid-row: 3; justify-self: end; transform: translateX(32px); } .knb-steinfeld .kg { grid-column: 4; grid-row: 3; justify-self: start; color: var(--muted); font-weight: 600; }
+.knb-steinfeld .null, .knb-steinfeld .z { font-size: 2rem; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; } .knb-steinfeld .z1 { grid-column: 2; grid-row: 3; } .knb-steinfeld .z2 { grid-column: 3; grid-row: 3; }
+/* die Ziffern rücken zusammen, damit sie als eine Zahl zu lesen sind; jede bleibt zwischen ihren Pfeilen */
+.knb-steinfeld .z1 { transform: translateX(17px); } .knb-steinfeld .z2 { transform: translateX(-17px); }
+.knb-steinfeld .knb-stufe { width: 100%; max-width: 60px; height: 44px; } .knb-steinfeld .unsichtbar { visibility: hidden; }
+.knb-steinfeld .null + .knb-stufe { grid-column: 2; grid-row: 2; } .knb-steinfeld .null + .knb-stufe + .knb-stufe { grid-column: 3; grid-row: 2; }
+.knb-steinfeld .unten { display: none; } .knb-steinfeld .unten + .knb-stufe { grid-column: 2; }
+.knb-steinfeld .allein { grid-column: 1 / -1; grid-row: 5; white-space: nowrap; display: flex; align-items: center; gap: .45em; font-size: .95rem; color: var(--muted); font-weight: 600; min-height: 1.6em; padding: 0 4px; border-radius: 8px; } .knb-steinfeld .allein b { color: var(--ink); } .knb-steinfeld .allein.dran { background: var(--accent-soft); } .knb-steinfeld .allein .eigen { min-width: 2.9em; color: var(--ink); }
+.knb-steinfeld .allein .eigen.alt { color: var(--muted); }
+@container knobelbrett (max-width: 620px) {
+  .knb-wiegen { gap: 8px; } .knb-wiegezettel td { height: 30px; padding: 0 6px; } .knb-wiegezettel .soll { font-size: 1.08rem; } .knb-steinwaage { gap: 8px; } .knb-wiegezettel th { padding: 4px 6px 1px; } .knb-steine { gap: 4px; grid-template-columns: repeat(var(--steine), minmax(0, 150px)); }
+  .knb-steinfeld { padding: 4px 0; gap: 2px; grid-template-columns: minmax(22px, 1fr) 44px 44px minmax(0, 1fr); } .knb-steinfeld .kopf { font-size: .95rem; gap: 3px; } .knb-steinfeld .null, .knb-steinfeld .z { font-size: 1.5rem; } .knb-steinfeld .null { transform: translateX(18px); } .knb-steinfeld .z1 { transform: translateX(10px); } .knb-steinfeld .z2 { transform: translateX(-10px); } .knb-steinfeld .kg { display: none; }
+  .knb-steinfeld .allein { font-size: .82rem; gap: .4em; padding: 0 1px; } .knb-steinfeld .allein .eigen { font-size: .88rem; min-width: 2.4em; gap: 1px; } .knb-steinfeld .allein .eigen svg { width: 11px; height: 11px; }
+}
+.knb-lesen .knb-wiegen { height: 210px; flex: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-wiegen, .knb-steine { max-width: 1000px; } .knb-steine { grid-template-columns: repeat(var(--steine), minmax(0, 250px)); } .knb-waagenbild.knb-zeichnung { max-height: 460px; } .knb-wiegezettel td { height: 54px; padding: 2px 14px; } .knb-wiegezettel .soll { font-size: 1.6rem; } .knb-steinwaage .eigen { font-size: 1.45rem; } .knb-wiegezettel th { font-size: 1.05rem; } .knb-steinfeld .allein { font-size: 1.2rem; } .knb-steinfeld .kopf { font-size: 1.3rem; } }

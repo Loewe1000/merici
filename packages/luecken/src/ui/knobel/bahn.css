@@ -1,0 +1,21 @@
+/* Preis-Achterbahn (BahnBild.tsx) und Prozentkarten */
+.kb-bahn .grenze path { stroke: var(--ink); stroke-width: .035; fill: none; }
+.kb-bahn .grenze .feld { stroke: none; fill: color-mix(in srgb, var(--accent-2) 26%, transparent); }
+.knb-kbild.kb-bahn text { font-weight: 650; text-rendering: auto; }
+.knb-kbild.kb-bahn text.rechts { text-anchor: end; font-weight: 600; fill: var(--ink); }
+.kb-bahn .stuetze { stroke: var(--line-strong); stroke-width: .045; }
+.kb-bahn .schwelle { fill: none; stroke: var(--draw-1); stroke-width: .17; stroke-dasharray: .035 .1; opacity: .75; }
+.kb-bahn .schiene { fill: none; stroke: var(--draw-1); stroke-width: .07; stroke-linecap: round; }
+.kb-bahn .halt circle { fill: var(--surface); stroke: var(--draw-1); stroke-width: .05; }
+.kb-bahn .halt.letzter circle { fill: var(--draw-1); }
+.kb-bahn .stern { fill: var(--accent-2); stroke: var(--surface); stroke-width: .03; animation: knb-da .2s ease-out; transform-box: fill-box; transform-origin: center; }
+.knb-kbild.kb-bahn .halt text { paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: 11; stroke-linejoin: round; }
+.knb-kbild.kb-bahn .halt.falsch text { fill: var(--accent-2-strong, var(--accent-2)); font-weight: 800; }
+.kb-bahn .fahne path { stroke: var(--ink); stroke-width: .05; stroke-linecap: round; } .kb-bahn .fahne .tuch { fill: var(--draw-2); stroke-width: .025; stroke-linejoin: round; }
+.kb-bahn .fahne circle { fill: none; stroke: var(--draw-2); stroke-width: .05; }
+.kb-bahn .wagen path { fill: var(--accent-2); stroke: var(--ink); stroke-width: .025; stroke-linejoin: round; } .kb-bahn .wagen circle { fill: var(--ink); }
+
+.knb-karte.knb-prozent { font-size: calc(var(--u) * .285); letter-spacing: -.02em; }
+.knb-karte.knb-prozent .knb-aufdruck.lang { font-size: .86em; }
+.knb-karte.knb-prozent .bb-richtung { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * .09); border-radius: 0 0 calc(var(--u) * .1) calc(var(--u) * .1); background: var(--draw-1); }
+.knb-karte.knb-prozent .bb-richtung.ab { background: var(--draw-2); }

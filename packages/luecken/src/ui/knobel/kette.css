@@ -1,0 +1,70 @@
+/* Schrittkette (KetteAnsicht.tsx): Zahlen in Bögen, Krüge ohne Striche. Größe aus der Fläche, am Handy zwei Zeilen. */
+.knb-kette { --g: clamp(17px, min(3.4cqw, 4.6cqh), 40px); --karte: clamp(44px, min(11cqw, 13cqh), 104px); width: 100%; height: 100%; gap: clamp(12px, 4.5cqh, 44px); font-size: var(--g); }
+.knb-kette .kt-knoepfe { display: grid; grid-template-columns: repeat(var(--spalten), auto); justify-content: center; gap: clamp(8px, 1.4cqw, 16px); }
+.knb-kette .kt-knoepfe.aus { visibility: hidden; }
+.knb-kette .kt-knopf { width: auto; min-width: 84px; height: clamp(50px, 11cqh, 84px); margin: 0; padding: 0 clamp(12px, 2cqw, 26px); border-radius: 12px; font-size: 1.1em; display: flex; align-items: center; justify-content: center; gap: .4em; }
+.knb-kette .kt-knopf::after { inset: -3px; }
+.knb-kette .kt-knopf:disabled { opacity: .45; cursor: default; transform: none; }
+.knb-kette.zahl .kt-knopf { min-width: clamp(84px, 15cqw, 170px); }
+.knb-kette .kt-knopf:active { transform: translateY(1px); }
+.knb-kette .kt-kehrwert { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.knb-kette .kt-schritt { position: relative; display: grid; place-items: center; padding: 0; border-radius: 10px; font: inherit; font-weight: 650; color: var(--ink); white-space: nowrap; }
+.knb-kette .kt-schritt.da { background: var(--surface); border: 1.5px solid var(--line-strong); animation: knb-rastet .18s ease-out; }
+button.kt-schritt { cursor: pointer; touch-action: manipulation; }
+.knb-kette .kt-schritt.leer { border: 2px dashed var(--line-strong); background: transparent; }
+.knb-kette .kt-schritt.leer i { font-style: normal; font-weight: 500; color: var(--muted); font-size: .85em; opacity: .7; }
+.knb-kette .kt-schritt.offen { border: 2px dashed var(--accent); background: var(--accent-soft); }
+.knb-kette .kt-schritt.haengt { border: 2.5px solid var(--accent-2); }
+.knb-kette .kt-schritt.danach { opacity: .45; border-style: dashed; }
+.knb-kette .kt-schritt.jetzt { background: var(--draw-mark); color: var(--ink); }
+.knb-kette .kt-kreuz { position: absolute; right: -7px; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-2); stroke: var(--on-accent-2, #fff); stroke-width: 1.5; stroke-linecap: round; }
+
+/* Zahlen */
+.kt-reihen { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(6px, 3cqh, 30px); }
+.kt-reihe { position: relative; display: grid; grid-template-columns: .72fr repeat(var(--je), 1fr); align-items: end; }
+.kt-reihe .kt-feld { position: relative; display: grid; justify-items: center; }
+/* Knopf auf der Mitte des Bogens, Zahl an seinem Ende */
+.kt-reihe .kt-schritt { left: -36%; width: min(var(--karte), 78%); height: clamp(44px, 9.4cqh, 72px); margin-bottom: clamp(14px, 3cqh, 26px); }
+.kt-reihe .kt-feld .kt-zahl { position: relative; left: 14%; }
+.kt-reihe .kt-zahl { min-height: 2.9em; min-width: 2em; display: grid; place-items: center; font-size: 1.18em; }
+/* größer, aber gleich hoch: sonst rückt der letzte Schritt aus der Reihe */
+.kt-reihe .kt-zahl.ende { font-size: 1.36em; min-height: 2.516em; }
+.knb-kette.zahl .kt-knopf .knb-term { font-size: 1.3em; }
+.kt-reihe .kt-zahl.wieder { color: var(--muted); }
+.kt-boegen { position: absolute; left: 0; top: clamp(16px, 4cqh, 34px); width: 100%; height: clamp(42px, 9cqh, 74px); overflow: visible; }
+.kt-boegen path { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.kt-boegen .da { stroke: var(--draw-1); }
+.kt-boegen .frei { stroke: var(--line-strong); }
+.kt-boegen .halt { stroke: var(--accent-2); stroke-dasharray: 3 6; }
+
+/* Krüge */
+.kt-kruege { flex: none; display: block; --hoehe: clamp(108px, calc(48cqh - 64px), 340px); height: min(var(--hoehe), calc(100cqw * var(--hoch) / var(--weit))); overflow: visible; }
+.kt-glas { fill: color-mix(in srgb, var(--surface) 80%, transparent); }
+.kt-rand { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.kt-krug.k0 .kt-rand { stroke: var(--draw-1); } .kt-krug.k1 .kt-rand { stroke: var(--draw-2); } .kt-krug.k2 .kt-rand { stroke: var(--draw-3); }
+.kt-wasser { transition: transform .5s ease-in-out; }
+.kt-wasser.sofort { transition: none; }
+.kt-wasser rect { fill: color-mix(in srgb, var(--draw-1) 38%, var(--surface)); }
+.kt-wasser path { stroke: var(--draw-1); stroke-width: 2.4; }
+.kt-kippe { transition: transform .22s ease-out; }
+.kt-name { font-weight: 750; font-size: 1.25em; color: var(--ink); margin-right: .35em; }
+.kt-tisch { stroke: var(--line-strong); stroke-width: 3; stroke-linecap: round; }
+.kt-strahl path { fill: none; stroke: color-mix(in srgb, var(--draw-1) 70%, var(--surface)); stroke-width: 6; stroke-linecap: round; animation: kt-fliesst .6s ease-out both; }
+.kt-strahl .kt-hahn { stroke: var(--draw-aux); stroke-width: 7; }
+@keyframes kt-fliesst { 0% { opacity: 0; } 20%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.kt-schilder { flex: none; position: relative; width: min(100%, calc(clamp(108px, calc(48cqh - 64px), 340px) * var(--weit) / 148)); height: 2.3em; margin-top: calc(-1 * clamp(4px, 1.6cqh, 16px)); font-size: clamp(14px, min(2.3cqw, 3.2cqh), 26px); }
+.kt-schild { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; white-space: nowrap; }
+.kt-fasst { color: var(--muted); }
+.kt-schild .kt-menge { font-weight: 650; }
+.kt-plaetze { width: 100%; max-width: 860px; display: grid; grid-template-columns: repeat(var(--je), minmax(0, 1fr)); gap: clamp(6px, 1.2cqw, 12px); }
+.kt-plaetze .kt-schritt { height: clamp(44px, 8cqh, 66px); font-size: clamp(14px, min(2.3cqw, 3.4cqh), 25px); }
+.knb-kette.kruege { gap: clamp(7px, 2.4cqh, 26px); }
+.knb-kette.kruege .kt-knoepfe { grid-template-rows: repeat(2, auto); grid-auto-flow: column; }
+.knb-kette.kruege .kt-knopf { font-size: clamp(15px, min(2.4cqw, 3.4cqh), 27px); min-width: clamp(104px, 17cqw, 190px); height: clamp(48px, 9cqh, 72px); }
+
+/* Vorschau und Verlauf */
+.knb-lesen .knb-kette { height: auto; max-width: 520px; --g: 17px; --karte: 46px; gap: 14px; align-items: flex-start; }
+.knb-lesen .kt-kruege { --hoehe: 150px; }
+.knb-lesen .kt-schilder { width: min(100%, calc(150px * var(--weit) / 148)); font-size: 14px; margin-top: -6px; }
+.knb-lesen .kt-reihe .kt-schritt { height: 44px; margin-bottom: 14px; }
+.knb-lesen .kt-boegen { top: 16px; height: 42px; }

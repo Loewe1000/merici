@@ -4,6 +4,9 @@
 
 import type { Content } from "../types";
 
+// Offen für neue Dateien: Brettarten, Bilder, Formen und Kartenaufdrucke stehen je in einem Interface (Name → Daten). Eine neue Datei ergänzt es
+// mit „declare module "./typen" { interface BrettArten { figur: FigurBrett } … }“ und meldet sich in arten.ts bzw. der Ansicht an.
+
 /** Kästchen (Spalte, Zeile) bzw. Gitterpunkt (x | y), ganze Zahlen */
 export type Zelle = [number, number];
 
@@ -14,13 +17,18 @@ export interface Karte {
   text: string;
   /** Zahlenwert; fehlt = aus dem Text gelesen („7“, „0,5“), Rechenzeichen haben keinen */
   wert?: number;
-  /** Aussehen: Preisschild mit Loch, Dieb mit Maske, Aussage (Text bricht um) */
-  form?: "preis" | "dieb" | "aussage";
+  /** Aussehen: Preisschild mit Loch, Dieb mit Maske, Aussage (Text bricht um), Term (als Formel gesetzt, mit Brüchen) */
+  form?: keyof KartenFormen;
+  /** genauer Wert als [Zähler, Nenner] (baut bruchKarte(5, 12)); auch negativ */
+  bruch?: [number, number];
   /** Karte mit einer Aussage über Zahlen (baut aussage("durch 9 teilbar")) */
   aussage?: Aussage;
   /** Karte, die etwas wegnimmt: der wievielte Teil bzw. wie viele Stück (baut dieb(…)) */
   nimmt?: { teil: number } | { stueck: number };
 }
+
+/** Aussehen von Karten; neue Aufdrucke: aufdruckAnsicht (ui/knobel/ansichten.tsx) */
+export interface KartenFormen { preis: true; dieb: true; aussage: true; term: true }
 
 export type Aussage = { a: "teilbar" | "nichtTeilbar" | "groesser" | "kleiner" | "quersumme" | "einer"; n: number } | { a: "primzahl" | "quadratzahl" | "gleicheZiffern" };
 
@@ -28,23 +36,25 @@ export type Aussage = { a: "teilbar" | "nichtTeilbar" | "groesser" | "kleiner" |
 export type Folge = (number | string)[];
 
 /** Bild in einer Kartenanordnung: zeigt, was die gelegten Karten ergeben. Fertige Bretter damit baut bretter-karten.ts. */
-export type KartenBild =
+export interface KartenBilder {
   /** Papiertüte als Behälter für die Karten auf den Plätzen */
-  | { art: "tuete"; name: string }
+  tuete: { name: string };
   /** Papierstreifen: jedes Anfangsstück ab zwei Ziffern, geteilt durch seine Länge; mit Rest bekommt er einen Riss */
-  | { art: "streifen"; plaetze: number[]; /** Abstand der Ziffern (Standard 1,06: genau unter den Plätzen) */ schritt?: number }
+  streifen: { plaetze: number[]; /** Abstand der Ziffern (Standard 1,06: genau unter den Plätzen) */ schritt?: number };
   /** Bänder hinter festen Ziffern: Ziffern, zwischen denen kein Zeichen liegt, wachsen zu einer Zahl zusammen (ziffern = Orte, dazwischen je ein Platz) */
-  | { art: "zahlband"; ziffern: Zelle[]; ab: number }
+  zahlband: { ziffern: Zelle[]; ab: number };
   /** Zahlen 1 bis 100: kräftig bleibt, worauf alle gelegten Aussagen zutreffen; ziel = umrandete Zahl */
-  | { art: "hunderterfeld"; plaetze: number[]; ziel?: number }
+  hunderterfeld: { plaetze: number[]; ziel?: number };
   /** Teich mit Zahlenstrahl: drei Zahlen sind Steine, die Sprünge dazwischen Bögen */
-  | { art: "froschteich"; zahlen: Folge[]; bis: number }
+  froschteich: { zahlen: Folge[]; bis: number };
   /** Kiste mit den Pflaumen, die nach so vielen Karten (nach = 0: am Anfang) noch da sind */
-  | { art: "korb"; start: number; plaetze: number[]; nach: number }
+  korb: { start: number; plaetze: number[]; nach: number };
   /** gefalteter Würfel in zwei Ansichten; seiten = Zahl je Kästchen des Netzes */
-  | { art: "faltwuerfel"; netz: Zelle[]; seiten: Folge }
+  faltwuerfel: { netz: Zelle[]; seiten: Folge };
   /** die acht Eckensummen der Größe nach; antippen zeigt die drei Flächen im Netz */
-  | { art: "ecken"; netz: Zelle[]; seiten: Folge };
+  ecken: { netz: Zelle[]; seiten: Folge };
+}
+export type KartenBild = { [A in keyof KartenBilder]: { art: A } & KartenBilder[A] }[keyof KartenBilder];
 
 /**
  * Teil einer Anordnung. Lage und Größe in Einheiten: 1 Einheit = eine Karte. Plätze werden in der Reihenfolge der Liste gezählt (ab 0).
@@ -56,7 +66,7 @@ export type Teil =
   /** fester Text; stein/karte = mit Kasten; klein = kleine Schrift; links = linksbündig; leise = grau */
   | { k: "text"; x: number; y: number; b?: number; h?: number; text: string; form?: "stein" | "karte"; klein?: true; links?: true; leise?: true; gruppe?: string }
   /** Zahl, die sich aus den Karten ergibt und beim Legen erscheint */
-  | { k: "wert"; x: number; y: number; b?: number; h?: number; wert: Messung; form?: "stein" | "karte" | "summe" | "anzeige"; name?: string; /** Text davor bzw. Einheit dahinter */ vor?: string; einheit?: string; klein?: true; links?: true; gruppe?: string; /** erscheint erst, wenn das Rätsel gelöst ist */ erst?: "geloest" }
+  | { k: "wert"; x: number; y: number; b?: number; h?: number; wert: Messung; form?: "stein" | "karte" | "summe" | "anzeige"; name?: string; /** Text davor bzw. Einheit dahinter */ vor?: string; einheit?: string; klein?: true; links?: true; gruppe?: string; /** erscheint erst, wenn das Rätsel gelöst ist; geprueft = rechnet immer mit dem zuletzt geprüften Versuch, grau, sobald etwas geändert wird */ erst?: "geloest" | "geprueft" }
   /** Hintergrund: Kasten, Zettel, Riss (dunkler, gezackter Streifen), Mauerwerk (gesperrtes Feld), Steinplatte */
   | { k: "flaeche"; x: number; y: number; b: number; h: number; stil: "kasten" | "zettel" | "riss" | "mauerwerk" | "platte" }
   | { k: "bild"; x: number; y: number; b: number; h: number; bild: KartenBild }
@@ -64,6 +74,8 @@ export type Teil =
 
 export interface KartenBrett {
   art: "karten";
+  /** eigene Form (arten.ts: knobelForm) */
+  form?: keyof KartenBrettFormen;
   /** Größe der Anordnung in Einheiten */
   breite: number;
   hoehe: number;
@@ -89,6 +101,13 @@ export interface KartenBrett {
 
 // ---------------------------------------------------------------------------
 // b) Kästchen färben
+
+/** eigene Formen der vorhandenen Bretter (Name → true); leer, bis eine Datei sich anmeldet */
+export interface KartenBrettFormen {}
+export interface FaerbenFormen { paket: true; kind: true }
+export interface PunkteFormen {}
+export interface BauenFormen {}
+export interface ZahlenFormen { bruch: true }
 
 export interface FaerbenBrett {
   art: "faerben";
@@ -117,7 +136,7 @@ export interface FaerbenBrett {
   /** Bild der Kästchen, die es nicht gibt (frei) */
   freiBild?: "stein" | "baum";
   /** Aussehen der Kästchen: Päckchen mit Gewicht (texte) bzw. Kinder, die drücken (zu lampen) */
-  form?: "paket" | "kind";
+  form?: keyof FaerbenFormen;
   /** mitlaufende Werte rechts neben jeder Zeile und unter jeder Spalte */
   reihen?: Reihenwerte;
   /** lose Schilder mit Anteilen („1/4“, „ganz“): hängen sich an Reihen mit diesem Anteil; dazu reihen: { zeigt: "anteil" } */
@@ -156,6 +175,8 @@ export interface Lampen {
 
 export interface PunkteBrett {
   art: "punkte";
+  /** eigene Form (arten.ts: knobelForm) */
+  form?: keyof PunkteFormen;
   xMax: number;
   yMax: number;
   /** Achsen mit Zahlen (sonst nur Gitter); „zahlen“ = nur Zahlen am Rand, ohne Pfeile */
@@ -195,6 +216,8 @@ export type Viereck = "quadrat" | "rechteck" | "raute" | "parallelogramm" | "tra
 
 export interface BauenBrett {
   art: "bauen";
+  /** eigene Form (arten.ts: knobelForm) */
+  form?: keyof BauenFormen;
   spalten: number;
   /** Zeile 0 = hinten, letzte Zeile = vorn */
   zeilen: number;
@@ -233,7 +256,17 @@ export interface ZahlFeld {
    * „schalter“ = alle Werte von von bis bis als Knöpfe übereinander, Beginn bei 0
    */
   stell?: "tasten" | "beides" | "stufen" | "schalter";
+  /** Kommazahl mit höchstens so vielen Stellen nach dem Komma; − und + gehen dann um eine Einheit der letzten Stelle (0,01) weiter */
+  komma?: 1 | 2;
+  /** steht fest vor der Eingabe: getippt werden nur die Stellen nach dem Komma (der Stand enthält die ganze Zahl „0,35“) */
+  vorn?: "0,";
+  /** die Taste ± macht aus 5 die Zahl −5; ohne von sind dann alle negativen Zahlen erlaubt */
+  vorzeichen?: true;
+  /** dieser Wert steht mit Schloss im Feld und lässt sich nicht ändern */
+  fest?: string;
 }
+/** Zeile aus Feldern: Bruch aus zwei Feldern (Namen), einzelnes Feld oder Text dazwischen („+“, „=“, „1“) */
+export type FeldGruppe = { bruch: [string, string] } | { feld: string } | string;
 
 export interface ZahlenBrett {
   art: "zahlen";
@@ -244,8 +277,10 @@ export interface ZahlenBrett {
   danach?: string;
   /** Bild, das die eingestellten Zahlen mitzeichnet */
   bild?: ZahlenBild;
-  /** zwei Felder als Bruch untereinander */
-  form?: "bruch";
+  /** zwei Felder als Bruch untereinander; mehrere Brüche nebeneinander: gruppen */
+  form?: keyof ZahlenFormen;
+  /** Brüche, Felder und Rechenzeichen nebeneinander: [{ bruch: ["a", "b"] }, "+", { bruch: ["c", "d"] }, "=", "1"]; statt zwischen und danach */
+  gruppen?: FeldGruppe[];
   /** Anfangswerte; fehlt = leer bzw. 0. „Leeren“ führt hierher zurück. */
   start?: string[];
   /** gemeinsamer Vorrat: Alle Felder zusammen verbrauchen genau summe Stück; name = „Blätter“ */
@@ -255,33 +290,41 @@ export interface ZahlenBrett {
 /** Was eine Zahlenmaschine rechnet: Ziffernsumme mal k bzw. größte minus kleinste Zahl aus den Ziffern plus c */
 export type Maschine = { rechne: "ziffernsumme"; mal: number } | { rechne: "spanne"; dazu: number };
 
-export type ZahlenBild =
-  | { art: "maschine"; maschine: Maschine }
+export interface ZahlenBilder {
+  maschine: { maschine: Maschine };
   /** Teich: je Feld ein Tag, jede Nacht werden aus einem Blatt faktor Blätter; Platz für ziel Blätter, der Rest liegt am Ufer */
-  | { art: "teich"; faktor: number; ziel: number }
+  teich: { faktor: number; ziel: number };
   /** Würfel aus kleinen Würfeln: je Feld eine Kantenlänge; der Rest von kleine liegt daneben */
-  | { art: "wuerfel"; kanten: number[]; kleine: number }
+  wuerfel: { kanten: number[]; kleine: number };
   /** Folge aus zwei Startzahlen als Säulen, Linien bei den gesuchten Zahlen; stellen = so viele Säulen, sonst bis zur ersten über der größten Linie */
-  | { art: "folge"; linien: number[]; stellen?: number }
+  folge: { linien: number[]; stellen?: number };
   /** Bruch-Automat mit Kommazahl; von und bis = gesuchter Bereich am Zahlenstrahl */
-  | { art: "automat"; von?: string; bis?: string };
+  automat: { von?: string; bis?: string };
+}
+export type ZahlenBild = { [A in keyof ZahlenBilder]: { art: A } & ZahlenBilder[A] }[keyof ZahlenBilder];
 
-export type Brett = KartenBrett | FaerbenBrett | PunkteBrett | BauenBrett | ZahlenBrett;
+export interface BrettArten { karten: KartenBrett; faerben: FaerbenBrett; punkte: PunkteBrett; bauen: BauenBrett; zahlen: ZahlenBrett }
+export type Brett = BrettArten[keyof BrettArten];
+/** die fünf Bretter, die der gemeinsame Code selbst kennt; alle anderen beantwortet arten.ts */
+export type GrundBrett = KartenBrett | FaerbenBrett | PunkteBrett | BauenBrett | ZahlenBrett;
 
 // ---------------------------------------------------------------------------
 // Stand eines Bretts (Versuch des Kindes, Musterlösung)
 
-export type Stand =
+export interface StandArten {
   /** je Platz die Nummer der Karte (Stelle in karten) oder null */
-  | { art: "karten"; plaetze: (number | null)[] }
+  karten: { art: "karten"; plaetze: (number | null)[] };
   /** Farbe je Kästchen, zeilenweise; 0 = leer, 3 = Kreuz (Merkzeichen) */
-  | { art: "faerben"; farben: number[] }
+  faerben: { art: "faerben"; farben: number[] };
   /** gestrichen = durchgestrichene Zeilen (Nummern der gegebenen Orte), nur Merkhilfe */
-  | { art: "punkte"; punkte: Zelle[]; gestrichen?: number[] }
+  punkte: { art: "punkte"; punkte: Zelle[]; gestrichen?: number[] };
   /** Höhe je Feld, zeilenweise */
-  | { art: "bauen"; hoehen: number[] }
+  bauen: { art: "bauen"; hoehen: number[] };
   /** getippte Texte je Feld */
-  | { art: "zahlen"; texte: string[] };
+  zahlen: { art: "zahlen"; texte: string[] };
+}
+export type Stand = StandArten[keyof StandArten];
+export type GrundStand = StandArten["karten" | "faerben" | "punkte" | "bauen" | "zahlen"];
 
 export type StandVon<B extends Brett> = Extract<Stand, { art: B["art"] }>;
 
@@ -298,7 +341,7 @@ export interface RegelAngabe { r: string; sonst?: string; weiter?: boolean; [dat
  * Zeile „Dein Versuch gerade“: Name, gemessener Wert und (wenn vorgegeben) das Ziel daneben. bisher = der kleinste bzw. größte Wert aller
  * vollständigen Versuche, die sonst alles erfüllen („kleinster bisher 5“). breit = eigene Zeile (für Rechnungen).
  */
-export interface Anzeige { name: string; wert: Messung; ziel?: number | string; einheit?: string; bisher?: "klein" | "gross"; breit?: true }
+export interface Anzeige { name: string; wert: Messung; ziel?: number | string; einheit?: string; bisher?: "klein" | "gross"; breit?: true; /** geprueft = zeigt den zuletzt geprüften Versuch (vorher „?“), grau mit „zuletzt“, sobald etwas geändert wird */ erst?: "geprueft" }
 
 /** Satz nach dem Lösen, der zum Versuch des Kindes passt: der erste, dessen Bedingung gilt; {1}, {2} … = Messwerte */
 export interface Ueberraschung { text: string; wenn?: RegelAngabe[]; werte?: Messung[] }
@@ -319,12 +362,19 @@ export interface KnobelRaetsel {
   /** kleine Zeile unter dem Rätsel, immer sichtbar: eine Regel, die immer gilt */
   regelzeile?: string;
   /** Zettel mit den letzten Versuchen: zeile = Messung, die eine Textzeile liefert („123 → 198“) */
-  verlauf?: { titel: string; hoechstens: number; zeile: Messung };
+  verlauf?: { titel: string; hoechstens: number; zeile: Messung; /** nur geprüfte Versuche kommen auf den Zettel */ erst?: "geprueft" };
+  /** Bewegung im Bild nach „Prüfen“ (bzw. nur, wenn es stimmt): höchstens 4 Sekunden, erst danach kommt die Antwort; Antippen überspringt */
+  ablauf?: AblaufAngabe;
+  /** Meldungen, Messwerte und Zettel mathematisch setzen (Brüche mit waagerechtem Strich). Neue Rätsel immer. */
+  formeln?: true;
   /** Nach dem Lösen darf man auf dem Brett weiter probieren (zählt nicht mehr) */
   weiterspielen?: true;
   /** Tipp 3 passend zum Stand: gezeigt wird der Tipp der Lösung, die dem Brett am nächsten ist */
   tippJeLoesung?: { loesung: Stand; tipp: string }[];
 }
+
+/** dauer in Sekunden (höchstens 4); wann: nach jedem Prüfen (Standard) oder nur nach einem richtigen Versuch */
+export interface AblaufAngabe { dauer: number; wann?: "geprueft" | "geloest" }
 
 /** Inhaltsknoten: das Brett steht als einziger Schritt der Aufgabe */
 export interface KnobelContent { t: "knobel"; raetsel: KnobelRaetsel; keyAs?: Content[] }

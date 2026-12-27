@@ -1,7 +1,8 @@
 // Bilder in einer Kartenanordnung: Tüte, Abreißstreifen, Zahlband, Hunderterfeld, Froschteich, Pflaumenkorb, gefalteter Würfel, Eckensummen.
 // Jedes zeigt, was die gelegten Karten ergeben. Zeichenfläche: 1 Einheit = eine Karte.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { anfaenge, eckensummen, falte, folgeZahl, genau, karteAuf, korbKette, passendeZahlen, zeigZahl, type KartenBild, type versuch } from "../../content/knobel";
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { eigenesBild } from "./ansichten";
+import { anfaenge, eckensummen, falte, folgeZahl, genau, karteAuf, korbKette, passendeZahlen, zeigZahl, type KartenBild, type KartenBrett, type Stand, type versuch } from "../../content/knobel";
 
 type Versuch = ReturnType<typeof versuch>;
 export interface BildProps {
@@ -12,6 +13,8 @@ export interface BildProps {
   ecke?: readonly number[] | null;
   waehleEcke?: (felder: readonly number[] | null) => void;
   ort: CSSProperties;
+  /** nur für neue Bilder (ansichten.tsx) */
+  brett?: KartenBrett; onStand?: (stand: Stand, mit?: boolean) => void;
 }
 
 const Flaeche = ({ b, h, ort, klasse, name, children }: { b: number; h: number; ort: CSSProperties; klasse: string; name?: string; children: ReactNode }) => (
@@ -215,7 +218,9 @@ function Ecken({ v, netz, seiten, ecke, waehleEcke, ort }: { v: Versuch; netz: [
   );
 }
 
-export function KartenBildAnsicht({ bild, b, h, v, pruefung, ecke, waehleEcke, ort }: BildProps) {
+export function KartenBildAnsicht({ bild, b, h, v, pruefung, ecke, waehleEcke, ort, brett, onStand }: BildProps) {
+  const Eigen = eigenesBild("karten", bild.art)?.Bild as ComponentType<Omit<BildProps, "pruefung" | "ecke" | "waehleEcke">> | undefined;
+  if (Eigen) return <Eigen bild={bild} b={b} h={h} v={v} ort={ort} brett={brett} onStand={onStand} />;
   switch (bild.art) {
     case "tuete": return <Tuete b={b} h={h} name={bild.name} ort={ort} />;
     case "streifen": return <Streifen b={b} h={h} v={v} plaetze={bild.plaetze} schritt={bild.schritt} ort={ort} />;
@@ -225,6 +230,7 @@ export function KartenBildAnsicht({ bild, b, h, v, pruefung, ecke, waehleEcke, o
     case "korb": return <Korb b={b} h={h} v={v} start={bild.start} plaetze={bild.plaetze} nach={bild.nach} ort={ort} />;
     case "faltwuerfel": return <Faltwuerfel b={b} h={h} v={v} netz={bild.netz} seiten={bild.seiten} ecke={ecke} ort={ort} />;
     case "ecken": return <Ecken v={v} netz={bild.netz} seiten={bild.seiten} ecke={ecke} waehleEcke={waehleEcke} ort={ort} />;
+    default: return null;
   }
 }
 

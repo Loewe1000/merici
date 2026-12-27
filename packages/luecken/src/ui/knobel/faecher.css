@@ -1,0 +1,47 @@
+/* Fächer (art „faecher“) und Stern (Zahlenbild „stern“) */
+.knb.knb-faecher { --fuss: 146px; --u-max: 300px; }
+.knb-faecher .scheibe, svg.kb-stern .scheibe { fill: var(--surface); stroke: var(--line); stroke-width: .012; }
+.knb-faecher .strahl line { stroke: var(--ink); stroke-width: .022; stroke-linecap: round; }
+.knb-faecher .strahl.anfang line { stroke-width: .034; }
+.knb-faecher .strahl.letzte line { stroke: var(--draw-1); stroke-width: .042; }
+.knb-faecher .strahl.paar line { stroke-width: .042; }
+.knb-faecher .dreht { animation: knb-faecher-dreht .45s cubic-bezier(.3, .7, .3, 1); }
+@keyframes knb-faecher-dreht { from { transform: rotate(var(--um)); } to { transform: none; } }
+.knb-faecher .angelegt { fill: var(--draw-1); fill-opacity: .2; animation: knb-blende .45s ease-out; }
+.knb-faecher .gefunden { fill: var(--draw-2); fill-opacity: .38; } .knb-faecher .gefunden.gut { fill: var(--good); }
+.knb-faecher .mitte, svg.kb-stern .mitte { fill: var(--ink); }
+.knb-faecher .grad { font: 400 .17px var(--mm-font); text-anchor: middle; dominant-baseline: central; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: .06; stroke-linejoin: round; }
+.knb-faecher .folge { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 6px; height: 36px; }
+.knb-faecher .folge li { min-width: 56px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 9px; background: var(--surface); border: 1.5px solid var(--line-strong); font: 400 1.02rem var(--mm-font); }
+.knb-faecher .folge li.leer { background: transparent; border-style: dashed; }
+.knb-faecher .folge svg { color: var(--muted); flex: none; }
+.knb-faecher .knoepfe { margin-top: 10px; display: grid; grid-template-columns: repeat(4, minmax(118px, 148px)); gap: 8px; }
+.knb-faecher .knoepfe.aus { visibility: hidden; }
+.knb-faecher .knoepfe button { height: 84px; display: grid; grid-template: "k w" 1fr "k o" 1fr / 62px 1fr; align-items: center; justify-items: center; gap: 0 2px; padding: 4px 6px; border: 1px solid var(--line-strong); border-bottom-width: 3px; border-radius: 13px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; }
+.knb-faecher .knoepfe button:active { transform: translateY(1px); background: var(--surface-2); }
+.knb-faecher .knoepfe button:disabled { opacity: .4; cursor: default; }
+.knb-faecher .keil { grid-area: k; width: 60px; height: 60px; }
+.knb-faecher .keil .flaeche { fill: var(--draw-1-fill); stroke: var(--draw-1); stroke-width: .05; stroke-linejoin: round; }
+.knb-faecher .keil .bogen { fill: none; stroke: var(--ink); stroke-width: .1; stroke-linecap: round; stroke-linejoin: round; }
+.knb-faecher .winkel { grid-area: w; align-self: end; font: 400 1.25rem var(--mm-font); }
+.knb-faecher .wort { grid-area: o; align-self: start; font-size: .95rem; color: var(--muted); font-weight: 600; }
+@container knobelbrett (max-aspect-ratio: 11/10) { .knb-faecher .knoepfe { grid-template-columns: repeat(4, minmax(0, 148px)); width: 100%; justify-content: center; } }
+@container knobelbrett (max-width: 520px) {
+  .knb.knb-faecher { --fuss: 134px; }
+  .knb-faecher .folge { gap: 4px; } .knb-faecher .folge li { min-width: 54px; }
+  .knb-faecher .knoepfe { gap: 6px; } .knb-faecher .knoepfe button { height: 78px; grid-template: "k w" 1fr "k o" 1fr / 34px 44px; justify-content: center; gap: 0 2px; padding: 4px 2px; }
+  .knb-faecher .keil { width: 34px; height: 34px; } .knb-faecher .winkel { font-size: 1.08rem; } .knb-faecher .wort { font-size: .84rem; }
+}
+.knb-lesen .knb.knb-faecher { --fuss: 0px; --u-max: 90px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb.knb-faecher { --fuss: 178px; } .knb-faecher .folge { height: 44px; } .knb-faecher .folge li { min-width: 74px; font-size: 1.3rem; } .knb-faecher .knoepfe { grid-template-columns: repeat(4, 190px); } .knb-faecher .knoepfe button { height: 104px; grid-template-columns: 84px 1fr; } .knb-faecher .keil { width: 82px; height: 82px; } .knb-faecher .winkel { font-size: 1.6rem; } .knb-faecher .wort { font-size: 1.15rem; } }
+.kb-stern .knb-feld { flex-direction: row-reverse; gap: 14px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb.knb-zahlen.kb-stern .knb-zahlenteil { max-height: 780px; } }
+svg.kb-stern .strahl { stroke: var(--draw-aux); stroke-width: .012; }
+svg.kb-stern .strahl.anfang { stroke: var(--ink); stroke-width: .026; }
+svg.kb-stern .eigene { fill: var(--draw-1); fill-opacity: .28; stroke: var(--draw-1); stroke-width: .02; stroke-linejoin: round; }
+svg.kb-stern .feste { fill: var(--draw-2); fill-opacity: .24; stroke: var(--draw-2); stroke-width: .02; stroke-linejoin: round; }
+svg.kb-stern .sehne { stroke: var(--draw-1); stroke-width: .026; stroke-linecap: round; }
+svg.kb-stern .ecke { fill: var(--draw-1); }
+svg.kb-stern .grad { font: 400 .15px var(--mm-font); text-anchor: middle; dominant-baseline: central; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: .05; stroke-linejoin: round; }
+svg.kb-stern .zuletzt { opacity: .28; }
+@media (prefers-reduced-motion: reduce) { .knb-faecher .dreht, .knb-faecher .angelegt { animation: none; } }

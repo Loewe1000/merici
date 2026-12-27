@@ -5,6 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Lock } from "lucide-react";
 import { formatNumber } from "../../content/check";
 import { freierPlatz, imVorrat, istGesperrt, kartenWert, legeKarte, nimmKarte, passtAuf, plaetzeVon, schalteKarte, tausche, versuch, type Karte, type KartenBrett, type Messwert, type Teil } from "../../content/knobel";
+import { eigenerAufdruck } from "./ansichten";
+import { gesprochen, Term, termGroesse } from "./Gesetzt";
+import { useLage } from "./lage";
 import { DiebKopf, KartenBildAnsicht, Zeichen } from "./KartenBilder";
 import { masse, type BrettProps } from "./typen";
 
@@ -17,6 +20,13 @@ const ort = (teil: { x: number; y: number; b?: number; h?: number }): CSSPropert
 const breiteVon = (text: string) => [...text].reduce((summe, z) => summe + (/[,.;: ]/.test(z) ? 0.3 : 0.62), 0);
 /** Lange Aufschriften („0,25“) kleiner setzen, damit sie auf die Karte bzw. in den Kasten passen */
 const eigeneSchrift = (karte: Karte) => !!karte.form;
+const termSchrift = (text: string, b = 1, h = 1, normal = 0.5): CSSProperties => ({ fontSize: `calc(var(--u) * ${termGroesse(text, b, h, normal).toFixed(3)})` });
+/** Schriftgröße einer Karte der Größe b × h */
+const kartenSchrift = (karte: Karte, b = 1, h = 1): CSSProperties => (karte.form === "term" ? termSchrift(karte.text, b, h) : eigeneSchrift(karte) ? {} : passend(karte.text, b));
+const sprich = (karte: Karte): string => (karte.form === "term" ? gesprochen(karte.text) : karte.text);
+/** gesetzt werden mitlaufende Werte und feste Texte nur auf Brettern mit Bruch- oder Termkarten */
+const mitTermen = (brett: KartenBrett): boolean => brett.karten.some((k) => k.form === "term");
+const istTerm = (text: string): boolean => /\d\/\d|^[\d\s,+−·:=()a-z]*\d[\d\s,+−·:=()a-z]*$/.test(text) && !/[a-z]{3}/i.test(text);
 const passend = (text: string, b = 1, normal = 0.52): CSSProperties => {
   const breit = breiteVon(text), platz = b - 0.3;
   return breit * normal > platz ? { fontSize: `calc(var(--u) * ${(platz / breit).toFixed(3)})` } : {};
@@ -69,6 +79,9 @@ function gleicheZahlen(brett: KartenBrett, werte: Map<Teil, Messwert>, geloest: 
 
 /** Aufdruck einer Karte: Zahl, Preisschild, Aussage oder Dieb */
 function Aufdruck({ karte }: { karte: Karte }) {
+  const Eigen = eigenerAufdruck(karte.form);
+  if (Eigen) return <Eigen karte={karte} />;
+  if (karte.form === "term") return <Term text={karte.text} />;
   if (karte.form === "dieb") return <><DiebKopf /><span className="knb-aufdruck">{karte.text}</span></>;
   if (karte.form === "preis") return <><i className="knb-loch" aria-hidden="true" /><span className="knb-aufdruck">{karte.text}</span></>;
   return <span className="knb-aufdruck">{karte.text}</span>;
@@ -177,9 +190,12 @@ export function KartenAnsicht({ brett: ganz, stand, onStand, imSpiel, stellen, p
   // Werte vorweg: gleiche Zahlen einer Gruppe tragen dasselbe Zeichen
   const werte = new Map<Teil, Messwert>();
   let zaehler = -1;
+  // Werte mit erst: "geprueft" rechnen mit dem zuletzt geprüften Versuch
+  const lage = useLage(), vorher = lage.geprueft?.art === "karten" && brett.teile.some((t) => t.k === "wert" && t.erst === "geprueft") ? versuch(brett, lage.geprueft) : null;
+  const terme = mitTermen(brett);
   for (const t of brett.teile) {
     if (t.k === "platz") { zaehler++; const k = stand.plaetze[zaehler]; werte.set(t, k === null ? null : kartenWert(brett.karten[k])); }
-    else if (t.k === "wert") werte.set(t, v.messe(t.wert));
+    else if (t.k === "wert") werte.set(t, t.erst === "geprueft" ? vorher?.messe(t.wert) ?? null : v.messe(t.wert));
   }
   const gleich = gleicheZahlen(brett, werte, !!geloest);
   const hinweis = new Set((stellen ?? []).map((s) => s[0]));
@@ -190,17 +206,19 @@ export function KartenAnsicht({ brett: ganz, stand, onStand, imSpiel, stellen, p
   const teil = (t: Teil, i: number) => {
     if (t.k === "flaeche") return <div key={i} className={`knb-flaeche knb-${t.stil}`} style={{ ...ort(t), ...(t.stil === "zettel" || t.stil === "riss" ? { clipPath: zacken(t.stil === "zettel" ? 28 : 12) } : {}) }} aria-hidden="true" />;
     if (t.k === "linie") return null;
-    if (t.k === "bild") return <KartenBildAnsicht key={i} bild={t.bild} b={t.b} h={t.h} v={v} pruefung={pruefung} ecke={ecke} waehleEcke={imSpiel ? setEcke : undefined} ort={ort(t)} />;
+    if (t.k === "bild") return <KartenBildAnsicht key={i} bild={t.bild} b={t.b} h={t.h} v={v} pruefung={pruefung} ecke={ecke} waehleEcke={imSpiel ? setEcke : undefined} ort={ort(t)} brett={brett} onStand={onStand} />;
+    if (t.k === "text" && terme && istTerm(t.text)) return <div key={i} className={"knb-text" + (t.form && t.form !== "karte" ? ` knb-${t.form} fest` : "") + (t.klein ? " klein" : "") + (t.links ? " links" : "") + (t.leise ? " leise" : "")} style={{ ...ort(t), ...termSchrift(t.text, (t.b ?? 1) + 0.2, (t.h ?? 1) + 0.1, t.klein ? 0.36 : 0.5) }}>{t.form === "karte" ? <span className="knb-karte fest" style={{ fontSize: "inherit" }}><Term text={t.text} /></span> : <Term text={t.text} />}</div>;
     if (t.k === "text" && t.form === "karte") return <div key={i} className="knb-text" style={ort(t)}><span className="knb-karte fest" style={passend(t.text, t.b)}>{t.text}</span></div>;
     if (t.k === "text") return <div key={i} className={"knb-text" + (t.form ? ` knb-${t.form} fest` : "") + (t.klein ? " klein" : "") + (t.links ? " links" : "") + (t.leise ? " leise" : "")} style={ort(t)}>{t.text}</div>;
     if (t.k === "wert") {
       if (t.erst === "geloest" && !geloest) return null;
-      const wert = werte.get(t) ?? null, text = wert === null ? "" : typeof wert === "number" ? formatNumber(wert) : wert, nr = gleich(t);
+      const wert = werte.get(t) ?? null, text = wert === null ? (t.erst === "geprueft" ? "?" : "") : typeof wert === "number" ? formatNumber(wert) : wert, nr = gleich(t);
       const ganzer = [t.vor, text, wert === null ? "" : t.einheit].filter(Boolean).join(" "), gross = t.klein ? 0.34 : t.form === "anzeige" ? 0.4 : 0.5;
+      const term = terme && istTerm(text), alt = t.erst === "geprueft" && lage.alt && wert !== null;
       return (
-        <div key={i} className={"knb-wert" + (t.form ? ` knb-${t.form}` : "") + (wert === null ? " offen" : "") + (t.klein ? " klein" : "") + (t.links ? " links" : "")} style={{ ...ort(t), ...passend(ganzer, t.b, gross) }} aria-label={`${t.name ?? "Ergebnis"}: ${wert === null ? "noch offen" : `${text}${t.einheit ? ` ${t.einheit}` : ""}`}`}>
+        <div key={i} className={"knb-wert" + (t.form ? ` knb-${t.form}` : "") + (wert === null ? " offen" : "") + (t.klein ? " klein" : "") + (t.links ? " links" : "") + (alt ? " alt" : "")} style={{ ...ort(t), ...(term ? termSchrift(ganzer, t.b, t.h, gross) : passend(ganzer, t.b, gross)) }} aria-label={`${t.name ?? "Ergebnis"}: ${wert === null ? "noch offen" : `${term ? gesprochen(text) : text}${t.einheit ? ` ${t.einheit}` : ""}${alt ? ", zuletzt geprüft" : ""}`}`}>
           {t.vor && (!t.klein || wert !== null) && <span className="knb-vor">{t.vor}</span>}
-          <span key={String(wert)} className="knb-zahl">{text}{wert !== null && t.einheit ? `\u202f${t.einheit}` : ""}</span>
+          <span key={String(wert)} className="knb-zahl">{term ? <Term text={text} /> : text}{wert !== null && t.einheit ? `\u202f${t.einheit}` : ""}</span>
           {nr !== null && <Zeichen nr={nr} />}
         </div>
       );
@@ -209,9 +227,9 @@ export function KartenAnsicht({ brett: ganz, stand, onStand, imSpiel, stellen, p
     const gewaehlt = wahl?.von === "platz" && wahl.platz === platz, gesperrt = t.fest !== undefined, weg = !!brett.schalter && k === null;
     const klassen = "knb-platz" + (t.form ? ` knb-${t.form}` : "") + (text === null ? (weg ? " weg" : " leer") : "") + (gewaehlt ? " gewaehlt" : "") + (zug?.laeuft && zug.ziel === platz && !gesperrt ? " ziel" : "") + (gesperrt ? " knb-gesperrt" : "") + (hinweis.has(platz) ? " knb-hinweis" : "") + (eckenPlaetze.has(platz) ? " an" : "");
     const inhalt = karte
-      ? <span key={k} className={"knb-karte" + (karte.form ? ` knb-${karte.form}` : "") + (gesperrt ? " fest" : "")} style={{ ...(eigeneSchrift(karte) ? {} : passend(karte.text)), ...zieht({ von: "platz", platz }) }}><Aufdruck karte={karte} />{gesperrt && <Lock className="knb-schloss" aria-hidden="true" />}{nr !== null && <Zeichen nr={nr} />}</span>
+      ? <span key={k} className={"knb-karte" + (karte.form ? ` knb-${karte.form}` : "") + (gesperrt ? (karte.text.length > 1 ? " fest lang" : " fest") : "")} style={{ ...(karte.form === "term" ? kartenSchrift(karte, t.b, t.h) : eigeneSchrift(karte) ? {} : passend(karte.text)), ...zieht({ von: "platz", platz }) }}><Aufdruck karte={karte} />{gesperrt && <Lock className="knb-schloss" aria-hidden="true" />}{nr !== null && <Zeichen nr={nr} />}</span>
       : weg && <span className="knb-karte knb-aussage knb-geist"><Aufdruck karte={brett.karten[platz]} /></span>;
-    const name = `Platz ${t.name ?? platz + 1}: ${text === null ? (weg ? `${brett.karten[platz].text}, weggenommen` : "frei") : text}${gesperrt ? ", liegt fest" : ""}`;
+    const name = `Platz ${t.name ?? platz + 1}: ${text === null ? (weg ? `${sprich(brett.karten[platz])}, weggenommen` : "frei") : sprich(karte!)}${gesperrt ? ", liegt fest" : ""}`;
     if (!spielt || gesperrt) return <div key={i} className={klassen} style={ort(t)} role="img" aria-label={name} {...(spielt ? { "data-platz": platz } : {})}>{inhalt}</div>;
     return (
       <button
@@ -235,14 +253,14 @@ export function KartenAnsicht({ brett: ganz, stand, onStand, imSpiel, stellen, p
       {!brett.schalter && (
         <div className="knb-vorrat" role="group" aria-label="Karten" style={{ width: `calc(var(--u) * ${(jeReihe * (fach.b + 0.12)).toFixed(3)} + 1px)` }}>
           {vorrat.map((i) => {
-            const karte = brett.karten[i], stil = eigeneSchrift(karte) ? {} : passend(karte.text, fach.b), klasse = "knb-karte" + (karte.form ? ` knb-${karte.form}` : "");
+            const karte = brett.karten[i], stil = kartenSchrift(karte, fach.b, fach.h), klasse = "knb-karte" + (karte.form ? ` knb-${karte.form}` : "");
             return (
               <span key={i} className="knb-fach" style={{ width: `calc(var(--u) * ${fach.b + 0.12})`, height: `calc(var(--u) * ${fach.h + 0.12})` }}>
                 {da[i] && (spielt
                   ? (
                     <button
                       type="button" className={klasse + (wahl?.von === "vorrat" && wahl.karte === i ? " gewaehlt" : "")} style={{ ...stil, ...zieht({ von: "vorrat", karte: i }) }} data-keep-enter
-                      aria-label={`Karte ${karte.text}`} onClick={klick(() => tippKarte(i))} {...greife({ von: "vorrat", karte: i })}
+                      aria-label={`Karte ${sprich(karte)}`} onClick={klick(() => tippKarte(i))} {...greife({ von: "vorrat", karte: i })}
                     ><Aufdruck karte={karte} /></button>
                   )
                   : <span className={klasse} style={stil}><Aufdruck karte={karte} /></span>)}

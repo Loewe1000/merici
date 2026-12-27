@@ -1,0 +1,16 @@
+/* Brettart „wippe“ (WippeAnsicht.tsx) */
+.knb-wippe .boden { stroke: var(--line-strong); stroke-width: 2.5; stroke-linecap: round; }
+.knb-wippe .bock { fill: color-mix(in srgb, var(--draw-aux) 45%, var(--surface)); stroke: var(--draw-aux); stroke-width: 2; stroke-linejoin: round; }
+.knb-wippe .balken { fill: color-mix(in srgb, var(--holz) 55%, var(--surface)); stroke: var(--holz); stroke-width: 2; }
+.knb-wippe .weich { transition: transform .35s ease-out; }
+.knb-wippe .stein { fill: color-mix(in srgb, var(--draw-1) 42%, var(--surface)); stroke: var(--draw-1); stroke-width: 2; }
+.knb-wippe .stein.neu { fill: color-mix(in srgb, var(--draw-2) 45%, var(--surface)); stroke: var(--draw-2); stroke-width: 2.6; }
+.knb-wippe .stein.umriss { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 4; opacity: .8; }
+.knb-wippe .stein.gewaehlt { stroke: var(--accent-strong); stroke-width: 3.4; } .knb-wippe .gezogen { pointer-events: none; }
+.knb-wippe .ziel { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 3 4; opacity: .7; } .knb-wippe .ziel.hier { fill: var(--accent-soft); opacity: 1; stroke-width: 2.6; }
+.knb-wippe .turm { fill: none; stroke: var(--good); stroke-width: 3.4; } .knb-wippe .turm.daneben { stroke: var(--accent-2); stroke-dasharray: 7 4; }
+.knb-wippe .pfeil { fill: var(--good); }
+.knb-wippe .spanne path { fill: none; stroke: var(--ink); stroke-width: 2.4; } .knb-wippe .spanne rect { fill: var(--surface); stroke: var(--line-strong); }
+.knb-wippe .griff { fill: transparent; cursor: pointer; touch-action: none; outline-offset: -3px; } .knb-wippe .griff:focus-visible { outline: 3px solid var(--accent); }
+.knobel-brettfeld .knb-wippe .knb-zeichnung > svg { touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .knb-wippe .weich { transition: none; } }

@@ -1,0 +1,23 @@
+/* Fotowand: Rechtecke auf einem Gitter aufziehen */
+.knb-rechtecke .wandrand { fill: none; stroke: var(--line-strong); }
+.knb-rechtecke .fenster rect { fill: var(--draw-aux-fill); stroke: var(--draw-aux); }
+.knb-rechtecke .fenster path { fill: none; stroke: var(--draw-aux); }
+.knb-rechtecke .foto .rahmen { fill: var(--surface); stroke: var(--ink); }
+.knb-rechtecke .foto.markiert .rahmen { stroke: var(--knb-rot); stroke-dasharray: .22 .12; }
+.knb-rechtecke .foto.blass { opacity: .3; }
+.knb-rechtecke .foto .bild { fill: var(--draw-1-fill); }
+.knb-rechtecke .schraege { stroke: var(--draw-1-text); stroke-linecap: round; }
+.knb-rechtecke .foto .mass rect { fill: var(--surface); fill-opacity: .92; }
+.knb-rechtecke .foto .mass text { fill: var(--ink); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-rechtecke .anfang { fill: var(--accent-soft); stroke: var(--accent); }
+.knb-rechtecke .entwurf { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); }
+.knb-rechtecke .entwurf.nein { fill: var(--knb-rot); fill-opacity: .1; stroke: var(--knb-rot); stroke-dasharray: .2 .14; }
+.knb-rechtecke .knb-noch .mass { font-family: var(--mm-font); font-size: 1.25rem; color: var(--ink); }
+.knb-rechtecke .himmel { fill: var(--draw-1-fill); }
+.knb-rechtecke .fern { fill: color-mix(in srgb, var(--draw-1) 55%, var(--surface)); }
+.knb-rechtecke .nah { fill: color-mix(in srgb, var(--knb-gruen) 60%, var(--surface)); }
+.knb-rechtecke .m1 .nah { fill: var(--draw-2); }
+.knb-rechtecke .m2 .fern { fill: color-mix(in srgb, var(--knb-gruen) 85%, var(--ink)); }
+.knb-rechtecke .sonne { fill: color-mix(in srgb, var(--draw-2) 45%, var(--draw-mark)); stroke: var(--draw-2); }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-rechtecke .knb { --u-max: 150px; }

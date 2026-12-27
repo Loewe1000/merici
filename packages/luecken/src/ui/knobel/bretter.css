@@ -23,6 +23,7 @@ button.knb-platz::after { content: ""; position: absolute; inset: 0 -2px; }
 /* flache Mauersteine: am kleinen Handy greift man auch ein Stück darüber und darunter */
 button.knb-platz.knb-stein:not(.knb-hinweis)::after { inset: -2px -2px -5px; }
 .knb-karte .knb-schloss { position: absolute; right: 7%; top: 7%; width: calc(var(--u) * .2); height: calc(var(--u) * .2); color: var(--muted); }
+.knb-karte.fest.lang .knb-schloss { right: 4%; top: 3%; width: calc(var(--u) * .15); height: calc(var(--u) * .15); }
 .knb-platz.knb-gesperrt { cursor: default; }
 .knb-platz.knb-hinweis::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent-2); border-radius: calc(var(--u) * .18); pointer-events: none; animation: knb-blende .2s ease-out; }
 .knb-platz.an .knb-karte { background: var(--draw-mark); color: #1f2421; border-color: #a69a1f; }

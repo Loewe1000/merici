@@ -1,0 +1,25 @@
+/* Geraden mit Winkeln zum Messen und Berechnen */
+.knb-winkelnetz .gerade { stroke: var(--ink); stroke-opacity: .62; }
+.knb-winkelnetz .kette { stroke: var(--knb-gruen); stroke-opacity: .55; stroke-linecap: round; }
+.knb-winkelnetz .kette.offen { stroke: var(--draw-2); }
+.knb-winkelnetz .name { fill: var(--ink); stroke: var(--surface); paint-order: stroke; font-family: var(--mm-font); font-style: italic; text-anchor: middle; dominant-baseline: central; }
+.knb-winkelnetz .pfeil { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.knb-winkelnetz .bogen { fill: var(--draw-aux-fill); stroke: var(--draw-aux); }
+.knb-winkelnetz .feld { fill: var(--surface); stroke: var(--draw-aux); }
+.knb-winkelnetz .winkel .punkt { fill: var(--draw-aux); }
+.knb-winkelnetz .winkel text { fill: var(--ink); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-winkelnetz .winkel.da .bogen, .knb-winkelnetz .winkel.da .feld { fill: color-mix(in srgb, var(--draw-mark) 42%, var(--surface)); stroke: var(--draw-2); }
+.knb-winkelnetz .winkel.gemessen .feld { stroke: var(--ink); fill: var(--draw-mark); }
+.knb-winkelnetz .winkel.rot .bogen { fill: var(--knb-rot); fill-opacity: .3; stroke: var(--knb-rot); }
+.knb-winkelnetz .winkel.rot .feld { stroke: var(--knb-rot); }
+.knb-winkelnetz .winkel.rot:not(.da) text { fill: var(--knb-rot); font-weight: 700; }
+.knb-winkelnetz .winkel.blau .bogen { fill: var(--draw-1); fill-opacity: .3; stroke: var(--draw-1-text); }
+.knb-winkelnetz .winkel.blau .feld { stroke: var(--draw-1-text); }
+.knb-winkelnetz .schloss rect { fill: var(--draw-1-text); }
+.knb-winkelnetz .schloss path { fill: none; stroke: var(--draw-1-text); }
+.knb-winkelnetz .winkel.zu:not(.da) .feld { fill: none; stroke: none; }
+.knb-winkelnetz .pflaster rect { fill: color-mix(in srgb, var(--draw-2) 42%, var(--surface)); stroke: var(--draw-2); }
+.knb-winkelnetz .pflaster .kissen { fill: color-mix(in srgb, var(--draw-2) 16%, var(--surface)); stroke: none; }
+.knb-winkelnetz .tipp { fill: none; stroke: var(--hint); }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-winkelnetz .knb { --u-max: 130px; }

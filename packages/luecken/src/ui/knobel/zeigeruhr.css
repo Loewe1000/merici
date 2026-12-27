@@ -1,0 +1,23 @@
+/* Form „zeigeruhr“ (ZeigeruhrAnsicht.tsx) */
+.knb-zeigeruhr { gap: 12px; }
+.knb-uhren { flex: 1 1 0; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: stretch; gap: clamp(8px, 3cqw, 34px); }
+.knb-uhr { flex: 1 1 0; min-width: 0; max-width: 460px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+button.knb-uhr { cursor: pointer; border-radius: 16px; touch-action: manipulation; } button.knb-uhr:disabled { cursor: default; }
+.knb-uhr { justify-content: center; } .knb-uhr > svg { flex: 0 1 auto; min-height: 0; width: 100%; max-height: calc(100% - 28px); aspect-ratio: 1; display: block; }
+.knb-uhrname { flex: none; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted); height: 24px; }
+.knb-zeigeruhr .blatt { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; } .knb-zeigeruhr .gefunden .blatt { fill: color-mix(in srgb, var(--draw-2) 8%, var(--surface)); }
+.knb-zeigeruhr .klein { stroke: var(--muted); stroke-width: 1.3; } .knb-zeigeruhr .gross { stroke: var(--ink); stroke-width: 3.6; }
+.knb-zeigeruhr svg text { fill: var(--ink); font-weight: 700; font-family: inherit; }
+.knb-zeigeruhr .zeiger { fill: none; stroke: var(--ink); stroke-linecap: round; } .knb-zeigeruhr .s .zeiger { stroke: var(--draw-1); } .knb-zeigeruhr .m .zeiger { stroke: var(--accent-2); } .knb-zeigeruhr .achse { fill: var(--ink); }
+.knb-zeigeruhr .schatten .zeiger { stroke: var(--ink); stroke-dasharray: 5 9; stroke-width: 4; opacity: .85; }
+.knb-zeigeruhr .bogen { fill: color-mix(in srgb, var(--draw-mark) 85%, transparent); stroke: #a69a1f; stroke-width: 1.5; } .knb-zeigeruhr .gradschild { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.knb-zeigeruhr .greif { fill: transparent; cursor: grab; touch-action: none; }
+.knobel-brettfeld .knb-zeigeruhr .eigen > svg { touch-action: none; }
+.knb-zeigeruhr .dreht { transition: transform .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .knb-zeigeruhr .dreht { transition: none; } }
+.knb-zeitfelder { flex: none; display: flex; justify-content: center; gap: clamp(10px, 6cqw, 56px); }
+.knb-zeitfeld { display: grid; justify-items: center; gap: 2px; } .knb-zeitfeld .titel { display: flex; align-items: center; gap: 6px; font-weight: 650; color: var(--muted); } .knb-zeitfeld i { width: 18px; height: 6px; border-radius: 3px; background: var(--draw-1); } .knb-zeitfeld.m i { background: var(--accent-2); }
+.knb-zeitfeld b { min-width: 1.7em; text-align: center; font-size: 1.8rem; font-weight: 750; font-variant-numeric: tabular-nums; } .knb-zeitfeld .knb-stufen { gap: 4px; }
+.eine .knb-uhr > svg { max-height: 100%; }
+.knb-lesen .knb-uhren { height: 190px; flex: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-uhr { max-width: 560px; } .knb-uhrname, .knb-zeitfeld .titel { font-size: 1.25rem; height: auto; } .knb-zeitfeld b { font-size: 2.3rem; } }

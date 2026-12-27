@@ -1,0 +1,28 @@
+/* Blechkuchen: Schnitte an Randmarken, Schilder mit bestellten Anteilen */
+.knb-kuchen { --teig: color-mix(in srgb, var(--draw-2) 62%, var(--surface)); --guss: color-mix(in srgb, var(--draw-2) 20%, var(--surface)); }
+.knobel-brettfeld .knb-kuchen .knb-ebene > .knb-svg[role="application"] { cursor: default; }
+.knb-kuchen .blech { fill: var(--draw-aux-fill); stroke: var(--draw-aux); }
+.knb-kuchen .marke { stroke: var(--draw-aux); }
+.knb-kuchen .teig { fill: var(--teig); }
+.knb-kuchen .guss { fill: var(--guss); }
+.knb-kuchen .streusel { fill: var(--draw-1); }
+.knb-kuchen .streusel.s1 { fill: var(--knb-rot); }
+.knb-kuchen .streusel.s2 { fill: var(--knb-gruen); }
+.knb-kuchen .schnitt { stroke: var(--ink); }
+.knb-kuchen .schnitt.an { stroke: var(--accent); }
+.knb-kuchen .anteil { color: var(--ink); }
+.knb-kuchen .eigen { color: var(--ink); }
+.knb-kuchen .eigen rect { fill: var(--guss); }
+.knb-kuchen .messer { cursor: grab; }
+.knb-kuchen .messer .stiel { stroke: var(--ink); fill: none; }
+.knb-kuchen .messer circle { fill: var(--surface); stroke: var(--ink); }
+.knb-kuchen .messer path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.knb-kuchen .messer.an circle { fill: var(--accent); stroke: var(--accent); }
+.knb-kuchen .messer.an path { stroke: var(--on-accent); }
+.knb-kuchen .messer.an .stiel { stroke: var(--accent); }
+.knb-kuchen .schild { color: var(--ink); }
+.knb-kuchen .schild rect { fill: var(--surface); stroke: var(--ink); }
+.knb-kuchen .schild.da rect { stroke: var(--knb-gruen); }
+.knb-kuchen .schild.offen rect { stroke: var(--knb-rot); stroke-dasharray: .22 .14; }
+.knb-kuchen .leine, .knb-kuchen .faden { stroke: var(--line-strong); fill: none; }
+.knb-kuchen .knb-ring { display: none; }

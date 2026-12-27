@@ -1,0 +1,18 @@
+/* Viereck auf Punkten, dessen Ecken man einzeln versetzt */
+.knb-eckenfang { display: contents; }
+.knb-eckenzug .viereck { fill: var(--draw-1); fill-opacity: .2; stroke: var(--draw-1-text); stroke-linejoin: round; }
+.knb-eckenzug .viereck.vorschau { fill-opacity: .1; }
+.knb-eckenzug .viereck.da { fill: var(--knb-gruen); fill-opacity: .24; stroke: var(--knb-gruen); }
+.knb-eckenzug .umriss { fill: none; stroke: var(--ink); stroke-linejoin: round; }
+.knb-eckenzug .umriss.da { stroke: none; }
+.knb-eckenzug .vorher { fill: none; stroke: var(--draw-1); stroke-opacity: .4; }
+.knb-eckenzug .achse { stroke: var(--draw-2-text); transition: opacity .3s; }
+.knb-eckenzug .dreh { transition: opacity .3s; }
+.knb-eckenzug .dreh circle { fill: var(--draw-2-text); stroke: none; }
+.knb-eckenzug .dreh path { fill: none; stroke: var(--draw-2-text); }
+.knb-eckenzug .schief { fill: none; stroke: var(--knb-rot); }
+.knb-eckenzug .tipp { fill: none; stroke: var(--hint); stroke-linecap: round; stroke-linejoin: round; }
+.knb-eckenzug .ecke { fill: var(--draw-1-text); }
+.knb-eckenzug .achsenzahl text { fill: var(--muted); stroke: var(--surface); stroke-width: .06; paint-order: stroke; font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+/* große Schirme: Brett darf mitwachsen */
+.knobel-brettfeld .knb-eckenzug .knb { --u-max: 190px; }
