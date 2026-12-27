@@ -1,0 +1,21 @@
+/* Muster färben, daneben die gestempelte Figur */
+.knb-stempeln .titel { font-weight: 600; font-size: 13px; fill: var(--muted); }
+.knb-stempeln .blatt { fill: var(--surface); }
+.knb-stempeln .raster { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 1; pointer-events: none; }
+.knb-stempeln .rahmen { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 1.6; pointer-events: none; }
+.knb-stempeln .farbig { fill: color-mix(in srgb, var(--draw-1) 62%, var(--surface)); }
+.knb-stempeln .rand { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: square; pointer-events: none; }
+.knb-stempeln .wartet { fill: color-mix(in srgb, var(--draw-1) 18%, var(--surface)); }
+.knb-stempeln .zu rect { fill: var(--surface-2); } .knb-stempeln .zu path { fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; }
+.knb-stempeln .alt { opacity: .42; }
+.knb-stempeln .s0 { fill: color-mix(in srgb, var(--draw-1) 50%, var(--surface)); }
+.knb-stempeln .s1 { fill: color-mix(in srgb, var(--draw-2) 55%, var(--surface)); }
+.knb-stempeln .s2 { fill: color-mix(in srgb, var(--blattgruen) 55%, var(--surface)); }
+.knb-stempeln .s3 { fill: color-mix(in srgb, #c25fa8 50%, var(--surface)); }
+.knb-stempeln .s4 { fill: color-mix(in srgb, #d8a90f 60%, var(--surface)); }
+.knb-stempeln .s5 { fill: color-mix(in srgb, #2aa3a3 50%, var(--surface)); }
+.knb-stempeln .loch { fill: #b3271e; }
+.knb-stempeln .nummer { font-family: var(--mm-font); font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); stroke: var(--surface); stroke-width: .28em; paint-order: stroke; stroke-linejoin: round; }
+.knb-stempeln .lochnummer { fill: #fff; stroke: #b3271e; }
+.knb-stempeln .feld { fill: transparent; } .knb-stempeln .feld[role="button"] { cursor: pointer; } .knb-stempeln .feld:focus { outline: none; } .knb-stempeln .feld:focus-visible { stroke: var(--focus); stroke-width: 3; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-stempeln { --u-max: 130px; } }

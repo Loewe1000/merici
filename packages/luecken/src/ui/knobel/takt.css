@@ -1,0 +1,36 @@
+/* Kreis mit Lichtstrahlen, Rhythmus und Schalter */
+.knb-takt { --licht: #e29a00; --lichthell: #ffd466; position: relative; width: 100%; height: 100cqh; max-width: 860px; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 8px; justify-items: center; user-select: none; -webkit-user-select: none; }
+:root[data-theme="dark"] .knb-takt { --licht: #ffc53d; --lichthell: #ffe08a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-takt { --licht: #ffc53d; --lichthell: #ffe08a; } }
+.knb-takt .kreisfeld { position: relative; width: 100%; min-height: 0; } .knb-takt .kreisbild { position: absolute; inset: 0; width: 100%; height: 100%; }
+.knb-takt .hilfe line { stroke: var(--line-strong, var(--line)); stroke-width: .7; stroke-dasharray: 2 4; }
+.knb-takt .bahn { fill: none; stroke: var(--ink); stroke-width: 2.2; }
+.knb-takt .strahl line { stroke-linecap: round; } .knb-takt .schein { stroke: var(--lichthell); stroke-width: 8; stroke-opacity: .5; } .knb-takt .kern { stroke: var(--licht); stroke-width: 3; }
+.knb-takt .strahl text { font-family: var(--mm-font); font-size: 14px; fill: var(--ink); } .knb-takt .strahl .mitte { text-anchor: middle; }
+.knb-takt .treffer { fill: var(--licht); stroke: var(--ink); stroke-width: 1.8; } .knb-takt .blitz { fill: none; stroke: var(--licht); stroke-width: 4; }
+.knb-takt .laeufer { fill: var(--draw-1); stroke: var(--surface); stroke-width: 2.4; }
+.knb-takt .baender { width: min(100%, 640px); height: auto; aspect-ratio: 366 / 52; }
+.knb-takt .baender text { font-weight: 600; font-size: 12.5px; fill: var(--muted); }
+.knb-takt .band { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.2; } .knb-takt .takte { fill: none; stroke: var(--line); stroke-width: 1; }
+.knb-takt .ziel .ton { fill: var(--ink); } .knb-takt .eigen .ton { fill: var(--licht); stroke: var(--ink); stroke-width: 1.4; } .knb-takt .eigen.alt .ton { opacity: .4; }
+.knb-takt .schalter { width: 100%; display: grid; gap: 10px; }
+.knb-takt .reihe { display: grid; grid-template-columns: 38px repeat(9, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.knb-takt .richtung { width: 34px; height: 34px; } .knb-takt .richtung circle { fill: none; stroke: var(--muted); stroke-width: 2; } .knb-takt .richtung path { fill: none; stroke: var(--licht); stroke-width: 3; stroke-linecap: round; }
+.knb-takt .lampe { height: 52px; padding: 5px 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 2px solid var(--line-strong, var(--line)); border-radius: 11px; background: var(--surface); color: var(--ink); font-family: var(--mm-font); font-size: 1.05rem; line-height: 1; cursor: pointer; }
+.knb-takt .lampe i { width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; }
+.knb-takt .lampe.an { border-color: var(--licht); background: color-mix(in srgb, var(--lichthell) 34%, var(--surface)); } .knb-takt .lampe.an i { background: var(--licht); border-color: var(--ink); }
+.knb-takt .lampe:disabled { opacity: 1; cursor: default; } .knb-takt .lampe.fest { border-style: dashed; } .knb-takt .lampe.fest i { width: 19px; height: 19px; background: none; border: 0; border-radius: 0; }
+.knb-takt .lampe svg { width: 17px; height: 19px; } .knb-takt .lampe rect { fill: var(--ink); } .knb-takt .lampe path { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.knb-takt .zahl { min-height: 24px; } .knb-takt .zahl.aus { visibility: hidden; } .knb-lesen .knb-takt { height: auto; } .knb-lesen .knb-takt .kreisfeld { height: 220px; } .knb-lesen .knb-takt .zahl { display: none; }
+@container knobelbrett (max-width: 620px) {
+  .knb-takt .zahl { position: absolute; top: 0; left: 0; width: 94px; min-height: 0; font-size: .84rem; line-height: 1.25; }
+  .knb-takt { gap: 6px; } .knb-takt .schalter { gap: 8px; }
+  .knb-takt .reihe { grid-template-columns: 30px repeat(5, minmax(0, 1fr)); gap: 5px; } .knb-takt .richtung { width: 30px; height: 30px; grid-row: 1 / 3; }
+  .knb-takt .lampe { height: 44px; padding: 0; flex-direction: row; justify-content: center; gap: 4px; font-size: .95rem; } .knb-takt .lampe i { width: 11px; height: 11px; } .knb-takt .lampe.fest i { width: 11px; } .knb-takt .lampe svg { width: 11px; height: 13px; }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .knobel-brettfeld .knb-takt { max-width: 1100px; gap: 12px; } .knobel-brettfeld .knb-takt .baender { width: min(100%, 860px); }
+  .knobel-brettfeld .knb-takt .lampe { height: 70px; font-size: 1.5rem; padding: 8px 0 7px; } .knobel-brettfeld .knb-takt .lampe i { width: 22px; height: 22px; } .knobel-brettfeld .knb-takt .reihe { grid-template-columns: 54px repeat(9, minmax(0, 1fr)); } .knobel-brettfeld .knb-takt .richtung { width: 50px; height: 50px; }
+}
+/* gelöst am Handy hoch: die Höhen stehen am Kreis, die Schalter machen Platz für „Das passt.“ */
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest .knb-takt .schalter { visibility: hidden; } }

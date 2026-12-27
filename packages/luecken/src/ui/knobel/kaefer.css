@@ -1,0 +1,47 @@
+/* Käfer ohne Ende (KaeferAnsicht.tsx) */
+.knb-kaefer { --platz: clamp(44px, 9cqh, 72px); --platzschrift: clamp(15px, 2.6cqh, 24px); width: 100%; height: 100%; gap: clamp(8px, 2.2cqh, 22px); justify-content: flex-start; }
+.knb-kaefer .kfr-bild { flex: 1 1 0; min-height: 0; width: 100%; position: relative; }
+.knb-kaefer .kfr-bild > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kfr-programm { flex: none; width: 100%; max-width: 720px; display: flex; justify-content: center; gap: clamp(8px, 2cqw, 22px); align-items: flex-end; }
+.kfr-anlauf { flex: var(--an) 1 0; padding-bottom: 6.5px; min-width: 0; }
+.kfr-schleife { flex: var(--sch) 1 0; min-width: 0; padding: 3px 6px 5px; border: 1.5px solid var(--line-strong); border-radius: 14px; background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.kfr-titel { display: flex; align-items: center; gap: 5px; min-height: 20px; font-size: clamp(13px, min(2cqw, 2.2cqh), 18px); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.kfr-titel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.knb-kaefer .skr-reihe { max-width: none; gap: 5px; }
+.knb-kaefer .skr-platz svg { width: 28px; height: 28px; }
+.kfr-knoepfe { flex: none; display: flex; justify-content: center; gap: clamp(8px, 1.4cqw, 16px); }
+.kfr-knoepfe.aus { visibility: hidden; }
+.knb-kaefer .kfr-knopf { width: clamp(62px, 11cqw, 110px); height: clamp(50px, 9.5cqh, 78px); margin: 0; border-radius: 12px; }
+.knb-kaefer .kfr-knopf::after { inset: -2px; }
+.knb-kaefer .kfr-knopf:disabled { opacity: .45; cursor: default; transform: none; }
+.kfr-zeichen { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.kfr-achse { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.kfr-zahl, .kfr-zielzahl, .kfr-wo, .kfr-mass text { font-family: var(--mm-font); font-size: 14px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.kfr-zielzahl { font-size: 17px; }
+.kfr-wo { font-family: inherit; font-weight: 600; text-anchor: start; }
+.kfr-schild rect { fill: var(--surface); stroke: var(--line-strong); }
+.kfr-endzahl.klein { font-family: inherit; font-size: 13px; fill: var(--ink); }
+.kfr-zielpunkt { fill: none; stroke: var(--good); stroke-width: 2.6; }
+.kfr-hilfe { fill: none; stroke: var(--good); stroke-width: 1.8; stroke-dasharray: 5 5; }
+.kfr-mass path { fill: none; stroke: var(--draw-aux); stroke-width: 2.2; stroke-linecap: round; }
+.kfr-mass text { font-family: inherit; fill: var(--muted); font-size: 13px; }
+.kfr-spur, .kfr-spur path { fill: none; stroke: var(--draw-1); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.kfr-spur.alt, .kfr-spur.alt path { stroke: var(--muted); opacity: .45; }
+.kfr-feld { fill: var(--surface); stroke: var(--line); }
+.kfr-gitter { stroke: var(--draw-grid); stroke-width: .9; fill: none; }
+.kfr-gitter.fuenf { stroke: var(--draw-aux); opacity: .45; }
+.kfr-lupe { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.kfr-endlinie { stroke: var(--accent-2); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.kfr-endzahl { font-family: var(--mm-font); font-size: 15px; fill: var(--accent-2); font-weight: 600; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: 5px; stroke-linejoin: round; }
+.kfr-kaefer ellipse { fill: #d6503f; stroke: #29303a; stroke-width: 1.5; }
+.kfr-kaefer path { fill: none; stroke: #29303a; stroke-width: 1.6; stroke-linecap: round; }
+.kfr-kaefer .kfr-glied { stroke: var(--kfr-glied, #29303a); }
+.kfr-kaefer .kfr-kopf { fill: var(--kfr-glied, #29303a); }
+:root[data-theme="dark"] .knb-kaefer { --kfr-glied: #a9b4c3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-kaefer { --kfr-glied: #a9b4c3; } }
+.kfr-kaefer .kfr-dunkel { fill: #29303a; stroke: none; }
+.kfr-blatt path { fill: color-mix(in srgb, var(--blattgruen) 70%, var(--surface)); stroke: var(--blattgruen); stroke-width: 1.8; stroke-linecap: round; }
+.kfr-punkt { fill: var(--ink); }
+.knb-lesen .knb-kaefer { height: auto; max-width: 420px; --platz: 44px; }
+.knb-lesen .knb-kaefer .kfr-bild { flex: none; max-width: 366px; aspect-ratio: 366 / 212; }
+.knb-lesen .knb-kaefer.gitter .kfr-bild { aspect-ratio: 1; max-width: 280px; }

@@ -1,0 +1,19 @@
+/* Rennbahn mit zwei Spuren auf der Wiese */
+.knb-rennbahn { --wiese: #dcebc8; --wiesenlinie: #c2d8a8; --baum: #5d9a4a; --baumrand: #2f5c26; --asphalt: #565d66; --saum: #f4f2ea; --autorot: #e0483a; --autoblau: #3f86e6; }
+:root[data-theme="dark"] .knb-rennbahn { --wiese: #2a3a26; --wiesenlinie: #3c5036; --baum: #5d9a4a; --baumrand: #16290f; --asphalt: #3d434b; --saum: #b9bdb4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-rennbahn { --wiese: #2a3a26; --wiesenlinie: #3c5036; --baumrand: #16290f; --asphalt: #3d434b; --saum: #b9bdb4; } }
+.knobel-brettfeld .knb-rennbahn { --u-max: 124px; }
+.knb-rennbahn .knb-svg { outline-offset: 2px; border-radius: 12px; } .knb-rennbahn .knb-svg:focus:not(:focus-visible) { outline: none; }
+.knb-rennbahn .knb-svg * { pointer-events: none; } .knb-rennbahn .wiese { fill: var(--wiese); } .knb-rennbahn .raster { fill: none; stroke: var(--wiesenlinie); stroke-width: 2.4; }
+.knb-rennbahn .saum { fill: none; stroke: var(--saum); stroke-width: 58; } .knb-rennbahn .asphalt { fill: none; stroke: var(--asphalt); stroke-width: 51; } .knb-rennbahn .mitte { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 2.4; stroke-dasharray: 9 8; }
+.knb-rennbahn .rotspur, .knb-rennbahn .blauspur { fill: none; stroke-width: 4; stroke-opacity: .85; } .knb-rennbahn .rotspur { stroke: var(--autorot); } .knb-rennbahn .blauspur { stroke: var(--autoblau); }
+.knb-rennbahn .ziel rect { fill: #14181c; } .knb-rennbahn .ziel .weiss { fill: #fff; }
+.knb-rennbahn .baum path { fill: var(--baum); stroke: var(--baumrand); stroke-width: 2.6; } .knb-rennbahn .baum rect { fill: #8a5a33; stroke: var(--baumrand); stroke-width: 1.6; } .knb-rennbahn .baum .licht { fill: none; stroke: #a8d58e; stroke-width: 3; stroke-linecap: round; } .knb-rennbahn .baum .schatten { fill: #000; fill-opacity: .14; }
+.knb-rennbahn .stange { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; } .knb-rennbahn .fahne circle { fill: var(--ink); } .knb-rennbahn .tuch { fill: var(--surface); stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; } .knb-rennbahn .da .tuch { fill: #f2b705; }
+.knb-rennbahn .auto .rad { fill: #15181b; } .knb-rennbahn .auto .lack { stroke: #15181b; stroke-width: 1.6; } .knb-rennbahn .rot .lack { fill: var(--autorot); } .knb-rennbahn .blau .lack { fill: var(--autoblau); } .knb-rennbahn .glas { fill: #dff0fb; } .knb-rennbahn .schild { fill: #fff; } .knb-rennbahn .auto text { font-family: var(--mm-font); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #15181b; }
+.knb-rennbahn .brueckenschatten { fill: none; stroke: #000; stroke-opacity: .3; stroke-width: 66; } .knb-rennbahn .gelaender { fill: none; stroke: #9a6f40; stroke-width: 6; stroke-linecap: round; }
+.knb-rennbahn .spitze path { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } .knb-rennbahn .tippfeld { fill: color-mix(in srgb, #f2b705 34%, transparent); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 9 7; } .knb-rennbahn .tippfeld.rahmen { fill: none; pointer-events: none; }
+.knb-rennbahn .fussnote { height: 38px; } .knb-rennbahn .fussnote.aus { visibility: hidden; } .knb-lesen .knb-rennbahn .fussnote { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-rennbahn { --u-max: 150px; } }
+/* Beamer: vierstellige Bahnlängen („1031,2 cm“) passen in ihren Kasten */
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-spiel:has(.knobel-brettfeld .knb-rennbahn) .knobel-wert dd { font-size: 1.85rem; white-space: nowrap; } }

@@ -1,0 +1,19 @@
+/* Leute fürs Foto, darunter Vierfeldertafel oder Anteilsstreifen */
+.knb-gruppenfoto .feld { fill: var(--surface-2); stroke: transparent; stroke-width: 2.4; } .knb-gruppenfoto .feld[role="button"] { cursor: pointer; } .knb-gruppenfoto .feld:focus { outline: none; } .knb-gruppenfoto .feld:focus-visible { stroke: var(--focus); }
+.knb-gruppenfoto .platz > g { pointer-events: none; } .knb-gruppenfoto .platz:not(.an) .person { opacity: .62; }
+.knb-gruppenfoto .an .feld { fill: var(--accent-soft); stroke: var(--accent); } .knb-gruppenfoto .haken circle { fill: var(--accent); } .knb-gruppenfoto .haken path { fill: none; stroke: var(--surface); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.knb-gruppenfoto .kopf { stroke: rgb(0 0 0 / .35); stroke-width: .8; } .knb-gruppenfoto .auge { fill: #221a17; } .knb-gruppenfoto .mund { fill: none; stroke: #6e2f25; stroke-width: 1.4; stroke-linecap: round; }
+.knb-gruppenfoto .pulli { stroke: rgb(0 0 0 / .3); stroke-width: .8; } .knb-gruppenfoto .p0 { fill: #7f97ad; } .knb-gruppenfoto .p1 { fill: #9aa88b; } .knb-gruppenfoto .p2 { fill: #a99aa8; } .knb-gruppenfoto .p3 { fill: #b3a68c; }
+.knb-gruppenfoto .muetze path, .knb-gruppenfoto .muetze circle { fill: #d9483b; stroke: #7c1f17; stroke-width: 1; } .knb-gruppenfoto .muetze rect { fill: #f6e3d2; stroke: #7c1f17; stroke-width: 1; }
+.knb-gruppenfoto .brille rect { fill: rgb(255 255 255 / .45); stroke: #14181c; stroke-width: 1.9; } .knb-gruppenfoto .brille path { fill: none; stroke: #14181c; stroke-width: 1.7; }
+.knb-gruppenfoto .schal rect, .knb-gruppenfoto .schal path { fill: #2f74c8; stroke: #16407a; stroke-width: 1; } .knb-gruppenfoto .schal .streif { fill: none; stroke: #e8f1fb; stroke-width: 1.6; }
+.knb-gruppenfoto .schaltuch path, .knb-gruppenfoto .schaltuch ellipse { fill: none; } .knb-gruppenfoto .kontur { stroke: #16407a; stroke-width: 7.6; } .knb-gruppenfoto .stoff { stroke: #2f74c8; stroke-width: 5.4; } .knb-gruppenfoto .schaltuch .streif { stroke: #e8f1fb; stroke-width: 1.7; }
+.knb-gruppenfoto .ohne { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.knb-gruppenfoto .tafel { pointer-events: none; } .knb-gruppenfoto .tafel text { font-family: var(--mm-font); font-size: 18px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); } .knb-gruppenfoto .tafel .summe { fill: var(--muted); }
+.knb-gruppenfoto .zelle { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.4; }
+.knb-gruppenfoto .leer { fill: var(--surface); } .knb-gruppenfoto .voll { fill: color-mix(in srgb, var(--draw-1) 60%, var(--surface)); stroke: var(--ink); stroke-width: 1.4; } .knb-gruppenfoto .kante { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.knb-gruppenfoto .tafel .anteil { font-family: inherit; font-size: 15px; font-weight: 600; } .knb-gruppenfoto .blitz { fill: #fff; pointer-events: none; }
+:root[data-theme="dark"] .knb-gruppenfoto .tafel .brille rect, :root[data-theme="dark"] .knb-gruppenfoto .tafel .brille path { stroke: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-gruppenfoto .tafel .brille rect, :root:not([data-theme="light"]) .knb-gruppenfoto .tafel .brille path { stroke: var(--ink); } }
+.knb-gruppenfoto .fussnote { height: 34px; } .knb-gruppenfoto .fussnote.aus { visibility: hidden; } .knb-lesen .knb-gruppenfoto .fussnote { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-gruppenfoto { --u-max: 130px; } }

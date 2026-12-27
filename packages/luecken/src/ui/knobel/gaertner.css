@@ -1,0 +1,21 @@
+/* Teiche mit Seerosen und der Plan des Gärtners */
+.knb-gaertner { --nacht: #dfe4f5; }
+:root[data-theme="dark"] .knb-gaertner { --nacht: #2b3350; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-gaertner { --nacht: #2b3350; } }
+.knb-gaertner text { user-select: none; -webkit-user-select: none; } .knb-gaertner g:focus { outline: none; } .knb-gaertner g:focus-visible > .feld { stroke: var(--focus); stroke-width: 3; }
+.knb-gaertner .karte .feld { fill: var(--surface); stroke: var(--line); stroke-width: 1.6; } .knb-gaertner .karte[role="button"], .knb-gaertner .tag[role="button"] { cursor: pointer; }
+.knb-gaertner .karte.an .feld { stroke: var(--accent); stroke-width: 3; fill: var(--accent-soft); } .knb-gaertner .karte.zu .feld { stroke: var(--knb-rot); stroke-width: 3; }
+.knb-gaertner .ufer { fill: color-mix(in srgb, var(--holz) 34%, var(--surface)); } .knb-gaertner .wasser { fill: color-mix(in srgb, var(--draw-1) 34%, var(--teichwasser)); }
+.knb-gaertner .voll .ufer { fill: var(--knb-rot); } .knb-gaertner .welle { fill: none; stroke: var(--surface); stroke-opacity: .7; stroke-width: 2; stroke-linecap: round; }
+.knb-gaertner .blatt { fill: #4f9a45; stroke: #2c6428; stroke-width: .9; } .knb-gaertner .bluete { fill: #ffd9ec; stroke: #c65590; stroke-width: 1; }
+.knb-gaertner .gross { font: 700 16px var(--mm-font); fill: var(--ink); }
+.knb-gaertner .wuchs { font-weight: 600; font-size: 13px; fill: var(--ink); } .knb-gaertner .menge { font-weight: 500; font-size: 13px; fill: var(--muted); } .knb-gaertner .menge.jetzt { font: 700 16px var(--mm-font); fill: var(--ink); }
+.knb-gaertner .marke circle { stroke: var(--ink); stroke-width: 1.4; } .knb-gaertner .marke text { font: 700 15px var(--mm-font); fill: #14201c; text-anchor: middle; dominant-baseline: central; }
+.knb-gaertner .tag .marke text { font-size: 19px; } .knb-gaertner .m0 circle { fill: #ffd257; } .knb-gaertner .m1 circle { fill: #8ec5ff; } .knb-gaertner .m2 circle { fill: #ff9f8a; } .knb-gaertner .m3 circle { fill: #a9dd8c; }
+.knb-gaertner .fliegt { pointer-events: none; } .knb-gaertner .fliegt text { font-size: 21px; }
+.knb-gaertner .tag .feld { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.4; } .knb-gaertner .nr { font: 600 12px var(--mm-font); fill: var(--muted); }
+.knb-gaertner .ruht .feld { fill: var(--surface-2); stroke-dasharray: 4 4; } .knb-gaertner .freiwort { font-weight: 600; font-size: 14px; fill: var(--muted); text-anchor: middle; }
+.knb-gaertner .ziel .feld { stroke: var(--accent); stroke-width: 3; } .knb-gaertner .jetzt .feld { stroke: var(--ink); stroke-width: 2.8; } .knb-gaertner .nacht .feld { fill: var(--nacht); } .knb-gaertner .mond { fill: #d8a417; }
+.knb-gaertner .gut .feld { fill: color-mix(in srgb, var(--blattgruen) 14%, var(--surface)); } .knb-gaertner .kaputt .feld { stroke: var(--knb-rot); stroke-width: 3; } .knb-gaertner .kreuz { fill: none; stroke: var(--knb-rot); stroke-width: 3; stroke-linecap: round; }
+.knb-gaertnerfuss { height: 38px; display: flex; align-items: center; justify-content: center; } .knb-gaertnerfuss.aus { visibility: hidden; } .knb-lesen .knb-gaertnerfuss { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-gaertner { --u-max: 130px; } }

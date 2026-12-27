@@ -1,0 +1,84 @@
+// knobel-vf-unmoeglich: Der Spamfilter. Wörter wählen, die Spam treffen und gute Mails in Ruhe lassen.
+import { knobelAufgabe } from "@schule/luecken/src/content/knobel";
+import { type PostfachBrett, type PostfachStand, tafel } from "@schule/luecken/src/content/knobel/art-postfach";
+import type { RegelAngabe } from "@schule/luecken/src/content/knobel/typen";
+import type { Level, Rng } from "../../types";
+import { type Draft, pick, raetselBlock, sample, shuffle } from "../util-knobel5";
+import { reihung } from "./fassungen";
+import { teilTipp } from "./teil-tipp";
+
+/** je Mail zwei Hexziffern (welche der Wörter darin stehen), vor dem Strich Spam, dahinter gute. Welche Wörter es sind, würfelt der Generator */
+const LISTE = [`0a240e3814-05064445414831 0b06384a11-50604344306270 0326484321-121a1842090e1c 0a21113003-0950480c44424c 4538284603-0d0c1842141c1a 430d484628-06301a1812090a 24032a6141-280a4670685048
+  41140c0d32-13094a21193028 0c44496822-30311114211318 050c502144-43482252284260 62490b3014-614a44480c4c60 110a4a4550-24445122426034 1824304846-0511150e411407 461a286222-05251251131103
+  6260422a0c-49035115501141 0c29462245-4c246214503460 16421c1345-14496024644468 154a70192c-120a381a061860 0946702211-4850440c4c0660 1322050d45-30214a420a490b 28050d2650-03211841221131
+  45411c2851-11030a4a1a1822 1346070a0c-50624226412260 19064a1545-230c0905432921 1434520961-1a58303818284c 4958061325-22210561601141 1841031c43-0d122421051609 1c2c155223-2464250e122160
+  6142231806-28484168602450 420e19440a-50310560483061 380714214a-22244c64526044 1112506803-24582c1c0c3230 290b0e5824-1642232262482a 220c54581a-21495203480a4a 2548450e16-30143450220a70
+  7064231c09-302248604a4203 0c61484119-2a310630181a28 1960057054-0c4a064218090a 300728184c-25224419614160 49120c4618-090e2844220323 3214281a46-44450a25216043 1628310a51-0c4c1544092305
+  5032210d15-4109031812240a 18050a5061-486806244c5444 1a28342111-30604250704551 4a050d4330-28181a0a0c1316 26620e0554-0c34244807442c 4c09452a12-48426460444634 090b240a03-440d162a501412
+  41490c4332-2129220b182826 1254220911-48455850512830 0723501c1a-18306011153138 1448035843-445062702c3060 1a494c4623-310c622a280e0a 50281c1443-30311906130311 064c600511-032c0a52480b4a
+  4221116012-0c0d3206050716 1624422962-18486870431138 2942645014-2a300a60093222 2c42620e03-22233016262409 6014624132-210e1c0c444a48 180a28242c-494c0b09510c48 2612055409-21623028036041
+  2c4c221544-50070c0a140e03 1812614a51-413424051c3121 052c2a2249-7024500d485868 03421c6241-23700c14443430 09300c3143-06075134032305 4938282612-03500e09050c31 6412456849-0e481662464c44
+  18464a2141-0d073203053109 15192c0d22-29090349302148 624906281a-4a0c4844140554 091832150e-4c123860684828 6841420552-4a441c14506434 092a412407-0b184430684828 212c077058-49420952444103
+  09344c0d07-24145450163806 2a51540660-2c114423313013 25481a1244-0703260a62060c`, `50221506c28c0bb0-1c9407302c28 0a24158444031814-e04cc00742a0 4825d0540aa00c24-4194c4612262 822612134c943005-621528604831 3292066225521c18-84235090e04a 0c296832641c90a0-300b1a864a52
+  051c03a00d448190-309128a24111 814392c060520642-846209112a38 09c14c9228434a81-884406704846 81a2056444132ac0-70a052a89428 3031110e98280b25-46d0618292a1 5003545884912ae0-308a213124c1
+  46c08291708a2149-452526d06444 c28203c4a4541932-0d114a415090 9184c45019c2030a-98a058c03026 052248c011919830-52a14406c442 50620a89310b684a-240749a80526 518614c441110690-0a682213914a
+  16118986220728c2-0a420949d021 148151414826e0c8-46a006c28415 250c2a70e0454861-524341308623 9894224264c1d034-2485a11c8112 a28a4a2260486890-a44128842552 03881858a0c20543-149429061c1a
+  86510e91412621c0-84680a092862 840d304507411c52-980a4222434c 64888a45a050240e-0b92113118c0 68c02342444c9082-414819068811 b06815c225436045-28a070468882 8c06614138832a82-a01a244c0525
+  8916540ac1860c44-2c452112054c 9134c2050a414503-8814600c8511 2319620c4607050a-b02484430b94 071c84a0221530d0-412854065044 90841124516418c0-14e00703060e 44060e34d0074a64-a15884832105
+  c188896025430a03-811109820550 c8c44c0315305048-d0e0a00ec081 125415220b622450-a08164422198 4150b02a090c6181-24c8141c2826 a064d0212207c2b0-128930c88c09 2490940d22284264-122613324a23
+  814514588c544305-2206b0600c07 50c10a1481c88a30-250512196009 44494824608a29a0-501809528c11 0e8a989290e044a8-a021240b8119 0a13816182942128-84b0460c0e06 7058500ce09044a8-110a83432442
+  1592544448245883-42c181c0052c 881309a491508529-2c412830380b 155003514a622884-480c5814c021 e011468a58440305-423013b08406 05030da11c243083-4c49504148a4 2214189098418158-a00c504892c0
+  0a981c601aa21358-499148c03044 a88928c411909230-580aa44a1223 8229430ec0b01642-246021059812 448c154a840c5823-60815146c421 2342226252120c28-928998484906 1445068882302562-500584903841
+  8241c4033431c011-851215321a18 608a4cb022684298-281406810370 0a6403d0c1988625-508a547034c0 c18c425482054168-881360220343 06600c8aa44607c4-0a0915264111 18510c126223528c-58d0430544c1
+  228864a18a546823-0c4232260641 7011068882850a0c-0524b0230345 4530c04124212512-290a86320305 44b0220e1303a084-88110681c032 288a22069848e007-38d090495042 c4122a835150618a-426022151182
+  8c824c145060a443-981826293488 25501118302c88c1-09121a061cc2 64c803212586410d-142888301152 a20aa40c1564611a-60861c8828a0 4144210d86251948-a2120770901c 60622c94228c12c4-050c81501882
+  a183121521485060-2c384105a40c 0c82301907604828-310a98068490`, `c862a412-a1e0545011b006d0704860c0 d0c80712-8844901470c481518441a103 30648822-09180bd00e41240d2350250c 1a050a62-500611124224a482461684a2 81421c8c-24188891a86148280a68a0e0
+  0512881a-98c4682485c846824c0c8444 03410b14-83a286232921944aa0a4a188 1a830a22-031223302413820670191141 50434a-8231320a9007120521112241 64703282-05838c45140784468126030c
+  43814115-281832a121302338128234a0 8244030d-2154302c8a15b02414c11134 c09190c1-8a1c0694111230260e501488 09a0a191-4298888622828a60180a642a 09054122-380a6016a0240e0632929434
+  5244a00e-a18328e05012223290888a30 18292c60-238562b003c0e024a08682a2 49881a82-8cc40605b050458483078561 281ac449-68090a141c13121850a14c58 12c00642-0c0a24070e224c822a8c160b
+  0607941a-9022126450262482308c8344 12462a-0941118ad00d501485241544 c08c98-8822211c6882c891a0284ae0 c0944229-250511302c314a7014a41624 49641431-070b880d4c0a0921d0220e45 0dc11622-58881c0a8584e0830c8281b0
+  5084182a-a2618160c14121a48298a0a8 22830c1a-2888c248c4820a42501112c8 a8480b-612114708424056403414449 410d03a2-60a031062ac022e0c228c412 212470-1141131484465045c019c418 c80e28-e090b041c261891451503003
+  88241884-c145e0484c41500354194946 240e8215-216443442881450d51034105 2c543413-1211a29018038142a0198692 626823-5018c4a8a4882134162824b0 242922-0d50848531424514a44411d0 38288150-03124418450d4ac11a485811
+  06e02312-2a5861420a4890b0521a2205 0a4514a4-44326428684c0591622c6051 0a068c32-420bd02249484a8241185060 4c288211-8c0c09309884188a44140712 828c3148-e0b00922602412c062a02345
+  1681c8a2-648c068a3229840ec0908242 06126121-42030a830b0d090e48688218 4832601c-0788288a0a90149892419118 46301844-0de041509051c0426062700c 0d52c0a1-25230a490726221503a40611
+  e01c41c0-491881190a8982159890b088 4c22c270-24836045c84492420526a007 09e08912-c03052061411811646130582 1526180a-d012a0a42205323024a2700b 15248c94-2ca1620a06a409684c220e14
+  29245186-0b0307880d83148144124c0c 4290b005-0664302409c060454c0d2823 0e0d9842-45608a821c611850480c4144 2841c422-508c15060918300c842c2488 500c41-260a4a1522e006c244942868
+  84646090-41c189128191188898286211 44a41141-18c01290d098a15488c45284 844409a8-0c686021a0901a46d08838c8 42913225-c8a04806c486c00a2818890e 54850594-38a0a8841898a2900c818a60
+  83238151-0348492a628842430e643121 a4421991-43c29452218160c0d089a141 50904988-0730868389a80d180312068c 54a19009-1912868116918431180706c1 12926128-624284e022a0a2a8b0036005
+  0688030a-54128c421392443261465014 06c0582c-110761815041480545442194 0c288430-0981622348c460b0e0034161 241a8152-23342183222a06440e096225 31a12a-915225989015883209c1d089 602245-18418a4649a012164c0a5214
+  88a12403-052c6164a2280c0a90094919 4211c8-0a1822a8c4811a30a0942803 82038146-703191500c524c0644141c21 4c91a809-9241a23288b0112281300507 1a151349-4131421203525143b0834585
+  880d5843-820c81921ca086a4848a9441`];
+const WOERTER = ["Gratis", "Gewinn", "Klick", "Sofort", "Konto", "Code", "Handy", "Geld", "Link", "Heute", "Video", "Paket", "Neu", "Foto", "Sport", "Schule"];
+const FLIEGT = "Eine Mail fliegt raus, sobald eins deiner Wörter darin steht.";
+
+function erzeuge(level: Level, rng: Rng): Draft {
+  const [spamText, gutText] = pick(rng, LISTE[level - 1].split(/\s+/)).split("-"), nw = level === 1 ? 7 : 8, platz = shuffle(rng, Array.from({ length: nw }, (_, i) => i)), woerter = sample(rng, WOERTER, nw);
+  const mails = (text: string, spam: boolean) => text.match(/../g)!.map((h) => ({ spam, woerter: platz.filter((_, i) => (parseInt(h, 16) >> i) & 1).sort((a, b) => a - b) }));
+  const brett: PostfachBrett = { art: "postfach", woerter, mails: shuffle(rng, [...mails(spamText, true), ...mails(gutText, false)]) }, { spam, gut } = tafel(brett, []), teil = spam === 3 ? [2, 3] : [3, 4];
+  const passt = (an: number[]) => { const { spamRaus: s, gutRaus: g } = tafel(brett, an); return level === 1 ? s === spam && g <= 2 : level === 2 ? 4 * s >= 3 * spam && s >= 4 * g : teil[1] * s >= teil[0] * spam && 3 * g <= gut && g > s; };
+  const jede = Array.from({ length: 2 ** nw - 1 }, (_, m) => Array.from({ length: nw }, (_, i) => i).filter((i) => ((m + 1) >> i) & 1)), alle = jede.filter(passt), eigen = pick(rng, alle), stand = (an: number[]): PostfachStand => ({ art: "postfach", an });
+  // Tipp 3 nennt ein Wort, das in jeder Lösung steckt, und eins, das in keiner steckt
+  const nie = brett.woerter.filter((_, w) => !alle.some((l) => l.includes(w)));
+  const { tipp, mehr } = teilTipp(rng, alle, eigen, stand, (l) => l.map((w) => `gehört „${woerter[w]}“ in den Filter${nie.length ? `, „${nie[0]}“ nicht` : ""}`));
+  const t = tafel(brett, eigen), regel: RegelAngabe = [{ r: "postfach.alles", gute: 2 }, { r: "postfach.anteile", spam: [3, 4], korb: [4, 5] }, { r: "postfach.mies", spam: teil, gut: [1, 3] }][level - 1], anteil = teil.join(" von ");
+  const sauber = level === 1 && jede.some((l) => { const x = tafel(brett, l); return x.spamRaus === spam && x.gutRaus === 0; });
+  const moeglich = [spam - 1, spam].flatMap((s) => [1, 2, 3, 4].filter((g) => g > s).map((g) => `${s} Spam und ${g} gute`));
+  return knobelAufgabe({
+    frage: ["Dein Filter wirft jede Mail raus, in der eins seiner Wörter steht. Wähle die Wörter so, dass aller Spam rausfliegt, aber höchstens zwei gute Mails.", "Wähle Wörter für deinen Filter. Mindestens 3 von 4 Spam-Mails sollen rausfliegen, und im Papierkorb sollen mindestens 4 von 5 Mails Spam sein.", `Dein Filter soll mindestens ${anteil} Spam-Mails rauswerfen und höchstens 1 von 3 guten. Trotzdem sollen im Papierkorb mehr gute Mails liegen als Spam.`][level - 1],
+    regelzeile: level === 1 ? `${spam} Mails sind Spam, ${gut} sind gut.` : `${FLIEGT} ${spam} sind Spam, ${gut} sind gut.`,
+    brett, regeln: [regel], loesung: stand(eigen), formeln: true, ablauf: { dauer: 3 },
+    tipps: [
+      ["Geh die Wörter einzeln durch. Wie viel Spam erwischt jedes, wie viele gute Mails?", "Die zwei Anteile haben verschiedene Grundmengen: einmal aller Spam, einmal der Papierkorb. Wie viele Mails sind das jeweils?", "Zähle zuerst alle Mails. Es gibt viel mehr gute als Spam. Was macht das mit dem Papierkorb?"][level - 1],
+      ["Jede Spam-Mail braucht eins ihrer Wörter im Filter. Nimm eine und überleg, welches davon am wenigsten Schaden macht.", "Eine gute Mail im Papierkorb ist erlaubt, wenn genug Spam mit darin liegt. Wie viel Spam braucht es für eine, wie viel für zwei?", "Rechne aus, wie viele Spam-Mails und wie viele gute im Papierkorb liegen dürfen. Erst dann suche die Wörter dazu."][level - 1],
+      tipp,
+    ], ...mehr,
+    weg: [
+      [{ titel: "Mail für Mail", text: "Jede Spam-Mail muss getroffen werden. Man geht sie nacheinander durch und schaut, welches Wort am wenigsten gute Mails kostet." }, { titel: "Was erlaubt ist", text: "Mindestens 3 von 4 heißt hier mindestens 6 von 8 Spam-Mails. Bei 6 oder 7 darf 1 gute dabei sein, bei 8 dürfen es 2 sein." }, { titel: "Was erlaubt ist", text: `Mindestens ${anteil} Spam-Mails sind ${spam - 1} oder ${spam}. Höchstens 1 von 3 guten sind höchstens ${gut / 3}. Mehr gute als Spam, das geht nur so: ${moeglich.join(" oder ")}.` }][level - 1],
+      { titel: "Auswahl", text: `Diese Auswahl passt: ${reihung(eigen.map((w) => woerter[w]))}.` },
+      { titel: "Die Tafel dazu", text: `Im Papierkorb liegen ${t.spamRaus} von ${spam} Spam-Mails und ${t.gutRaus || "keine"} von ${gut} guten. Behalten werden ${spam - t.spamRaus || "kein"} Spam und ${gut - t.gutRaus} gute.` },
+    ],
+    ueberraschung: [sauber ? "Ein Wort zu viel, und die guten Mails fliegen mit raus. Echte Filter haben dasselbe Problem." : "Ganz ohne Fehler geht es hier nicht. Auch echte Filter werfen ab und zu gute Mails weg.", "Beide Anteile zählen denselben Spam im Papierkorb, aber einmal gemessen an allem Spam und einmal am ganzen Papierkorb.", "Spam ist hier selten, darum besteht der Papierkorb vor allem aus Fehlern. So geht es auch Tests auf seltene Krankheiten."][level - 1],
+  });
+}
+
+export const vfSpamfilter = raetselBlock("knobel-vf-unmoeglich", erzeuge);

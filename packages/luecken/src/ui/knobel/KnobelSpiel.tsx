@@ -39,6 +39,30 @@ const ZETTELRUHE = 700;
 /** Am kleinen Handy liegen Tipp und Meldung sonst unter der Leiste */
 const zeigTipp = (e: HTMLElement | null) => e?.parentElement?.scrollIntoView({ block: "nearest" });
 
+/** Handy hoch: dort rollt die Aufgabe, siehe „Gelöst am Handy hoch“ in gemeinsam.css */
+const handyHoch = (): boolean => window.matchMedia("(max-width: 599px) and (orientation: portrait)").matches;
+/** der Bereich, der rollt */
+const rollt = (e: HTMLElement): HTMLElement | null => { let r = e.parentElement; while (r && !/auto|scroll/.test(getComputedStyle(r).overflowY)) r = r.parentElement; return r; };
+/** Der Tipp rückt am Handy nur so weit herauf wie nötig, damit eine Markierung auf dem Brett möglichst im Bild bleibt */
+const zeigTipptext = (e: HTMLElement | null) => {
+  const rahmen = e && handyHoch() ? rollt(e.parentElement!) : null, weit = rahmen ? e!.getBoundingClientRect().bottom + 12 - rahmen.getBoundingClientRect().bottom : 0;
+  if (!rahmen) zeigTipp(e); else if (weit > 0) rahmen.scrollBy({ top: weit, behavior: "instant" });
+};
+/** So viele px unten im Brettfeld zeigen nichts mehr (unsichtbare Knöpfe, freier Rand): Zeichnungen (bis zu ihrem Teil mit data-unten), Texte und gefüllte Kästen zählen als sichtbar */
+function leerUnten(feld: HTMLElement): number {
+  let unten = 0;
+  const besuche = (e: Element) => {
+    const s = getComputedStyle(e);
+    if (e.classList.contains("visually-hidden") || s.display === "none") return;
+    const malt = e.tagName === "svg" || s.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(s.borderBottomWidth) > 0 || [...e.childNodes].some((k) => k.nodeType === 3 && !!k.nodeValue?.trim());
+    if (malt && s.visibility === "visible") unten = Math.max(unten, ((e.tagName === "svg" && e.querySelector("[data-unten]")) || e).getBoundingClientRect().bottom);
+    if (e.tagName !== "svg") [...e.children].forEach(besuche);
+  };
+  [...feld.children].forEach(besuche);
+  // noch nichts da (die Ansicht lädt nach einer Pause erst): keine Lücke
+  return unten ? Math.max(0, Math.floor(feld.getBoundingClientRect().bottom - unten)) : 0;
+}
+
 const eingabe = (stand: Stand): GapInput => ({ kind: "knobel", stand });
 
 /** gezeigte Lösung und Weiterspielen: Bild wie nach dem Ablauf */
@@ -87,8 +111,8 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const schritt = (geloest: boolean): StepLog => ({ checks: checks.current, hintOpened: offen > 0, solutionShown: !geloest, ...(offen ? { hintLevel: Math.min(3, offen) as 1 | 2 | 3 } : {}) });
   const [festeHoehe, setFesteHoehe] = useState<number | null>(null);
   const beende = (geloest: boolean) => {
-    // Handy hoch: unter der gezeigten Lösung rollt der Lösungsweg mit der Seite, das Brett bleibt dabei so hoch wie im Spiel
-    if (!geloest) setFesteHoehe(brettfeld.current?.offsetHeight ?? null);
+    // Handy hoch: danach rollt alles unter dem Brett mit der Seite, das Brett bleibt dabei so hoch wie im Spiel
+    setFesteHoehe(brettfeld.current?.offsetHeight ?? null);
     setFertig(geloest ? "geloest" : "angesehen");
     onResult(geloest ? "first" : "failed", { steps: [schritt(geloest)] } satisfies LueckenResultLog);
   };
@@ -178,6 +202,23 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   };
   const brettfeld = useRef<HTMLDivElement>(null), beginn = useRef(0);
 
+  // Gelöst am Handy hoch: „Das passt.“ rückt bis ans Bild heran, dann rollt nur der Auftrag weg, bis Meldung und Schlusssatz zu sehen sind, und nie
+  // weiter als bis zur Oberkante des Bretts. Ist das Brett höher als der Schirm (Zahlenmaschine), steht die Meldung stattdessen darüber.
+  const [ende, setEnde] = useState<{ luecke: number; oben: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const feld = brettfeld.current, rahmen = feld && rollt(feld);
+    if (fertig !== "geloest" || !rahmen || !handyHoch()) return;
+    const luecke = raetsel.weiterspielen ? 0 : leerUnten(feld);
+    setEnde({ luecke, oben: feld.offsetHeight - luecke + 46 > rahmen.clientHeight });
+  }, [fertig, raetsel]);
+  useLayoutEffect(() => {
+    const feld = brettfeld.current, rahmen = feld && rollt(feld);
+    if (!ende || !rahmen) return;
+    const sicht = rahmen.getBoundingClientRect(), ort = (q: string) => feld.parentElement!.querySelector(q)?.getBoundingClientRect(), unten = (q: string) => (ort(q)?.bottom ?? 0) - sicht.bottom + 8;
+    const weit = ende.oben ? (ort(".knobel-oben")?.top ?? 0) - sicht.top - 4 : Math.min(Math.max(unten(".knobel-meldung"), unten(".knobel-ueberraschung")), feld.getBoundingClientRect().top - sicht.top - 4);
+    if (Math.abs(weit) >= 1) rahmen.scrollBy({ top: weit, behavior: wenigerBewegung() ? "instant" : "smooth" });
+  }, [ende]);
+
   const holeTipp = () => {
     if (offen >= tipps.length) { setFrage(true); return; }
     // der dritte Tipp passt zur Lösung, die dem Brett gerade am nächsten ist, und bleibt dann dabei
@@ -255,12 +296,14 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const laufGezeigt = frei ? ENDBILD : fertig === "geloest" ? ablauf ?? ENDBILD : ablauf;
   const text = raetsel.formeln ? satzGesprochen(messText(raetsel, stand, geprueftGezeigt)) : messText(raetsel, stand, geprueftGezeigt);
 
+  const gut = <><Check size={22} strokeWidth={3} aria-hidden="true" /><span>Das passt.{versuche > 1 ? ` Gelöst nach ${versuche} Versuchen.` : ""}</span></>;
   return (
-    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "") + (raetsel.formeln ? " mit-formeln" : "") + (laeuft ? " laeuft" : "")} data-art={brett.art} style={{ ...mindestMasse(brett, raetsel.verlauf?.hoechstens), ...(festeHoehe ? { "--brett-fest": `${festeHoehe}px` } : {}) } as CSSProperties}>
+    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "") + (raetsel.formeln ? " mit-formeln" : "") + (laeuft ? " laeuft" : "")} data-art={brett.art} style={{ ...mindestMasse(brett, raetsel.verlauf?.hoechstens), ...(festeHoehe ? { "--brett-fest": `${festeHoehe}px` } : {}), ...(ende?.luecke ? { "--luecke": `${ende.luecke}px` } : {}) } as CSSProperties}>
       <section className="knobel-frage" aria-label="Rätsel">
         <p className="knobel-text"><RichText text={step.instruction} formulas /></p>
         {raetsel.regelzeile && <p className="knobel-regelzeile"><RichText text={raetsel.regelzeile} formulas /></p>}
         {davor.length > 0 && <div className="knobel-davor"><ContentView content={davor} /></div>}
+        {ende?.oben && <p className="knobel-satz gut knobel-oben" role="status">{gut}</p>}
       </section>
 
       <div ref={brettfeld} className="knobel-brettfeld">
@@ -273,7 +316,7 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
         <Messwerte raetsel={raetsel} stand={gezeigt} best={best} geprueft={verdeckt ? geprueftGezeigt : undefined} />
         <div className="knobel-meldung" role="status" aria-live="polite">
           {fertig === "geloest"
-            ? <p key="gut" ref={zeigTipp} className="knobel-satz gut"><Check size={22} strokeWidth={3} aria-hidden="true" /><span>Das passt.{versuche > 1 ? ` Gelöst nach ${versuche} Versuchen.` : ""}</span></p>
+            ? ende?.oben ? null : <p key="gut" ref={handyHoch() ? undefined : zeigTipp} className="knobel-satz gut">{gut}</p>
             : loesungDa
               ? <p key="loesung" className="knobel-satz info"><Eye size={22} aria-hidden="true" /><span>{zeigtEigenen ? "Das ist dein letzter Versuch." : "Das ist eine Lösung."}</span></p>
               : laeuft ? <p key="laeuft" className="knobel-satz info"><span>Antippen überspringt.</span></p>
@@ -292,11 +335,11 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
                   {alleTipps ? <><Eye size={20} aria-hidden="true" /><span>Lösung ansehen</span></> : <><Lightbulb size={20} aria-hidden="true" /><span>{offen === 0 ? "Tipp" : "Noch ein Tipp"}</span></>}
                 </button>
               </div>
-              <div className="knobel-tipptext" aria-live="polite">{tipp > 0 && <p key={tipp} ref={zeigTipp}><RichText text={tippText(tipp)} formulas /></p>}</div>
+              <div className="knobel-tipptext" aria-live="polite">{tipp > 0 && <p key={tipp} ref={zeigTipptext}><RichText text={tippText(tipp)} formulas /></p>}</div>
             </>
           ) : fertig === "geloest" ? (
             <>
-              {ueberraschung && <p key={ueberraschung} ref={nachher ? undefined : zeigTipp} className="knobel-ueberraschung"><RichText text={ueberraschung} formulas /></p>}
+              {ueberraschung && <p key={ueberraschung} ref={nachher || handyHoch() ? undefined : zeigTipp} className="knobel-ueberraschung"><RichText text={ueberraschung} formulas /></p>}
               {spieltNach && <p className="knobel-weiter">Du kannst auf dem Brett weiter ausprobieren.</p>}
             </>
           ) : (

@@ -1,0 +1,14 @@
+/* Münzen auf dem Tablett, eine rollt außen herum */
+.knb-rollmuenze { --tuch: #dfe9e4; --tuchplatz: #b4c8be; --gold: #eebf4a; --goldrand: #9a6b12; --silber: #cfd5da; --silberrand: #68737d; --kupfer: #e79a6b; --kupferrand: #934a22; }
+:root[data-theme="dark"] .knb-rollmuenze { --tuch: #22322c; --tuchplatz: #47604f; --silber: #aeb7bf; --kupfer: #d98959; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-rollmuenze { --tuch: #22322c; --tuchplatz: #47604f; --silber: #aeb7bf; --kupfer: #d98959; } }
+.knb-rollmuenze .tuch { fill: var(--tuch); } .knb-rollmuenze g { pointer-events: none; } .knb-rollmuenze .platz { fill: color-mix(in srgb, var(--surface) 45%, transparent); stroke: var(--tuchplatz); stroke-width: 3; stroke-dasharray: 9 8; } .knb-rollmuenze .platz[role="button"] { cursor: pointer; } .knb-rollmuenze .platz:focus { outline: none; } .knb-rollmuenze .platz:focus-visible { stroke: var(--focus); stroke-width: 7; stroke-dasharray: none; }
+.knb-rollmuenze .platz.tipp { fill: color-mix(in srgb, #f2b705 45%, transparent); stroke: var(--ink); stroke-width: 5; }
+.knb-rollmuenze .tippring { fill: none; stroke: var(--ink); stroke-width: 7; pointer-events: none; }
+.knb-rollmuenze .rand { fill: var(--kupfer); stroke: var(--kupferrand); stroke-width: 4; } .knb-rollmuenze .innen { fill: none; stroke: var(--kupferrand); stroke-opacity: .5; stroke-width: 2.4; } .knb-rollmuenze .zeichen { fill: var(--kupferrand); fill-opacity: .55; }
+.knb-rollmuenze .fest .rand { fill: var(--silber); stroke: var(--silberrand); } .knb-rollmuenze .fest .innen { stroke: var(--silberrand); } .knb-rollmuenze .schloss rect { fill: #3c4750; } .knb-rollmuenze .schloss path { fill: none; stroke: #3c4750; stroke-width: 4; }
+.knb-rollmuenze .gesicht .rand { fill: var(--gold); stroke: var(--goldrand); } .knb-rollmuenze .gesicht .innen { stroke: var(--goldrand); } .knb-rollmuenze .krone { fill: #c4512f; stroke: #5e2210; stroke-width: 2.4; stroke-linejoin: round; } .knb-rollmuenze .kopf { fill: #fff0cc; stroke: #5e4210; stroke-width: 2.4; } .knb-rollmuenze .auge { fill: #33230a; } .knb-rollmuenze .mund { fill: none; stroke: #33230a; stroke-width: 3; stroke-linecap: round; }
+.knb-rollmuenze .kaugummi path { fill: #f191bd; stroke: #a53a70; stroke-width: 3.4; } .knb-rollmuenze .kaugummi .glanz { fill: none; stroke: #ffe3f0; stroke-width: 5; stroke-linecap: round; }
+.knb-rollmuenze .spur { fill: none; stroke: var(--draw-1); stroke-width: 6; stroke-dasharray: 4 11; stroke-linecap: round; } .knb-rollmuenze .stopp { fill: none; stroke: var(--knb-rot); stroke-width: 7; }
+.knb-rollmuenze .zaehler { color: var(--ink); } .knb-rollmuenze .zaehler svg { width: 60px; height: 36px; overflow: visible; margin-left: -2px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-rollmuenze { --u-max: 128px; } }

@@ -1,0 +1,15 @@
+/* Potenzturm (PotenzturmAnsicht.tsx): 1 Einheit = Karte der Grundzahl */
+.knb-potenzturm { gap: calc(var(--u) * .24); }
+.knobel-brettfeld .knb-potenzturm { --u-max: 124px; }
+.pt-reihe { display: flex; }
+.pt-turm { border: 1.5px solid var(--line); border-radius: calc(var(--u) * .18); background: var(--surface); }
+.pt-turm.gemeldet { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-2); }
+.pt-turm.gleich { border-color: var(--good); box-shadow: 0 0 0 1.5px var(--good); }
+.pt-feld { position: relative; border-bottom: 2px solid var(--ink); }
+.pt-saeule { position: absolute; left: 0; right: 0; bottom: 0; border-radius: calc(var(--u) * .17) calc(var(--u) * .17) 0 0; background: color-mix(in srgb, var(--draw-1) 24%, var(--surface)); border-top: 2.5px solid var(--draw-1); }
+.pt-turm.gleich .pt-saeule { background: var(--good-soft); border-color: var(--good); }
+.pt-platz { position: absolute; }
+.pt-wert { display: grid; place-items: center; font-size: calc(var(--u) * .29); white-space: nowrap; }
+.pt-fach { padding: calc(var(--u) * .05); }
+.pt-fach:empty { border: calc(var(--u) * .05) solid transparent; background-clip: padding-box; border-radius: calc(var(--u) * .18); }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-potenzturm { --u-max: 165px; } }

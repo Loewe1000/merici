@@ -18,6 +18,8 @@ export interface GreifAngaben {
   lege(sorte: number, nr: number): void;
   tausche(a: number, b: number): void;
   nimm(nr: number): void;
+  /** Antippen im Vorrat ohne gewählten Platz legt gleich hierhin; null = Stück nur wählen */
+  gleich?(sorte: number): number | null;
 }
 
 export function useGreifen(a: GreifAngaben) {
@@ -30,6 +32,8 @@ export function useGreifen(a: GreifAngaben) {
     const w = gewaehlt;
     if (!a.spielt) return;
     if (!s) { setGewaehlt(null); return; }
+    const hin = !w && s.von === "vorrat" ? a.gleich?.(s.sorte) ?? null : null;
+    if (hin !== null && s.von === "vorrat") { a.lege(s.sorte, hin); return; }
     if (!w) { setGewaehlt(s); return; }
     if (gleicheStelle(w, s)) { if (s.von === "platz" && a.belegt(s.nr)) a.nimm(s.nr); setGewaehlt(null); return; }
     if (w.von === "vorrat") { if (s.von === "vorrat") setGewaehlt(s); else { a.lege(w.sorte, s.nr); setGewaehlt(null); } return; }

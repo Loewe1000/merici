@@ -1,0 +1,33 @@
+/* Flasche stapeln und umdrehen (FlascheAnsicht.tsx) */
+.knb-flasche { width: 100%; height: 100%; position: relative; }
+.knb-flasche > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.knobel-brettfeld .knb-flasche > svg { touch-action: none; }
+.fls-platz { outline: none; } .fls-platz[role="button"], .fls-karte[role="button"], .fls-dreh { cursor: pointer; }
+.fls-platz rect { fill: transparent; stroke: transparent; stroke-width: 2; }
+.fls-platz.leer rect { stroke: var(--line-strong); stroke-dasharray: 5 4; }
+.fls-platz.gewaehlt rect { stroke: var(--accent); fill: var(--accent-soft); stroke-dasharray: 5 4; }
+.fls-platz text { font-size: 15px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.fls-platz:focus-visible rect, .fls-karte:focus-visible rect, .fls-dreh:focus-visible circle { stroke: var(--focus); stroke-width: 3; }
+.fls-glas { fill: color-mix(in srgb, var(--draw-1) 8%, var(--surface)); }
+.fls-glas, .fls-wasser, .fls-rand { pointer-events: none; }
+.fls-wasser { fill: color-mix(in srgb, var(--draw-1) 55%, var(--surface)); }
+.fls-rand { fill: none; stroke: var(--draw-aux); stroke-width: 2.6; stroke-linejoin: round; }
+.fls-rand.gewaehlt { stroke: var(--accent); stroke-width: 4; }
+.fls-rand.zug { fill: color-mix(in srgb, var(--draw-1) 14%, var(--surface)); stroke: var(--accent); filter: drop-shadow(0 3px 5px rgb(0 0 0 / .3)); }
+.fls-dreh { outline: none; } .fls-dreh rect { fill: transparent; }
+.fls-dreh circle { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.6; }
+.fls-dreh path { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fls-klammer path { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.fls-klammer.auf path { stroke: var(--draw-1); } .fls-klammer.kopf path { stroke: var(--accent-2); }
+.fls-klammer .fls-spiegel { stroke-width: 1.8; stroke-dasharray: 5 5; }
+.fls-klammer text { font-family: var(--mm-font); font-size: 14px; paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: 5px; stroke-linejoin: round; fill: var(--ink); text-anchor: end; dominant-baseline: central; }
+.fls-karte { outline: none; }
+.fls-karte rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.knobel-spiel.geloest .fls-karte.weg { visibility: hidden; }
+.fls-karte.weg rect { fill: transparent; stroke-dasharray: 4 4; opacity: .7; }
+.fls-karte.gewaehlt rect { stroke: var(--accent); stroke-width: 3; fill: var(--accent-soft); }
+.fls-karte path { fill: color-mix(in srgb, var(--draw-1) 22%, var(--surface)); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.fls-karte text { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.fls-karte .fls-r { font-family: var(--mm-font); font-weight: 400; font-size: 12.5px; }
+.knb-lesen .knb-flasche { height: auto; max-width: 340px; }
+.knb-lesen .knb-flasche > svg { position: static; height: auto; }

@@ -1,0 +1,40 @@
+/* Hafen mit Pegelkurve (HafenAnsicht.tsx) */
+.knb-hafen { --platz: clamp(46px, 11cqh, 84px); --platzschrift: clamp(13.5px, min(2.5cqw, 3.5cqh), 25px); width: 100%; height: 100%; gap: clamp(6px, 1.8cqh, 18px); justify-content: flex-start; }
+.knb-hafen .hfn-bild { flex: 1 1 0; min-height: 0; width: 100%; position: relative; }
+.knb-hafen .hfn-bild > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hfn-gitter { stroke: var(--draw-grid); stroke-width: .8; }
+.hfn-gitter.ganz { stroke: var(--draw-aux); opacity: .5; }
+.hfn-wasser { fill: color-mix(in srgb, var(--draw-1) 22%, transparent); }
+.hfn-kurve { fill: none; stroke: var(--draw-1); stroke-width: 2.6; stroke-linejoin: round; }
+.hfn-zahl { font-family: var(--mm-font); font-size: 12.5px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.hfn-balken rect { fill: color-mix(in srgb, var(--draw-2) 42%, var(--surface)); stroke: var(--draw-2); stroke-width: 1.2; }
+.hfn-balken.pause rect { fill: var(--surface-2); stroke: var(--line-strong); }
+.hfn-balken.falsch rect { stroke: var(--accent-2); stroke-width: 2.6; }
+.hfn-balken text { font-size: 12.5px; font-weight: 650; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.hfn-lot { stroke: var(--draw-2); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.hfn-boot path { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.hfn-boot path:last-child { fill: var(--draw-3); }
+.hfn-noetig { stroke: var(--accent-2); stroke-width: 2.2; stroke-dasharray: 7 4; }
+.hfn-noetigzahl { font-family: var(--mm-font); font-size: 13.5px; fill: var(--accent-2); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.hfn-kreuz circle { fill: var(--accent-2); } .hfn-kreuz path { stroke: var(--on-accent-2, #fff); stroke-width: 2.3; stroke-linecap: round; }
+.hfn-jetzt { stroke: var(--ink); stroke-width: 1.8; }
+.knb-hafen .skr-reihe, .hfn-vorrat { max-width: 1000px; }
+.knb-hafen .skr-reihe { gap: 2px clamp(5px, 1cqw, 12px); }
+.knb-hafen .skr-platz, .knb-hafen .hfn-karte { display: grid; grid-template-columns: auto auto; grid-auto-rows: min-content; align-content: center; justify-content: center; column-gap: .5em; line-height: 1.18; font-size: var(--platzschrift); }
+.knb-hafen .skr-platz.leer { grid-template-columns: auto; }
+.hfn-name, .hfn-dauer:last-child { grid-column: 1 / -1; text-align: center; }
+.hfn-name { font-weight: 700; }
+.hfn-dauer, .hfn-tiefe { font-family: var(--mm-font); font-weight: 400; white-space: nowrap; }
+.hfn-tiefe svg { width: 1em; height: 1em; margin-right: .15em; vertical-align: -.1em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.hfn-uhrzeit { height: 1.35em; text-align: center; font-size: clamp(13px, 2.2cqh, 19px); font-weight: 600; color: var(--ink); line-height: 1.35; }
+.hfn-vorrat { flex: none; width: 100%; display: grid; grid-template-columns: repeat(var(--je), minmax(0, 1fr)); gap: clamp(5px, 1.2cqh, 12px) clamp(5px, 1cqw, 12px); }
+.hfn-vorrat.aus { visibility: hidden; }
+.hfn-fach { height: var(--platz); border-radius: 12px; background: color-mix(in srgb, var(--line) 30%, transparent); display: grid; }
+.knb-hafen .hfn-karte { position: relative; width: 100%; height: 100%; margin: 0; border-radius: 12px; }
+.knb-hafen .hfn-karte::after { inset: 0; }
+.knb-hafen.vier { --platz: clamp(54px, 11cqh, 84px); }
+.hfn-spur { fill: none; stroke: var(--line-strong); stroke-width: 1.4; stroke-dasharray: 4 4; }
+/* vier Karten nebeneinander am Handy: jede Angabe in eine Zeile */
+@container knobelbrett (max-width: 520px) { .knb-hafen.vier .skr-platz, .knb-hafen.vier .hfn-karte { grid-template-columns: auto; } }
+.knb-lesen .knb-hafen { height: auto; max-width: 460px; --platz: 54px; --platzschrift: 13.5px; }
+.knb-lesen .knb-hafen .hfn-bild { flex: none; aspect-ratio: 366 / 160; }

@@ -1,0 +1,15 @@
+/* Form „abriss“ (AbrissAnsicht.tsx) */
+.knb-abriss { gap: 12px; } .knb-abriss .knb-zeichnung { max-height: 330px; }
+.knb-abriss .knb-zeichnung text { font-family: var(--mm-font); font-weight: 400; text-anchor: middle; dominant-baseline: central; fill: var(--papier-schrift); }
+.knb-abriss .potenz text { fill: var(--ink); } .knb-abriss .potenz .links { text-anchor: start; } .knb-abriss .potenz .rechts { text-anchor: end; }
+.knb-abriss .eigen rect { fill: var(--surface); stroke: var(--line-strong); } .knb-abriss .eigen.leer rect { stroke-dasharray: 6 5; } .knb-abriss .eigen text { fill: var(--ink); }
+.knb-abriss .papier { fill: var(--papier); stroke: var(--papier-rand); stroke-linejoin: round; } .knb-abriss .fehlt { fill: none; stroke: var(--papier-rand); stroke-dasharray: 3 6; opacity: .8; }
+.knb-abriss .brand { fill: none; stroke: #4a2a12; stroke-linejoin: round; opacity: .75; } .knb-abriss .fetzen.passt .papier { stroke: var(--good); stroke-width: 3; }
+.abr-unten { flex: none; width: 100%; max-width: 760px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.abr-zettel { min-width: 0; padding: 6px 12px 8px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, var(--hint-soft)); }
+.abr-zettel > span { font-size: .86rem; font-weight: 600; color: var(--muted); } .abr-zettel ol { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, 1.6em); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; font-size: 1.05rem; line-height: 1.6; }
+.breit .abr-zettel ol { grid-template-columns: minmax(0, 1fr); } .abr-zettel li { white-space: nowrap; } .abr-zettel li:first-child { animation: knobel-ein .2s ease-out; }
+@container knobelbrett (min-width: 621px) { .abr-unten .knb-werteknopf small { font-size: 1.05rem; } .abr-unten .knb-werteknopf .wert { font-size: 2.1rem; } .abr-zettel > span { font-size: 1rem; } .abr-zettel ol { font-size: 1.25rem; } }
+@container knobelbrett (max-width: 620px) { .knb-abriss { gap: 8px; } .abr-unten { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } .abr-zettel { padding: 3px 9px 4px; } .abr-zettel > span { font-size: .78rem; } .abr-zettel ol { margin: 0; font-size: .92rem; line-height: 1.5; grid-template-rows: repeat(4, 1.5em); gap: 0 8px; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-abriss .knb-zeichnung { max-height: 420px; } .abr-unten { max-width: 860px; grid-template-columns: 220px minmax(0, 1fr); } .abr-zettel > span { font-size: 1.1rem; } .abr-zettel ol { font-size: 1.45rem; } }
+@media (min-width: 1500px) and (min-height: 900px) { .abr-unten .knb-werteknopf small { font-size: 1.3rem; } .abr-unten .knb-werteknopf .wert { font-size: 3rem; } }

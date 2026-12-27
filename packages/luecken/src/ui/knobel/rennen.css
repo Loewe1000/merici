@@ -1,0 +1,26 @@
+/* Rennen (RennenAnsicht.tsx) */
+.knb-rennen { --u: 60px !important; --zeile: clamp(46px, 9.5cqh, 74px); --k0: var(--draw-1); --k1: var(--draw-2); --k2: var(--draw-3); --k3: var(--accent-2); width: 100%; max-width: 980px; height: 100%; gap: clamp(6px, 1.8cqh, 16px); align-items: stretch !important; }
+.f0 { --k: var(--k0); } .f1 { --k: var(--k1); } .f2 { --k: var(--k2); } .f3 { --k: var(--k3); }
+.rn-kopf, .rn-bahn { display: grid; grid-template-columns: 24px 62px 82px minmax(0, 1fr); gap: 6px; align-items: center; }
+.rn-kopf { font-size: .85rem; font-weight: 600; color: var(--muted); text-align: center; height: 18px; } .rn-kopf span:first-child { grid-column: 2; } .rn-woche { color: var(--ink); text-align: left; font-size: .95rem; }
+.rn-bahnen { display: grid; gap: clamp(4px, 1cqh, 10px); }
+.rn-bahn { height: var(--zeile); border-radius: 12px; } .rn-bahn.gemeldet { box-shadow: 0 0 0 2.5px var(--accent-2); }
+.rn-name { display: grid; place-items: center; height: 100%; border-radius: 8px; background: var(--k); color: var(--surface); font-weight: 750; }
+.rn-bahn .pl-platz { height: 100%; } .knb-rennen .pl-karte { font-size: 1.12rem; white-space: nowrap; }
+.rn-spur { position: relative; height: 72%; border-left: 2px solid var(--ink); display: flex; align-items: center; }
+.rn-balken { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--k) 38%, var(--surface)); border: 1.5px solid var(--k); border-left: 0; }
+.rn-spur em { position: relative; padding-left: 8px; font: 400 1rem var(--mm-font); white-space: nowrap; } .rn-spur.vorn em { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.rn-streifen { display: grid; gap: 4px; } .rn-eigen { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px; align-items: start; } .rn-wort { font-size: .85rem; font-weight: 600; color: var(--muted); line-height: 28px; }
+.rn-felder { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; touch-action: pan-y; border-radius: 8px; } .rn-felder.tippen[role="slider"] { cursor: pointer; }
+.rn-feld { display: grid; justify-items: center; gap: 1px; } .rn-feld b { width: 100%; height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: .98rem; border: 1.5px solid var(--line); background: var(--surface-2); } .rn-feld small { font: 400 .8rem/15px var(--mm-font); color: var(--muted); }
+.rn-feld:is(.f0, .f1, .f2, .f3) b { background: var(--k); border-color: var(--k); color: var(--surface); }
+.rn-feld.daneben b { outline: 2.5px dashed var(--accent-2); outline-offset: 1px; } .rn-feld.jetzt small { background: var(--ink); color: var(--surface); border-radius: 6px; padding: 0 5px; }
+.rn-eigen.alt .rn-feld:is(.f0, .f1, .f2, .f3) b { background: color-mix(in srgb, var(--k) 22%, var(--surface)); color: var(--muted); border-style: dashed; }
+.rn-unten { display: grid; gap: 5px; } .rn-vorrat { display: grid; gap: 5px; } .rn-fach { height: var(--zeile); }
+@container knobelbrett (min-width: 560px) {
+  .rn-kopf, .rn-bahn { grid-template-columns: 38px 104px 124px minmax(0, 1fr); gap: 10px; } .rn-kopf { font-size: 1rem; height: 22px; } .rn-woche { font-size: 1.15rem; } .rn-name { font-size: 1.2rem; }
+  .knb-rennen .pl-karte { font-size: 1.3rem; } .rn-spur em { font-size: 1.15rem; } .rn-eigen { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; } .rn-feld b { height: 36px; font-size: 1.1rem; } .rn-wort { line-height: 36px; font-size: 1rem; } .rn-feld small { font-size: .95rem; line-height: 19px; }
+  .rn-vorrat { gap: 10px; }
+}
+.knb-lesen .knb-rennen { height: auto; max-width: 460px; } .knb-lesen .rn-unten, .knb-lesen .rn-streifen .alt { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-rennen { max-width: 1160px; } .knb-rennen .pl-karte { font-size: 1.6rem; } .rn-spur em { font-size: 1.45rem; } .rn-kopf, .rn-wort { font-size: 1.2rem; } .rn-woche { font-size: 1.5rem; } .rn-feld b { font-size: 1.35rem; } .rn-feld small { font-size: 1.15rem; line-height: 24px; } }

@@ -1,0 +1,39 @@
+/* Zwei Sanduhren und Herd (SanduhrAnsicht.tsx) */
+.knb-sanduhr { --platz: clamp(44px, 9.5cqh, 74px); --platzschrift: clamp(15px, 2.8cqh, 26px); --sand: #d9a441; --sandrand: #a97619; width: 100%; height: 100%; gap: clamp(8px, 2.6cqh, 26px); justify-content: flex-start; }
+.knb-sanduhr .snd-bild { flex: 1 1 0; min-height: 0; width: 100%; position: relative; }
+.knb-sanduhr .snd-bild > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.knb-sanduhr .skr-reihe { max-width: 760px; }
+.knb-sanduhr .skr-platz svg { width: 34px; height: 28px; }
+.snd-knoepfe { flex: none; width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(var(--je), minmax(0, 1fr)); gap: clamp(5px, 1cqw, 12px); }
+.snd-knoepfe.aus { visibility: hidden; }
+.knb-sanduhr .snd-druck { width: 100%; height: clamp(70px, 12cqh, 92px); margin: 0; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; font-size: clamp(13px, min(2.1cqw, 2.5cqh), 20px); font-weight: 600; line-height: 1.12; }
+.knb-sanduhr .snd-druck::after { inset: -2px; }
+.knb-sanduhr .snd-druck > span { display: grid; justify-items: center; }
+.knb-sanduhr .snd-druck:disabled { opacity: .45; cursor: default; transform: none; }
+.snd-zeichen { width: 30px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.snd-zeichen text { fill: currentColor; stroke: none; font-size: 12px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.snd-name, .snd-lauf, .snd-minuten { fill: var(--ink); text-anchor: middle; dominant-baseline: central; font-size: 16px; }
+.snd-name { font-weight: 700; }
+.snd-lage { fill: var(--ink); font-size: 13px; dominant-baseline: central; }
+.snd-minuten { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.snd-glas { fill: color-mix(in srgb, var(--draw-1) 7%, var(--surface)); }
+.snd-rand { fill: none; stroke: var(--draw-aux); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.snd-holz { fill: var(--holz); stroke: color-mix(in srgb, var(--holz) 60%, #000); stroke-width: 1; }
+.snd-sand { fill: var(--sand); stroke: var(--sandrand); stroke-width: .8; }
+.snd-strahl { stroke: var(--sand); stroke-width: 2.4; }
+.snd-strich { stroke: var(--accent-2); stroke-width: 2.6; stroke-linecap: round; }
+.snd-dreht { animation: snd-dreht .42s linear; transform-origin: 0 0; }
+@keyframes snd-dreht { from { transform: translateX(0) rotate(-180deg) scale(1); } 25% { transform: translateX(var(--zur)) rotate(-135deg) scale(.66); } 50% { transform: translateX(var(--zur)) rotate(-90deg) scale(.58); } 75% { transform: translateX(var(--zur)) rotate(-45deg) scale(.66); } to { transform: translateX(0) rotate(0) scale(1); } }
+.snd-weicht { animation: snd-weicht .42s linear; } @keyframes snd-weicht { from, 70% { opacity: 0; } to { opacity: 1; } }
+.snd-herd { fill: var(--surface-2); stroke: var(--draw-aux); stroke-width: 2; }
+.snd-uhr { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.snd-knopf { fill: var(--surface); stroke: var(--draw-aux); stroke-width: 1.6; }
+.snd-platte { stroke: var(--draw-aux); stroke-width: 6; stroke-linecap: round; }
+.snd-platte.heiss { stroke: var(--accent-2); }
+.snd-brettchen { stroke: var(--holz); stroke-width: 5; stroke-linecap: round; }
+.snd-topf path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.snd-topf path:first-child { fill: color-mix(in srgb, var(--draw-2) 42%, var(--surface)); stroke-width: 2.2; }
+.snd-topf .snd-dampf { stroke: var(--muted); stroke-width: 2; }
+.knb-lesen .knb-sanduhr { height: auto; max-width: 460px; --platz: 44px; }
+.knb-lesen .knb-sanduhr .snd-bild { flex: none; aspect-ratio: 366 / 222; max-width: 366px; }
+@media (prefers-reduced-motion: reduce) { .snd-dreht, .snd-weicht { animation: none; } }

@@ -1,0 +1,32 @@
+/* Riesenrad (RiesenradAnsicht.tsx) */
+.knb-riesenrad { width: 100%; height: 100%; position: relative; }
+.knb-riesenrad > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.knobel-brettfeld .knb-riesenrad > svg { touch-action: none; }
+.rsr-gestell { stroke: var(--draw-aux); stroke-width: 7; stroke-linecap: round; opacity: .55; }
+.rsr-boden { stroke: var(--line-strong); stroke-width: 4; stroke-linecap: round; }
+.rsr-rad { fill: none; stroke: var(--draw-1); stroke-width: 4.5; } .rsr-rad.innen { stroke-width: 2; opacity: .6; }
+.rsr-speiche { stroke: var(--draw-1); stroke-width: 2; opacity: .5; }
+.rsr-achse { fill: var(--surface); stroke: var(--draw-1); stroke-width: 4.5; }
+.rsr-pfeil { fill: none; stroke: var(--accent-2); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.rsr-nr { font-family: var(--mm-font); font-size: 14px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--bg, var(--surface)); stroke-width: 5px; stroke-linejoin: round; }
+.rsr-tippen { fill: transparent; }
+.rsr-gondel { outline: none; }
+.rsr-gondel[role="button"], .rsr-karte[role="button"] { cursor: pointer; }
+.rsr-korb { fill: var(--surface); stroke: var(--draw-2); stroke-width: 2.2; stroke-dasharray: 4 3; }
+.rsr-gondel.voll .rsr-korb { stroke-dasharray: none; }
+.rsr-gondel.fest .rsr-korb { fill: var(--surface-2); stroke: var(--draw-aux); }
+.rsr-dach { fill: var(--draw-2); stroke: var(--draw-2); stroke-width: 2.2; stroke-linejoin: round; }
+.rsr-gondel.fest .rsr-dach { fill: var(--draw-aux); stroke: var(--draw-aux); }
+.rsr-gondel.gewaehlt .rsr-korb { stroke: var(--accent); stroke-width: 3; fill: var(--accent-soft); }
+.rsr-gondel:focus-visible .rsr-korb, .rsr-karte:focus-visible rect { stroke: var(--focus); stroke-width: 3.4; }
+.rsr-mensch path { fill: var(--draw-3); } .rsr-mensch circle { fill: var(--draw-3); }
+.rsr-zahl { font-family: var(--mm-font); font-size: 19px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.rsr-schloss circle { fill: var(--surface); stroke: var(--draw-aux); stroke-width: 1.2; } .rsr-schloss path { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.rsr-karte { outline: none; }
+.rsr-karte rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.knobel-spiel.geloest .rsr-karte.weg { visibility: hidden; }
+.rsr-karte.weg rect { fill: transparent; stroke-dasharray: 4 4; opacity: .7; }
+.rsr-karte.gewaehlt rect { stroke: var(--accent); stroke-width: 3; fill: var(--accent-soft); }
+.rsr-karte.zug { pointer-events: none; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .3)); }
+.knb-lesen .knb-riesenrad { height: auto; max-width: 340px; }
+.knb-lesen .knb-riesenrad > svg { position: static; height: auto; }

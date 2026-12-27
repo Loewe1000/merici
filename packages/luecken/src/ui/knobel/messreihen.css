@@ -1,0 +1,22 @@
+/* Messreihen (MessreihenAnsicht.tsx): 1 Einheit = Breite eines Zettels */
+.knb-messreihen { gap: calc(var(--u) * .3); }
+.knobel-brettfeld .knb-messreihen { --u-max: 128px; }
+.mr-feld { position: relative; flex: none; }
+.mr-platz { position: absolute; width: var(--u); }
+.mr-platz.gemeldet .pl-karte { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-2); }
+.knb-messreihen .pl-karte { overflow: hidden; background: var(--papier, var(--surface)); color: var(--ink); font-size: calc(var(--u) * .34); }
+.knb-messreihen .pl-karte b.vier { font-size: .88em; }
+.knb-messreihen .pl-karte::after { inset: 0; }
+.knb-messreihen .pl-karte b { position: relative; font-weight: 400; white-space: nowrap; }
+.mr-voll { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--good) 38%, transparent); }
+.mr-schritt { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * .04); color: var(--ink); }
+.mr-schritt svg { flex: none; width: calc(var(--u) * .34); height: calc(var(--u) * .15); }
+.mr-schritt path { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mr-schritt.senkrecht { flex-direction: row-reverse; gap: calc(var(--u) * .02); } .mr-schritt.senkrecht svg { transform: rotate(90deg); }
+.mr-faktor { translate: -.1em; font-size: calc(var(--u) * .27); white-space: nowrap; line-height: 1; }
+.mr-faktor.lang { font-size: max(11.5px, calc(var(--u) * .2)); letter-spacing: -.02em; } .senkrecht .mr-faktor:not(.lang) { font-size: calc(var(--u) * .215); }
+.mr-schritt.fest { color: var(--good); } .mr-schritt.fest path { stroke: var(--good); }
+.mr-schritt.bricht .mr-faktor { padding: calc(var(--u) * .03) 0; border: 2px dashed var(--accent-2); border-radius: calc(var(--u) * .1); }
+.mr-schritt.bricht .mr-faktor.lang { font-size: max(11px, calc(var(--u) * .175)); letter-spacing: -.04em; border-width: 1.5px; }
+.mr-fach { padding: calc(var(--u) * .045); } .mr-fach .pl-karte { rotate: var(--dreh); } .mr-fach:empty { background: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-messreihen { --u-max: 185px; } }

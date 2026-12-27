@@ -398,58 +398,58 @@ export const klasse10: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-vf-simpson",
-              "title": "Das Nierenstein-Paradox",
-              "description": "Zwei Behandlungen gegen Nierensteine vergleichen: erst wählen, dann rechnen und merken, dass sich das Ergebnis insgesamt dreht. Erklären, warum.",
+              "id": "knobel-vf-fehlt",
+              "title": "Streng geheim",
+              "description": "Schwärze Zahlen in einer Tabelle, sodass auch ein Spion mit Taschenrechner nichts zurückrechnen kann.",
               "coverage": "new",
               "levels": {
-                "1": "Vermutung, Quoten je Gruppe und insgesamt, Erklärung mit Balkenbild",
-                "2": "dazu der Anteil der Fälle je Gruppe",
-                "3": "statt dessen die Gesamtquote bei gleicher Verteilung der Fälle"
+                "1": "eine kleine Tafel, zwei oder drei Zahlen schwärzen",
+                "2": "eine große Tafel, drei Zahlen schwärzen",
+                "3": "der Spion darf nicht einmal ungefähr Bescheid wissen"
               },
-              "typeHint": "Vermutung, Tabelle mit Prozentlücken, Balkenbild, Auswahl",
+              "typeHint": "Knobelbrett: Zahlen in einer Tafel schwärzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-vf-unmoeglich",
-              "title": "Unmögliche Umfrage",
-              "description": "Ein Reporter hat eine Umfrage erfunden. Ihn überführen und herausfinden, wann sich zwei Gruppen überschneiden müssen.",
+              "title": "Der Spamfilter",
+              "description": "Bau einen Filter, der Spam erwischt und die guten Mails in Ruhe lässt.",
               "coverage": "new",
               "levels": {
-                "1": "drei Umfragen, die erfundene finden und beweisen",
-                "2": "vier Umfragen, die Fälschung fällt weniger auf",
-                "3": "höchstens „keines von beiden“, dann die kleinste Zahl, die eine Überschneidung erzwingt"
+                "1": "aller Spam soll raus, höchstens zwei gute Mails dürfen mit",
+                "2": "zwei Anteile müssen zugleich stimmen",
+                "3": "ein Filter, der gut klingt und trotzdem mies ist"
               },
-              "typeHint": "Auswahl, Zahlenlücken (auch negativ, auch mit Bedingung), Venn-Bild",
+              "typeHint": "Knobelbrett: Wörter für einen Filter wählen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-vf-simpson",
+              "title": "Jedes Spiel gewonnen",
+              "description": "Ida trifft in jedem einzelnen Spiel besser als Tom, und am Ende liegt trotzdem Tom vorn.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei von sieben Spielen aussuchen",
+                "2": "fünf Spiele ordnen, die Führung soll jedes Mal wechseln",
+                "3": "neun Spiele auf drei Monate verteilen"
+              },
+              "typeHint": "Knobelbrett: Spielkarten auslegen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-vf-unabhaengig",
-              "title": "Wann sind zwei Merkmale unabhängig?",
-              "description": "Eine Schlagzeile mit großen Anzahlen prüfen und entdecken, dass nur Anteile zählen. Unabhängige Tafeln selbst erfinden.",
+              "title": "Das Gruppenfoto",
+              "description": "Stell Leute so zusammen, dass eine Mütze nichts über die Brille verrät.",
               "coverage": "new",
               "levels": {
-                "1": "Vermutung, Anteile in beiden Gruppen, Urteil",
-                "2": "dazu die Zahl ohne jeden Zusammenhang",
-                "3": "selbst zwei passende Randzahlen finden und alle zählen"
+                "1": "Mütze und Brille, genau vorgegebene Zahl von Leuten",
+                "2": "Mütze und Brille, möglichst viele Leute",
+                "3": "Mütze, Brille und Schal, kein Paar darf etwas verraten"
               },
-              "typeHint": "Vermutung, Vierfeldertafel, Prozentlücken, Auswahl, offene Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-vf-fehlt",
-              "title": "Was fehlt noch?",
-              "description": "Nur eine weitere Zahl darf man kaufen: Welche reicht, um die ganze Vierfeldertafel zu füllen?",
-              "coverage": "new",
-              "levels": {
-                "1": "bekannt sind die Gesamtzahl und zwei Randsummen",
-                "2": "mindestens eine der beiden Angaben ist ein inneres Feld",
-                "3": "zwei beliebige Angaben bekannt"
-              },
-              "typeHint": "Mehrfachauswahl mit Rückmeldung je Option, Vierfeldertafel mit Zahlenlücken",
+              "typeHint": "Knobelbrett: Leute für ein Foto auswählen",
               "digital": "gut",
               "entwurf": true
             }
@@ -1157,58 +1157,58 @@ export const klasse10: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-pot-endziffer",
-              "title": "Mit welcher Ziffer endet die Riesenzahl?",
-              "description": "Die letzte Ziffer riesiger Potenzen finden, ohne sie auszurechnen. Das Muster muss man selbst entdecken.",
-              "coverage": "new",
-              "levels": {
-                "1": "letzte Ziffer einer Potenz",
-                "2": "letzte Ziffer einer Summe zweier Potenzen",
-                "3": "letzte Ziffer eines Potenzturms, kann eine Zweierpotenz auf 0 enden?"
-              },
-              "typeHint": "Zahlenlücken, Auswahl mit Rückmeldung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
               "id": "knobel-pot-falten",
-              "title": "Wie hoch wird gefaltetes Papier?",
-              "description": "Ein Blatt immer wieder falten: erst schätzen, dann herausfinden, wie viele Faltungen bis zu einem Ziel nötig sind.",
+              "title": "Die Filzdecke",
+              "description": "Falte eine dicke Decke so lange, bis sie die verlangte Form hat.",
               "coverage": "new",
               "levels": {
-                "1": "Vermutung mit Höhenleiter, Ziele bis 3 km",
-                "2": "Ziele bis 585 km, dann doppelt so dickes Papier",
-                "3": "Ziele im Weltall oder rund um die Erde, dann 1 000-mal so weit"
+                "1": "eine Decke, das Ziel ist ein Würfel",
+                "2": "eine Decke, das Paket soll in eine Kiste",
+                "3": "vier Decken, nur eine kann ein Würfel werden"
               },
-              "typeHint": "Vermutung, Bild, Zahlenlücken (Taschenrechner)",
+              "typeHint": "Knobelbrett: eine Decke halbieren und dritteln",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-pot-turm",
-              "title": "Die größte Zahl aus drei Ziffern",
-              "description": "Aus drei Ziffern die größte Zahl bilden. Überraschung: Der höchste Turm gewinnt nicht immer.",
+              "title": "Hochstapler",
+              "description": "Staple Zahlenkarten zu Türmen, die alle genau gleich viel wert sind.",
               "coverage": "new",
               "levels": {
-                "1": "dreimal die 1 oder 2, Stellenzahl eines kleinen Turms",
-                "2": "drei verschiedene Ziffern, auch mit der 1: Vermutung und Vergleich aller Schreibweisen",
-                "3": "größte Zahl aus drei Ziffern, dann die Stellenzahl eines Turms"
+                "1": "zwei Türme aus sechs Karten",
+                "2": "drei Türme aus acht Karten",
+                "3": "zwei Türme mit drei Stockwerken, auch mit Minus und Brüchen"
               },
-              "typeHint": "Vermutung, Auswahl mit Rückmeldung, Zahlenlücken",
+              "typeHint": "Knobelbrett: Zahlenkarten stapeln",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-pot-endziffer",
+              "title": "Abgerissen",
+              "description": "Von einer riesigen Zahl ist nur das Ende übrig, und du findest heraus, woher sie kam.",
+              "coverage": "new",
+              "levels": {
+                "1": "eine zweistellige Zahl hoch 2 oder hoch 3",
+                "2": "eine dreistellige Zahl hoch 3, nur Anfang und Ende sind lesbar",
+                "3": "eine zweistellige Zahl hoch sich selbst"
+              },
+              "typeHint": "Knobelbrett: eine Zahl suchen und ihre Potenz ansehen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-pot-fermi",
-              "title": "Riesige Zahlen schätzen",
-              "description": "Fermi-Fragen: erst vermuten, dann mit eigenen Annahmen oder Zehnerpotenzen nachrechnen.",
+              "title": "Eine Sonne voller Äpfel",
+              "description": "Vom Atom bis zur Sonne: Finde Dinge, bei denen immer dieselbe riesige Zahl herauskommt.",
               "coverage": "new",
               "levels": {
-                "1": "Millionen und Milliarden Sekunden",
-                "2": "Lebenslange Größen: eigene Annahme mit einer berechneten Grenze vergleichen",
-                "3": "Ketten und Stapel aus Milliarden Teilen mit Erde, Raumstation und Everest vergleichen"
+                "1": "zwei Sätze, in beiden fehlt dieselbe Zahl",
+                "2": "drei Sätze, in allen fehlt dieselbe Zahl",
+                "3": "drei Sätze, dieselbe Zahl, und die so groß wie möglich"
               },
-              "typeHint": "Vermutung, Zahlenlücken (auch mit Bereich), Auswahl",
+              "typeHint": "Knobelbrett: Dinge in Sätze einsetzen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2006,72 +2006,72 @@ export const klasse10: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-exp-seerosen",
-              "title": "Seerosen",
-              "description": "Wachstum rückwärts denken: Wann war der Teich halb, zu einem Viertel oder zu einem Achtel bedeckt, und was ändert sich bei mehr Seerosen?",
-              "coverage": "new",
-              "levels": {
-                "1": "Verdopplung, halb voll und Bruchteile, Fehlvorstellung „halb nach halber Zeit“",
-                "2": "Prozent einige Tage davor, mehr Seerosen zu Beginn, halb voll",
-                "3": "Verdreifachung, Tag mit einem Drittel und mit einem kleineren Anteil"
-              },
-              "typeHint": "Zahlenlücken, Auswahl mit Rückmeldung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-exp-ueberholt",
-              "title": "Wer überholt wen?",
-              "description": "Sparschwein gegen Zinsen: erst vermuten, dann das Jahr finden, in dem die Zinsen vorbeiziehen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Vermutung und Jahr des Überholens",
-                "2": "dazu die Erklärung durch Auswahl",
-                "3": "kleinerer Start mit Zinsen, dann doppelter Sparbetrag"
-              },
-              "typeHint": "Vermutung, Zahlenlücke, Auswahl, Graph im Lösungsweg",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
               "id": "knobel-exp-plusminus",
-              "title": "Prozent rauf, Prozent runter",
-              "description": "Heben sich Anstieg und Senkung auf? Vermuten, nachrechnen und selbst passende Prozentsätze finden.",
+              "title": "Rauf und runter",
+              "description": "Leg Preisänderungen hintereinander, bis der Preis auf den Cent stimmt.",
               "coverage": "new",
               "levels": {
-                "1": "erst rauf, dann runter um denselben Prozentsatz",
-                "2": "nach dem Ausverkauf zurück zum alten Preis",
-                "3": "Reihenfolge vertauscht, dann zwei Anstiege mit ganzzahligem Rückweg"
+                "1": "drei von neun Karten, ein Zielpreis",
+                "2": "möglichst viele Karten, derselbe Zielpreis",
+                "3": "zwei Preisschilder, alle Karten, ein gemeinsamer Preis"
               },
-              "typeHint": "Vermutung, Zahlenlücken (auch offen), Auswahl mit Rückmeldung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-exp-72",
-              "title": "Die 72er-Regel",
-              "description": "Die Faustzahl für die Verdopplungszeit selbst entdecken und anwenden, dann eine fürs Verdreifachen finden.",
-              "coverage": "new",
-              "levels": {
-                "1": "Zinssatz mal Zeit untersuchen und eine Faustzahl vorschlagen",
-                "2": "mit der Regel Jahrzehnte im Kopf rechnen",
-                "3": "genaue Zeit, der Fall 100 %, warum 72"
-              },
-              "typeHint": "Tabelle, offene Zahlenlücke, Vermutung, Auswahl",
+              "typeHint": "Knobelbrett: Prozentkarten an Preisschilder legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-exp-kurve",
-              "title": "Die verschmierten Messwerte",
-              "description": "Aus zwei lesbaren Messwerten einer Bakterienkultur auf Zeiten und Anzahlen schließen, die niemand notiert hat.",
+              "title": "Windstoß im Labor",
+              "description": "Der Wind hat die Messzettel gemischt. Welche gehören zusammen?",
               "coverage": "new",
               "levels": {
-                "1": "wann war es ein einziges Bakterium (Faktor je Stunde)",
-                "2": "Verdopplung nur alle paar Stunden",
-                "3": "Wert in der Mitte und danach, Vermutung gegen gleichmäßigen Zuwachs"
+                "1": "zwei Reihen, zwei Zettel bleiben übrig",
+                "2": "drei Reihen, alle zwölf Zettel, auch krumme Faktoren",
+                "3": "neun Zettel im Quadrat, jede Zeile und jede Spalte zählt"
               },
-              "typeHint": "Tabelle, Zahlenlücken, Vermutung, Graph im Lösungsweg",
+              "typeHint": "Knobelbrett: Zahlenkarten in Reihen legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-exp-ueberholt",
+              "title": "Jeder mal vorn",
+              "description": "Stell Kanäle zusammen und lass sie um die Wette wachsen. Jeder soll einmal vorn liegen.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Kanäle aus vier Starts und vier Wachstumskarten",
+                "2": "vier Kanäle aus fünf Starts und fünf Wachstumskarten",
+                "3": "der Streifen schreibt vor, wer wann vorn liegt"
+              },
+              "typeHint": "Knobelbrett: Karten zu Kanälen zusammenlegen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-exp-72",
+              "title": "Nebel auf der Bühne",
+              "description": "Halte den Nebel auf der Bühne dicht genug für die Laser und dünn genug für den Rauchmelder.",
+              "coverage": "new",
+              "levels": {
+                "1": "der Nebel halbiert sich alle 10 Minuten",
+                "2": "ein anderer Anteil bleibt übrig",
+                "3": "der Nebel halbiert sich alle 20 Minuten"
+              },
+              "typeHint": "Knobelbrett: Nebelstöße über eine Stunde verteilen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-exp-seerosen",
+              "title": "Ein Gärtner für alle",
+              "description": "Mehrere Teiche wuchern zu, aber der Gärtner schafft nur einen am Tag.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Teiche, acht Tage",
+                "2": "zehn Tage, an einem hat der Gärtner frei",
+                "3": "vier Teiche, zwölf Tage"
+              },
+              "typeHint": "Knobelbrett: einen Plan für mehrere Tage füllen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2459,58 +2459,58 @@ export const klasse10: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-kreis-seil",
-              "title": "Das Seil um die Erde",
-              "description": "Ein Seil um die Erde wird nur wenige Meter länger: Passt eine Katze darunter? Und warum hängt der Abstand nicht vom Radius ab?",
-              "coverage": "new",
-              "levels": {
-                "1": "Vermutung, Abstand bei der Erde und bei einem Ball",
-                "2": "Erde oder Tennisball im Vergleich, dazu die umgekehrte Frage",
-                "3": "quadratische Erde: eckiges und rundes Seil"
-              },
-              "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken, Auswahl mit Rückmeldung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-kreis-pizza",
-              "title": "Pizza-Preis",
-              "description": "Zwei kleine oder eine große Pizza? Erst schätzen, dann rechnen: Entscheidend ist das Quadrat des Durchmessers.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei kleine oder eine große",
-                "2": "dazu die einzelne Pizza mit derselben Fläche",
-                "3": "ab welchem Durchmesser lohnt sich die teurere große"
-              },
-              "typeHint": "Vermutung ohne Wertung, Bild, Flächenlücken, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
               "id": "knobel-kreis-hippokrates",
-              "title": "Die Möndchen des Hippokrates",
-              "description": "Die Geschichte der Möndchen: Sind die runden Figuren größer, kleiner oder so groß wie das Dreieck, und warum?",
+              "title": "Spuren am Pol",
+              "description": "Führe einen Eisbären mit wenigen Schritten rund um den Pol zum Ziel.",
               "coverage": "new",
               "levels": {
-                "1": "gleich lange Katheten, gerade Zahlen",
-                "2": "gleich lange Katheten, ungerade Zahlen",
-                "3": "ungleiche Katheten"
+                "1": "ein Eisbär",
+                "2": "ein Eisbär mit Umweg",
+                "3": "zwei Eisbären zugleich"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Tabelle mit Flächenlücken (Taschenrechner), Begründungsauswahl",
+              "typeHint": "Knobelbrett: Schritte auf einer Karte aneinanderreihen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-kreis-seil",
+              "title": "Die Rennbahn",
+              "description": "Zieh eine Rennbahn für zwei Autos, auf der die Längen der Spuren genau stimmen.",
+              "coverage": "new",
+              "levels": {
+                "1": "beide Autos fahren gleich weit",
+                "2": "ein Auto fährt ein Stück weiter",
+                "3": "ein Auto fährt viel weiter"
+              },
+              "typeHint": "Knobelbrett: eine Bahn durch Felder ziehen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kreis-karton",
-              "title": "Münzen im Karton",
-              "description": "Viele kleine oder wenige große Münzen: Wo bleibt mehr frei? Und was passiert, wenn man sie versetzt legt?",
+              "title": "Die Münze rollt",
+              "description": "Lege Münzen so zusammen, dass eine rollende Münze genau richtig oft herumkommt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Kartons vergleichen",
-                "2": "halb so breite Münzen",
-                "3": "versetzte Packung, wie viele Münzen passen"
+                "1": "der Kopf soll wieder gerade stehen",
+                "2": "die Zahl der Drehungen ist vorgegeben",
+                "3": "mehr Münzen und dazu Kaugummi"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken mit Rundung, Auswahl mit Rückmeldung",
+              "typeHint": "Knobelbrett: Münzen auf Plätze legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-kreis-pizza",
+              "title": "Pizza in Wellen",
+              "description": "Teile eine Pizza mit einem welligen Schnitt genau richtig.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei gleich große Stücke",
+                "2": "ein bestellter Anteil",
+                "3": "drei gleich große Stücke"
+              },
+              "typeHint": "Knobelbrett: Marken für einen Schnitt wählen",
               "digital": "gut",
               "entwurf": true
             }
@@ -3349,57 +3349,57 @@ export const klasse10: Book = {
           "blocks": [
             {
               "id": "knobel-koerper-archimedes",
-              "title": "Archimedes' Lieblingsfigur",
-              "description": "Kegel und Kugel in den Zylinder geschüttet: Wie voll wird er? Archimedes' Verhältnis 1 : 2 : 3 entdecken.",
+              "title": "Zwei Enten",
+              "description": "Stelle Gefäße so auf, dass zwei Enten beim Füllen immer auf gleicher Höhe schwimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Volumen mit Taschenrechner, Verhältnis",
-                "2": "Volumen als Vielfache von π, Transfer",
-                "3": "Wasser beim Eintauchen der Kugel, Oberflächen, doppelter Radius"
+                "1": "rechts fehlt etwas",
+                "2": "größerer Vorrat",
+                "3": "alle Gefäße verteilen"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Volumenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Gefäße auf zwei Seiten aufstellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-koerper-dose",
-              "title": "Die beste Dose",
-              "description": "Welche Dose braucht am wenigsten Blech? Selbst eine sparsame Dose finden und das Verhältnis h = 2r entdecken.",
+              "title": "Zwei Sanduhren",
+              "description": "Miss mit zwei Sanduhren eine Zeit ab, für die keine von beiden gemacht ist.",
               "coverage": "new",
               "levels": {
-                "1": "drei Dosen vergleichen, selbst eine bessere finden",
-                "2": "dazu Höhe und Radius der besten Dose",
-                "3": "Mehrverbrauch echter Dosen und Gründe dafür"
+                "1": "Strich auf halber Höhe",
+                "2": "Strich auf einem oder zwei Dritteln",
+                "3": "du bestimmst auch den Anfang"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Zahlenlücken, offener Radius mit Bedingung, Auswahl",
+              "typeHint": "Knobelbrett: Sanduhren umdrehen und warten",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-koerper-kegelglas",
-              "title": "Das halb volle Kegelglas",
-              "description": "Wie viel ist wirklich im halb gefüllten Cocktailglas? Erst schätzen, dann die dritte Potenz entdecken.",
+              "title": "Auf den Kopf gestellt",
+              "description": "Staple eine Flasche, in der das Wasser nach dem Umdrehen genau an der gewünschten Stelle steht.",
               "coverage": "new",
               "levels": {
-                "1": "Füllhöhe halb, Drittel oder Viertel",
-                "2": "Füllhöhe in Fünfteln oder Zehnteln, dazu die Menge in cm³",
-                "3": "wie hoch muss man für einen Anteil füllen"
+                "1": "vier Teile",
+                "2": "fünf Teile",
+                "3": "beide Male gleich hoch"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Bruch- und Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Körper zu einer Flasche stapeln",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-koerper-pyramiden",
-              "title": "Pyramiden im Würfel",
-              "description": "Drehbare 3D-Bilder: Wie viele Pyramiden füllen den Würfel? Daraus folgt V = ⅓ · G · h, und ein Tetraeder überrascht.",
+              "title": "Die Gummihaut",
+              "description": "Spanne eine Haut über Punkte am Würfel, bis genau der richtige Teil darin steckt.",
               "coverage": "new",
               "levels": {
-                "1": "drei Pyramiden mit Spitze in einer Ecke",
-                "2": "sechs Pyramiden mit Spitze in der Würfelmitte",
-                "3": "das Tetraeder im Würfel"
+                "1": "vier Punkte",
+                "2": "fünf Punkte",
+                "3": "sechs Punkte, die Ecken des Würfels sind gesperrt"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Zahlen- und Bruchlücken",
+              "typeHint": "Knobelbrett: Würfel drehen und Punkte setzen",
               "digital": "gut",
               "entwurf": true
             }
@@ -3946,56 +3946,56 @@ export const klasse10: Book = {
             {
               "id": "knobel-per-riesenrad",
               "title": "Das Riesenrad",
-              "description": "Ist man halb so lange oben wie unten? Am Bild vermuten und den Zeitanteil über einer Höhe aus dem Kreis bestimmen.",
+              "description": "Besetze die Gondeln so, dass sich das Rad nicht von selbst dreht.",
               "coverage": "new",
               "levels": {
-                "1": "halber Radius über der Mitte",
-                "2": "halber Radius unter der Mitte",
-                "3": "andere Höhe, Zeit in Sekunden"
+                "1": "zwölf Gondeln, lauter Einzelne",
+                "2": "sechs Gondeln, verschieden große Gruppen",
+                "3": "zwölf Gondeln, sieben Gruppen"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken mit Rundung, Auswahl",
+              "typeHint": "Knobelbrett: Gondeln eines Riesenrads besetzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-per-hafen",
-              "title": "Das Hafenfenster",
-              "description": "Ein Schiff braucht genug Wasser: Zeitfenster aus der Pegelkurve bestimmen und rechtzeitig loskommen.",
+              "title": "Auslaufen!",
+              "description": "Belade die Schiffe in einer Reihenfolge, bei der jedes gut aus dem Hafen kommt.",
               "coverage": "new",
               "levels": {
-                "1": "erstes Zeitfenster",
-                "2": "dazu: frühester Start nach dem Laden",
-                "3": "dazu: höchstmöglicher Tiefgang für ein langes Fenster"
+                "1": "fünf Schiffe, ein Tag",
+                "2": "mit hohen Masten",
+                "3": "bis in den nächsten Tag"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Graph, Winkel- und Uhrzeitlücken",
+              "typeHint": "Knobelbrett: Schiffe der Reihe nach beladen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-per-loesungen",
-              "title": "Wie viele Lösungen?",
-              "description": "Am Graphen Lösungen suchen und dann umgekehrt selbst eine Grenze oder eine rechte Seite zu einer Anzahl von Lösungen wählen.",
+              "title": "Im Takt",
+              "description": "Schalte Lichtstrahlen ein, bis der laufende Punkt den richtigen Rhythmus piept.",
               "coverage": "new",
               "levels": {
-                "1": "Grenze für eine Anzahl wählen, Lösungen in großen Bereichen",
-                "2": "dazu rechte Seiten für verschiedene Anzahlen",
-                "3": "größere Anzahlen über drei Umläufe"
+                "1": "nur waagerechte Strahlen",
+                "2": "waagerecht und senkrecht",
+                "3": "feiner Takt, ein Strahl ist fest"
               },
-              "typeHint": "Graph, Zahlenlücken mit Bedingung (offene Antworten)",
+              "typeHint": "Knobelbrett: Lichtstrahlen an einem Kreis einschalten",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-per-zeiger",
-              "title": "Wann stehen die Zeiger übereinander?",
-              "description": "Erst schätzen, wie oft es passiert, dann mit den Winkelgeschwindigkeiten berechnen, wann die Zeiger übereinander, gegenüber oder im rechten Winkel stehen.",
+              "title": "Zeiger an Zeiger",
+              "description": "Stecke Drehzahlen auf die Zeiger und lass den Stift ein Muster zeichnen.",
               "coverage": "new",
               "levels": {
-                "1": "gegenüber oder übereinander, Winkel je Minute",
-                "2": "gegenüber oder übereinander, Winkel in mehreren Minuten",
-                "3": "rechter Winkel zum ersten oder zweiten Mal, Anzahl 22"
+                "1": "zwei Zeiger",
+                "2": "drei Zeiger",
+                "3": "zwei Maschinen"
               },
-              "typeHint": "Zahlenlücken mit Rundung, Zahlenlücke für die Anzahl",
+              "typeHint": "Knobelbrett: Karten auf die Zeiger einer Zeichenmaschine legen",
               "digital": "gut",
               "entwurf": true
             }
@@ -4277,72 +4277,72 @@ export const klasse10: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-zahl-periode",
-              "title": "Periodenlänge-Detektiv",
-              "description": "Endliche und periodische Brüche: Ringtausch bei Siebteln, längere Perioden bei kleineren Nennern und die Zahlen aus lauter Neunen.",
+              "id": "knobel-zahl-koch",
+              "title": "Der Stempel",
+              "description": "Färbe ein Muster, das sich in sich selbst stempelt.",
               "coverage": "new",
               "levels": {
-                "1": "aufgehende Nenner finden, Nachkommastellen",
-                "2": "die Ziffern von 1/7 im Kreis, 142857 · 7",
-                "3": "welche Periode ist länger, Neunerzahlen, Schubfach"
+                "1": "drei mal drei, in Teile zerfallen",
+                "2": "vier mal vier, mit Löchern",
+                "3": "langer Rand, kein Loch"
               },
-              "typeHint": "Vermutung, offene Zahlenlücken, Tabelle, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-zahl-neuner",
-              "title": "Ist 0,999… gleich 1?",
-              "description": "Zwei Kinder streiten: Ist 0,999… gleich 1? Eine Zahl dazwischen suchen, umrechnen und ein Gegenargument prüfen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Periode mit einer Ziffer",
-                "2": "Periode mit zwei Ziffern",
-                "3": "0,d999… und der Fehler im Gegenargument"
-              },
-              "typeHint": "Vermutung, Zahlen- und Bruchlücken, Auswahl mit Rückmeldung",
+              "typeHint": "Knobelbrett: Kästchen färben und stempeln",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-achilles",
-              "title": "Achilles und die Schildkröte",
-              "description": "Zeno behauptet, Achilles hole die Schildkröte nie ein: Etappen am Zahlenstrahl, Einholzeit und der Denkfehler.",
+              "title": "Immer halb so weit",
+              "description": "Programmiere einen Käfer, der ohne Ende läuft und doch an ein Ziel kommt.",
               "coverage": "new",
               "levels": {
-                "1": "Etappen, Einholzeit, Denkfehler",
-                "2": "dazu die Länge aller Etappen als Bruch",
-                "3": "dazu: nach wie vielen Etappen unter 1 mm"
+                "1": "eine Schleife",
+                "2": "Anlauf und Schleife",
+                "3": "kreuz und quer im Gitter"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Zahlen- und Bruchlücken, Auswahl",
+              "typeHint": "Knobelbrett: Käfer mit Pfeilkarten programmieren",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-zahl-koch",
-              "title": "Die Koch-Schneeflocke",
-              "description": "Passt ein unendlich langer Rand auf eine Postkarte? Die Schneeflocke zeichnen lassen, Umfang und Fläche untersuchen.",
+              "id": "knobel-zahl-periode",
+              "title": "Das Hotel ohne Ende",
+              "description": "Lass die Gäste umziehen, bis genau die richtigen Zimmer frei sind.",
               "coverage": "new",
               "levels": {
-                "1": "Kanten, Rand, Faktor 4/3",
-                "2": "Rand bis Schritt 3, ab wann er groß wird",
-                "3": "Fläche bleibt im Kreis, Grenzwert"
+                "1": "ein volles Hotel",
+                "2": "ein Hotel mit Lücken",
+                "3": "zwei Hotels in einem"
               },
-              "typeHint": "Vermutung ohne Wertung, Bild, Tabellen, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Durchsagen in eine Reihenfolge legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-zahl-neuner",
+              "title": "Das Bild im Bild",
+              "description": "Setze ein Bild in sich selbst, bis Rot genau den richtigen Anteil hat.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei mal drei, Rot",
+                "2": "drei mal drei, Rot und Blau",
+                "3": "vier mal vier, viel Rot"
+              },
+              "typeHint": "Knobelbrett: Kästchen färben oder mit dem ganzen Bild füllen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-wurzel",
-              "title": "Warum manche Wurzeln nicht rational sind",
-              "description": "Den Widerspruchsbeweis ordnen und ergänzen und bei √4 die Stelle finden, an der er bricht.",
+              "title": "Nichts bleibt übrig",
+              "description": "Finde das Blatt, das eine Schneidemaschine genau so zerlegt wie auf dem Zettel.",
               "coverage": "new",
               "levels": {
-                "1": "Beweiszeilen ordnen",
-                "2": "Beweis mit Lücken, Gegenprobe √4",
-                "3": "Fehlersuche und eigenes Gegenbeispiel"
+                "1": "der Zettel ist fest vorgegeben",
+                "2": "die Reihenfolge ist frei, die Größe vorgegeben",
+                "3": "das Blatt soll so lang wie möglich sein"
               },
-              "typeHint": "Vermutung, Sortieren, Auswahllücken, offene Zahl mit Bedingung",
+              "typeHint": "Knobelbrett: zwei Seitenlängen einstellen",
               "digital": "gut",
               "entwurf": true
             }

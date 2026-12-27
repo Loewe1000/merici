@@ -1,0 +1,15 @@
+/* Tafel mit geschwärzten Zahlen, der Spion sucht mit der Lupe */
+.knb-schwaerzen text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-schwaerzen .kopf { font-size: 13px; font-weight: 600; fill: var(--ink); } .knb-schwaerzen .summe, .knb-schwaerzen .zahl { font-family: var(--mm-font); font-size: 20px; fill: var(--ink); } .knb-schwaerzen .summe { fill: var(--muted); }
+.knb-schwaerzen .blatt { fill: var(--surface); } .knb-schwaerzen .linien { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 1.4; pointer-events: none; }
+.knb-schwaerzen .feld { fill: transparent; } .knb-schwaerzen .feld[role="button"] { cursor: pointer; } .knb-schwaerzen .feld:focus { outline: none; } .knb-schwaerzen .feld:focus-visible { stroke: var(--focus); stroke-width: 3; }
+.knb-schwaerzen .zu .feld { fill: #1b1f22; } .knb-schwaerzen .zu .zahl { fill: #fff; fill-opacity: .4; }
+.knb-schwaerzen .geheim .feld { stroke: var(--knb-rot); stroke-width: 3; } .knb-schwaerzen .schloss rect { fill: #ffb4a8; } .knb-schwaerzen .schloss path { fill: none; stroke: #ffb4a8; stroke-width: 1.8; }
+.knb-schwaerzen .auf .feld { fill: color-mix(in srgb, var(--knb-rot) 16%, var(--surface)); } .knb-schwaerzen .auf .zahl { fill: var(--ink); fill-opacity: 1; font-weight: 700; }
+.knb-schwaerzen .offen { font-family: var(--mm-font); font-size: 14px; fill: #fff; } .knb-schwaerzen .bis { font-size: 11px; fill: #fff; }
+.knb-schwaerzen .frage circle { fill: var(--surface); } .knb-schwaerzen .frage text { font-size: 13px; font-weight: 800; fill: var(--ink); }
+.knb-schwaerzen .spur { fill: none; stroke: var(--accent-2); stroke-width: 3; stroke-dasharray: 7 5; pointer-events: none; }
+.knb-schwaerzen .lupe { pointer-events: none; } .knb-schwaerzen .lupe circle { fill: rgb(255 255 255 / .12); stroke: var(--holz); stroke-width: 5; } .knb-schwaerzen .griff { fill: none; stroke: var(--holz); stroke-width: 8; stroke-linecap: round; }
+.knb-schwaerzen { --holz: #a9763f; }
+:root[data-theme="dark"] .knb-schwaerzen .zu:not(.auf) .feld { fill: #050607; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-schwaerzen .zu:not(.auf) .feld { fill: #050607; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-schwaerzen { --u-max: 130px; } }

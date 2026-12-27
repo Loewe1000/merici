@@ -1,0 +1,24 @@
+/* Postfach (PostfachAnsicht.tsx) */
+.knb-postfach { width: 100%; max-width: 900px; height: 100%; gap: clamp(7px, 2cqh, 20px); align-items: stretch !important; }
+.pf-mails { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(3px, .8cqh, 7px) 6px; }
+.pf-mail { position: relative; height: clamp(28px, 5.6cqh, 46px); display: flex; align-items: center; gap: 4px; padding: 0 4px; border: 1.5px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: .84rem; white-space: nowrap; min-width: 0; }
+.pf-mail > svg { flex: none; width: 17px; height: 17px; color: var(--muted); }
+.pf-mail.spam { border-color: var(--accent-2); border-left-width: 5px; padding-left: 0; } .pf-mail.spam > svg { color: var(--accent-2); }
+.pf-mail span { display: flex; gap: 3px; } .pf-mail i { font-style: normal; padding: 0 1px; border-radius: 4px; border-bottom: 2px solid transparent; } .pf-mail i.an { background: var(--draw-mark); border-bottom-color: var(--ink); font-weight: 650; }
+.pf-mail.raus { border-style: dashed; border-left-style: solid; background: transparent; } .pf-mail.raus > svg, .pf-mail.raus > span { opacity: .5; }
+.pf-flieger.pf-flieger { position: absolute; inset: -1.5px; height: auto; z-index: 6; pointer-events: none; box-shadow: 0 4px 10px rgb(0 0 0 / .25); }
+.pf-tafel { flex: none; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+.pf-tafel :is(th, td) { height: clamp(24px, 4.8cqh, 40px); padding: 0 8px; text-align: center; font-size: .92rem; font-weight: 600; border-top: 1px solid var(--line); border-left: 1px solid var(--line); } .pf-tafel tr > :first-child { border-left: 0; } .pf-tafel thead :is(th, td) { border-top: 0; }
+.pf-tafel tbody th { text-align: left; } .pf-tafel th span { display: inline-flex; align-items: center; gap: 5px; } .pf-tafel svg { width: 16px; height: 16px; vertical-align: -3px; } .pf-tafel thead svg { margin-right: 4px; }
+.pf-tafel thead td { width: 32%; } .pf-tafel thead th { width: 22%; padding: 0 3px; white-space: nowrap; } .pf-tafel thead th:last-child { width: 24%; } .pf-tafel tbody td { font: 400 1.1rem var(--mm-font); } .pf-tafel :is(td, th):last-child { color: var(--muted); }
+.pf-woerter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.knb-wahl.pf-wort { min-height: clamp(44px, 8.4cqh, 64px); padding: 0 4px; justify-content: center; font-size: 1rem; border-color: var(--line-strong); } .pf-wort.pf-wort.an { border-color: var(--accent); border-width: 3px; }
+.knobel-spiel .pf-wort { touch-action: manipulation; }
+/* am Handy gelöst: die Wörter leuchten in den Mails, die Knöpfe machen der Meldung Platz */
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest .pf-wort { visibility: hidden; } }
+@container knobelbrett (min-width: 560px) {
+  .pf-mails { gap: clamp(4px, 1cqh, 8px) 14px; } .pf-mail { font-size: 1.05rem; gap: 10px; padding: 0 10px; } .pf-mail.spam { padding-left: 6px; } .pf-mail > svg { width: 21px; height: 21px; } .pf-mail span { gap: 8px; } .pf-mail i.an { padding: 0 2px; }
+  .pf-tafel :is(th, td) { font-size: 1.05rem; } .pf-tafel tbody td { font-size: 1.3rem; } .pf-woerter { gap: 10px; } .knb-wahl.pf-wort { font-size: 1.15rem; }
+}
+.knb-lesen .knb-postfach { height: auto; max-width: 460px; } .knb-lesen .pf-tafel { display: none; } .knb-lesen .pf-wort { min-height: 34px; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-postfach { max-width: 1100px; } .pf-mail, .pf-tafel :is(th, td) { font-size: 1.35rem; } .pf-tafel tbody td { font-size: 1.6rem; } .knb-wahl.pf-wort { font-size: 1.45rem; } .pf-mail > svg, .pf-tafel svg { width: 26px; height: 26px; } }

@@ -1,0 +1,19 @@
+/* Das Bild im Bild: Rot, Blau (mit Punkten) und das verkleinerte ganze Bild */
+.knb-bildimbild { --bb-rot: #d9483b; --bb-blau: #3f74d6; }
+:root[data-theme="dark"] .knb-bildimbild { --bb-rot: #ef6a5c; --bb-blau: #6b9cf2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-bildimbild { --bb-rot: #ef6a5c; --bb-blau: #6b9cf2; } }
+.knb-bildimbild .blatt { fill: var(--surface); }
+.knb-bildimbild .rot { fill: var(--bb-rot); } .knb-bildimbild .blau { fill: var(--bb-blau); } .knb-bildimbild .punkte { fill: #fff; }
+.knb-bildimbild .rest { fill: color-mix(in srgb, color-mix(in srgb, var(--bb-rot) var(--rotteil), var(--bb-blau)) var(--misch), var(--surface)); }
+.knb-bildimbild .raster { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.knb-bildimbild .rahmen { fill: none; stroke: var(--ink); vector-effect: non-scaling-stroke; } .knb-bildimbild .r0 { stroke-width: 2; } .knb-bildimbild .r1 { stroke-width: 1; stroke-opacity: .6; } .knb-bildimbild .r2 { stroke-width: .6; stroke-opacity: .4; }
+.knb-bildimbild .aussen { fill: none; stroke: var(--ink); stroke-width: 2.4; pointer-events: none; }
+.knb-bildimbild .schloss { pointer-events: none; } .knb-bildimbild .schloss circle { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; } .knb-bildimbild .schloss rect { fill: var(--ink); } .knb-bildimbild .schloss path { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.knb-bildimbild .ring { pointer-events: none; } .knb-bildimbild .ring circle { fill: none; stroke: var(--ink); stroke-width: 3.6; } .knb-bildimbild .ring .unter { stroke: var(--surface); stroke-width: 8; }
+.knb-bildimbild .balken .aussen { stroke-width: 1.4; } .knb-bildimbild .marke { fill: none; stroke: var(--ink); stroke-width: 3; }
+.knb-bildimbild .feld { fill: transparent; } .knb-bildimbild .feld[role="button"] { cursor: pointer; } .knb-bildimbild .feld:focus { outline: none; } .knb-bildimbild .feld:focus-visible { stroke: var(--focus); stroke-width: 4; }
+.knb-bildimbild .knb-wahl { min-width: 96px; justify-content: center; }
+.knb-bildimbild .muster { width: 24px; height: 24px; border-radius: 4px; border: 1.5px solid var(--ink); } .knb-bildimbild .f1 { background: var(--bb-rot); }
+.knb-bildimbild .f2 { background: radial-gradient(circle at 6px 6px, #fff 2px, transparent 2.4px) 0 0 / 12px 12px, var(--bb-blau); }
+.knb-bildimbild .knb-wahl svg { width: 26px; height: 26px; } .knb-bildimbild .z { fill: var(--surface); stroke: var(--ink); stroke-width: 1.7; } .knb-bildimbild .z.voll { fill: var(--ink); }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-bildimbild { --u-max: 130px; } }

@@ -1,0 +1,16 @@
+/* Karten auf Plätzen (usePlaetze.tsx): Breite und Höhe setzt das Brett an .pl-platz und .pl-fach */
+.pl-platz { position: relative; display: grid; border-radius: calc(var(--u) * .13); }
+.pl-platz.leer { border: 2px dashed var(--line-strong); background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.pl-platz.leer.gewaehlt { border: 3px solid var(--accent); background: var(--accent-soft); }
+.pl-platz.ziel { outline: 3px solid var(--accent); outline-offset: 1px; background: var(--accent-soft); }
+.pl-lueck { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.pl-lueck::after, button.pl-karte::after { content: ""; position: absolute; inset: -3px; }
+.knb-karte.pl-karte { position: relative; width: 100%; height: 100%; min-width: 0; margin: 0; border-radius: calc(var(--u) * .13); font-family: var(--mm-font); font-weight: 400; }
+.knobel-brettfeld .pl-karte { touch-action: none; }
+.pl-fach { display: grid; min-width: 0; }
+.pl-fach .pl-karte { animation: knb-da .16s ease-out; }
+.pl-fach:empty { border-radius: calc(var(--u) * .13); background: color-mix(in srgb, var(--line) 38%, transparent); }
+.knobel-spiel.geloest .pl-fach:empty { visibility: hidden; }
+/* am Handy gelöst: der Vorrat hat ausgedient, die Meldung rückt ans Brett heran (leerUnten in KnobelSpiel.tsx) */
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest :is(.pl-fach, .pl-fach *) { visibility: hidden; } }
+.pl-vorrat { flex: none; display: grid; justify-content: center; }

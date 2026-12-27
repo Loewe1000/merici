@@ -1,0 +1,34 @@
+/* Hotel ohne Ende (HotelAnsicht.tsx) */
+.knb-hotel { --platz: clamp(50px, 11cqh, 84px); --platzschrift: clamp(15px, min(2.6cqw, 3cqh), 25px); --rot: #cf4a3f; --blau: #3b73c9; --haut: #f3cfa6; --strich: #2b3440; width: 100%; height: 100%; gap: clamp(8px, 2.4cqh, 24px); justify-content: flex-start; }
+.knb-hotel .htl-bild { flex: 1 1 0; min-height: 0; width: 100%; position: relative; }
+.knb-hotel .htl-bild > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.htl-tuer path { fill: color-mix(in srgb, var(--ink) 14%, var(--surface)); stroke: var(--draw-aux); stroke-width: 1.8; }
+.htl-tuer.hell path:first-child { fill: color-mix(in srgb, #f6cf5a 46%, var(--surface)); }
+.htl-tuer.falsch path:first-child { stroke: var(--accent-2); stroke-width: 3.2; }
+.htl-tuer .htl-soll { fill: none; stroke: var(--good); stroke-width: 2.4; stroke-dasharray: 4 3.4; }
+.htl-tuer circle.htl-soll { stroke-dasharray: none; }
+.htl-tuer text { font-family: var(--mm-font); font-size: 14px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.htl-weiter { font-size: 20px; font-weight: 700; fill: var(--ink); text-anchor: end; }
+.htl-kopf path, .htl-kopf circle, .htl-kopf rect { stroke: var(--strich); stroke-width: 1.4; stroke-linejoin: round; }
+.htl-kopf .htl-haut { fill: var(--haut); }
+.htl-kopf .htl-auge { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.htl-kopf .htl-hut { fill: #6d5140; }
+.htl-kopf .htl-leib { fill: var(--draw-1); }
+.htl-kopf.f1 .htl-leib { fill: var(--rot); } .htl-kopf.f1 .htl-hut { fill: #8c2f27; }
+.htl-kopf.f2 .htl-leib, .htl-kopf.f2 .htl-hut { fill: var(--blau); }
+.htl-kreuz circle { fill: var(--accent-2); } .htl-kreuz path { stroke: var(--on-accent-2, #fff); stroke-width: 2.4; stroke-linecap: round; }
+.htl-reihen { flex: none; width: 100%; max-width: 640px; display: grid; gap: clamp(6px, 1.4cqh, 14px); }
+.htl-zeile .skr-reihe { flex: 1 1 0; }
+.htl-zeile { display: flex; align-items: center; gap: 8px; }
+.htl-farbe { flex: none; width: clamp(44px, 9cqw, 84px); display: grid; justify-items: center; font-size: clamp(13px, 2.3cqh, 19px); font-weight: 650; line-height: 1.1; }
+.htl-farbe svg { width: clamp(26px, 5cqh, 40px); height: clamp(30px, 6cqh, 48px); }
+.knb-hotel .skr-platz { grid-auto-rows: min-content; align-content: center; }
+.htl-wer { font-size: .9em; font-weight: 600; }
+.htl-was { font-family: var(--mm-font); font-size: 1.16em; font-weight: 400; white-space: pre; }
+.htl-vorrat { flex: none; width: 100%; max-width: 640px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.4cqh, 14px) clamp(5px, 1cqw, 12px); }
+.htl-vorrat.aus { visibility: hidden; }
+.htl-fach { height: var(--platz); border-radius: 12px; background: color-mix(in srgb, var(--line) 30%, transparent); display: grid; }
+.knb-hotel .htl-karte { position: relative; width: 100%; height: 100%; margin: 0; border-radius: 12px; display: grid; align-content: center; justify-items: center; font-size: var(--platzschrift); line-height: 1.15; font-weight: 600; }
+.knb-hotel .htl-karte::after { inset: 0; }
+.knb-lesen .knb-hotel { height: auto; max-width: 460px; --platz: 48px; --platzschrift: 15px; }
+.knb-lesen .knb-hotel .htl-bild { flex: none; aspect-ratio: 366 / 144; }

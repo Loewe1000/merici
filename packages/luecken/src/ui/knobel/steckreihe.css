@@ -1,0 +1,15 @@
+/* Plätze der Reihe nach (Steckreihe.tsx). Höhe und Schrift gibt das Brett vor: --platz und --platzschrift */
+.skr-reihe { flex: none; min-width: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--je), minmax(0, 1fr)); gap: clamp(5px, 1cqw, 12px); }
+.skr-feld { display: grid; min-width: 0; }
+.skr-platz { position: relative; box-sizing: border-box; width: 100%; height: var(--platz, 46px); display: grid; place-items: center; margin: 0; padding: 0; border-radius: 10px; font: inherit; font-size: var(--platzschrift, 15px); font-weight: 600; line-height: 1.15; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.skr-platz.da { background: var(--surface); border: 1.5px solid var(--line-strong); animation: knb-rastet .18s ease-out; }
+button.skr-platz { cursor: pointer; touch-action: manipulation; }
+.knobel-brettfeld .skr-feld button.skr-platz.da { touch-action: none; }
+.skr-platz.leer { border: 2px dashed var(--line-strong); background: transparent; }
+.skr-platz.leer i { font-style: normal; font-weight: 500; color: var(--muted); opacity: .75; }
+.skr-platz.offen, .skr-platz.ueber { border: 2px dashed var(--accent); background: var(--accent-soft); }
+.skr-platz.da.ueber { border-style: solid; }
+.skr-platz.jetzt { background: var(--draw-mark); }
+.skr-platz.falsch { border: 2.5px solid var(--accent-2); }
+.skr-platz svg { width: 1.9em; height: 1.9em; }
+@media (prefers-reduced-motion: reduce) { .skr-platz.da { animation: none; } }

@@ -1,0 +1,29 @@
+/* Preisschild (PreisschildAnsicht.tsx) */
+.knb-preisschild { --karte: clamp(48px, 9.5cqh, 72px); width: 100%; max-width: 860px; height: 100%; gap: clamp(10px, 3cqh, 28px); align-items: stretch !important; }
+.ps-schilder { display: grid; gap: clamp(8px, 2cqh, 18px); }
+.ps-reihe { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); min-height: calc(var(--karte) * 2 + 21px); }
+.zwei .ps-reihe { cursor: pointer; } .zwei .ps-reihe.gewaehlt { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); } .ps-reihe.ziel { border-color: var(--accent); background: var(--accent-soft); }
+.knb-preisschild:not(.zwei, .kurz) .ps-reihe { min-height: calc(var(--karte) * 3 + 26px); } .kurz .ps-reihe { min-height: 104px; align-items: center; }
+.ps-schild { position: relative; height: 88px; display: grid; grid-template-rows: 23px 27px 1fr; justify-items: start; padding: 8px 4px 9px 31px; }
+.ps-pappe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ps-pappe .pappe { fill: color-mix(in srgb, var(--holz) 26%, var(--surface)); stroke: var(--holz); stroke-width: 2; vector-effect: non-scaling-stroke; } .ps-pappe .loch { fill: var(--surface); stroke: var(--holz); stroke-width: 2; } .ps-pappe .faden { fill: none; stroke: var(--holz); stroke-width: 2; } .ps-pappe .ding { transform: translateY(-5px); fill: color-mix(in srgb, var(--draw-1) 55%, var(--surface)); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.ps-was { position: relative; font-size: .92rem; font-weight: 600; align-self: center; } .ps-preis { position: relative; display: flex; align-items: baseline; gap: 4px; font: 400 1.32rem/28px var(--mm-font); white-space: nowrap; } .ps-preis.lang { font-size: 1.04rem; } .ps-preis.gut { color: var(--good); font-weight: 700; }
+.ps-ziel { position: relative; font-size: .88rem; line-height: 19px; white-space: nowrap; } .ps-ziel b { font: 400 .98rem/1 var(--mm-font); }
+.ps-waehle { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.ps-kette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: var(--karte); gap: 5px; align-content: start; }
+.knb-karte.ps-karte { position: relative; width: 100%; height: 100%; margin: 0; padding: 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 400 1.08rem/1.1 var(--mm-font); white-space: nowrap; background: var(--surface); }
+.ps-karte.runter { border-style: dashed; border-bottom-style: solid; } .ps-karte b { font-weight: 400; } .ps-karte small { font-size: .84rem; line-height: 1.1; color: var(--muted); } .ps-karte small.leer { display: none; } .ps-karte.dran { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.knobel-brettfeld .ps-karte { touch-action: none; }
+.ps-leer { border: 2px dashed var(--line-strong); border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 60%, transparent); } .ps-leer.gewaehlt { border: 3px solid var(--accent); background: var(--accent-soft); }
+.ps-hinweis { grid-column: 1 / -1; align-self: center; color: var(--muted); font-size: .98rem; padding-left: 6px; }
+.ps-vorrat { display: grid; grid-template-columns: repeat(var(--je), minmax(0, 1fr)); grid-auto-rows: var(--karte); gap: 5px; } .ps-fach { display: grid; } .ps-fach:empty { border-radius: 10px; background: color-mix(in srgb, var(--line) 38%, transparent); }
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest :is(.ps-fach, .ps-fach *) { visibility: hidden; } }
+.knobel-spiel.geloest .ps-fach:empty { visibility: hidden; }
+.knb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@container knobelbrett (min-width: 560px) {
+  .ps-reihe { grid-template-columns: 190px minmax(0, 1fr); gap: 16px; padding: 12px; } .ps-schild { height: 132px; grid-template-rows: 38px 48px 1fr; padding: 11px 6px 8px 48px; } .ps-was { font-size: 1.15rem; } .ps-preis { font-size: 1.85rem; line-height: 48px; } .ps-preis.lang { font-size: 1.5rem; } .ps-ziel { font-size: 1.05rem; } .ps-ziel b { font-size: 1.2rem; }
+  .ps-kette { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .kurz .ps-kette { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kurz .ps-reihe { min-height: 158px; } .ps-vorrat { gap: 8px; }
+  .knb-karte.ps-karte { font-size: 1.3rem; } .ps-karte small { font-size: .98rem; }
+}
+.knb-lesen .knb-preisschild { height: auto; max-width: 460px; --karte: 46px; } .knb-lesen .ps-vorrat { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-preisschild { max-width: 1060px; --karte: 88px; } .knb-karte.ps-karte { font-size: 1.7rem; } .ps-karte small { font-size: 1.25rem; } .ps-ziel, .ps-was { font-size: 1.35rem; } .ps-ziel b { font-size: 1.5rem; } .ps-reihe { grid-template-columns: 230px minmax(0, 1fr); } .ps-schild { height: 158px; grid-template-rows: 46px 58px 1fr; padding-left: 62px; } .ps-preis { font-size: 2.3rem; line-height: 58px; } .ps-preis.lang { font-size: 1.85rem; } }

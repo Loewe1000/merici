@@ -29,10 +29,22 @@
 
 /* ---------- „Lösung ansehen“ am Handy hoch: der Lösungsweg rollt mit der Seite; --brett-fest = Höhe des Bretts im Spiel (KnobelSpiel) ---------- */
 @media (max-width: 599px) and (orientation: portrait) {
-  .knobel-spiel.angesehen.angesehen[class] { height: auto; min-height: 100%; grid-template-rows: auto var(--brett-fest, max(300px, var(--brett-min, 0px))) auto; }
+  .knobel-spiel.angesehen.angesehen[class] { height: auto; min-height: 100%; align-content: start; grid-template-rows: auto var(--brett-fest, max(300px, var(--brett-min, 0px))) auto; }
   .knobel-spiel.angesehen.angesehen .knobel-seite { grid-template-rows: none; grid-auto-rows: auto; }
   .knobel-spiel.angesehen .knobel-tipps { height: auto; min-height: 122px; }
   .knobel-spiel.angesehen .knobel-weg { overflow: visible; padding-bottom: 16px; }
+}
+
+/* ---------- Gelöst am Handy hoch: Meldung und Schlusssatz stehen gleich unter dem Bild, die Messwerte darunter. Das Brett behält seine Höhe (--brett-fest),
+   --luecke = unsichtbare Knöpfe unter dem Bild (KnobelSpiel); gerollt wird nur, bis das Brett oben anstößt. ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .knobel-spiel.geloest.geloest[class] { height: auto; min-height: 100%; align-content: start; grid-template-rows: auto var(--brett-fest, max(300px, var(--brett-min, 0px))) auto; }
+  .knobel-spiel.geloest.geloest .knobel-seite { position: relative; margin-top: calc(-1 * var(--luecke, 0px)); display: flex; flex-direction: column; gap: 6px; }
+  .knobel-spiel.geloest.geloest .knobel-meldung { order: -2; height: auto; min-height: 38px; }
+  .knobel-spiel.geloest .knobel-tipps { order: -1; height: auto; min-height: 0; border-top: 0; }
+  .knobel-spiel.geloest .knobel-ueberraschung { margin-top: 0; }
+  .knobel-spiel.geloest .knobel-oben { margin-top: 10px; min-height: 34px; }
+  .knobel-spiel.geloest .knobel-frage:has(.knobel-oben) ~ .knobel-seite .knobel-meldung { display: none; }
 }
 
 /* ---------- zuletzt geprüft: grau, dazu das Wort bzw. ein gestrichelter Strich ---------- */

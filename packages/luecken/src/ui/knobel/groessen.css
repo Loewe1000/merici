@@ -1,0 +1,32 @@
+/* Größen (GroessenAnsicht.tsx): Sätze mit zwei Lücken; am Handy zwei Zeilen je Satz, breit eine */
+.knb-groessen { width: 100%; height: 100%; gap: clamp(8px, 2.4cqh, 20px); container: groessen / inline-size; }
+.gr-saetze { display: grid; gap: clamp(5px, 1.6cqh, 14px); width: 100%; max-width: 1040px; }
+.gr-satz { display: grid; align-items: center; grid-template: "bild zahl vorn" 46px "mitte mitte hinten" 46px / 44px 1fr minmax(0, 168px); gap: 3px 8px; padding: 4px 8px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 1rem; line-height: 1.2; }
+.gr-satz.gemeldet { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-2); } .gr-satz.gleich { border-color: var(--good); box-shadow: 0 0 0 1.5px var(--good); }
+.gr-bild { grid-area: bild; width: 44px; height: 42px; overflow: visible; }
+.gr-bild path { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.gr-bild .hinten { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 2; }
+.gr-bild .klein { stroke: var(--line-strong); stroke-width: .6; fill: none; } .gr-bild .klein.da { fill: color-mix(in srgb, var(--draw-1) 45%, var(--surface)); stroke: var(--draw-1); }
+.gr-zahl { grid-area: zahl; font-weight: 600; white-space: nowrap; } .gr-zahl.da { font-size: 1.5rem; font-weight: 400; } .gr-satz.gleich .gr-zahl { color: var(--good); }
+.gr-mitte { grid-area: mitte; text-wrap: balance; }
+.gr-platz { height: 46px; --u: 60px; } .gr-platz.vorn { grid-area: vorn; } .gr-platz.hinten { grid-area: hinten; }
+.gr-ding { display: grid; justify-items: center; line-height: 1.12; font-family: var(--font, inherit); min-width: 0; } .gr-ding b { font-size: 1rem; font-weight: 650; white-space: nowrap; } .gr-ding i { font-style: normal; font-size: 1rem; line-height: 1.15; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.gr-vorrat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; --u: 60px; }
+.gr-fach { height: 45px; }
+@container groessen (min-width: 640px) {
+  .gr-saetze { gap: clamp(8px, 2.4cqh, 18px); }
+}
+@container knobelbrett (min-width: 640px) {
+  .gr-satz { grid-template: "bild zahl vorn mitte hinten" clamp(52px, 11cqh, 84px) / 54px 82px minmax(0, 1fr) auto minmax(0, 1.25fr); gap: 12px; padding: 6px 14px; font-size: 1.12rem; }
+  .gr-mitte { max-width: 9.5em; } .gr-bild { width: 54px; height: 52px; }
+  .gr-platz { height: clamp(52px, 10cqh, 76px); }
+  .gr-vorrat { max-width: 1040px; gap: 8px; } .n2 .gr-vorrat { grid-template-columns: repeat(3, 1fr); } .gr-fach { height: clamp(50px, 9cqh, 72px); }
+  .gr-ding b { font-size: 1.12rem; } .gr-ding i { font-size: 1.15rem; }
+  .gr-zahl.da { font-size: 1.75rem; }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .gr-saetze, .gr-vorrat { max-width: 1160px; }
+  .gr-satz { font-size: 1.4rem; } .gr-ding b { font-size: 1.45rem; } .gr-ding i { font-size: 1.5rem; } .gr-zahl.da { font-size: 2.2rem; }
+  .gr-satz { grid-template-columns: 62px 104px minmax(0, 1fr) auto minmax(0, 1.25fr); } .gr-bild { width: 62px; height: 59px; }
+}
+.knb-lesen .knb-groessen { height: auto; align-items: stretch; } .knb-lesen .gr-vorrat { display: none; }

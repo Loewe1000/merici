@@ -1,0 +1,14 @@
+/* Pizza in Wellen (art „wellen“) */
+.knobel-brettfeld .knb-wellen .knb { --u-max: 130px; }
+.knb-wellen { --teig: #e3b877; --kaese: #f7dd8f; --tomate: #d9694a; --kern: #f1b08f; --blatt: #5c9348; --auf: #2b2118; }
+.knb-wellen text { font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-wellen .rand { fill: var(--teig); stroke: #a87436; stroke-width: 1.5; } .knb-wellen .kaese { fill: var(--kaese); } .knb-wellen .tomate { fill: var(--tomate); opacity: .62; } .knb-wellen .kern { fill: none; stroke: var(--kern); stroke-width: 2.4; stroke-linecap: round; opacity: .8; } .knb-wellen .blatt { fill: var(--blatt); opacity: .7; }
+.knb-wellen .durchmesser { stroke: var(--auf); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .55; } .knb-wellen .umriss { fill: none; stroke: var(--auf); stroke-width: 1.6; stroke-linejoin: round; }
+.knb-wellen .hof { fill: none; stroke: #fffaf0; stroke-width: 7.5; opacity: .85; } .knb-wellen .schnitt { fill: none; stroke: #1f5fae; stroke-width: 3.6; } .knb-wellen .schnitt.zwei { stroke: #8c2f5e; stroke-dasharray: 9 5; }
+.knb-wellen .treffer { fill: none; stroke: var(--auf); stroke-width: 3; } .knb-wellen .marke { fill: #fffaf0; stroke: var(--auf); stroke-width: 1.8; } .knb-wellen .marke.eins { fill: #1f5fae; stroke: #fffaf0; stroke-width: 2.4; } .knb-wellen .marke.zwei { fill: #8c2f5e; stroke: #fffaf0; stroke-width: 2.4; }
+.knb-wellen .olive circle { fill: #4c5a2c; stroke: #2c361a; stroke-width: 1.2; } .knb-wellen .olive .loch { fill: #c8483a; stroke: none; }
+.knb-wellen .nummer { font-size: 13px; fill: var(--auf); stroke: var(--kaese); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; }
+.knb-wellen .anteil rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; } .knb-wellen .anteil text { fill: var(--ink); font-size: 16px; }
+.knb-wellen .vorher text { font-size: 12.5px; fill: var(--muted); text-anchor: start; } .knb-wellen .vorher .rechts { text-anchor: end; }
+.knb-wellen .knb-schieber small { display: block; font-family: inherit; font-size: .8rem; color: var(--muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-wellen { --teig: #b98d50; --kaese: #dcc079; } } :root[data-theme="dark"] .knb-wellen { --teig: #b98d50; --kaese: #dcc079; }

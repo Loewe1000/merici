@@ -39,6 +39,12 @@ const RAETSEL = [
   "knobel-aehn-staebe", "knobel-trig-turm", "knobel-trig-sinus", "knobel-pyth-leiter", "knobel-parabel-hirte",
   "knobel-parabel-torbogen", "knobel-parabel-schnitt", "knobel-parabel-nebenbed", "knobel-aehn-schatten", "knobel-aehn-din", "knobel-pyth-ameise",
   "knobel-wurzel-quadratzahl", "knobel-wurzel-summe", "knobel-wurzel-zwischen", "knobel-wurzel-quadrat", "knobel-trig-aussagen", "knobel-trig-gitter",
+  "knobel-kreis-hippokrates", "knobel-koerper-archimedes", "knobel-koerper-dose", "knobel-koerper-kegelglas", "knobel-per-riesenrad",
+  "knobel-per-hafen", "knobel-per-zeiger", "knobel-zahl-periode", "knobel-zahl-achilles",
+  "knobel-vf-unabhaengig", "knobel-vf-fehlt", "knobel-exp-seerosen", "knobel-kreis-seil", "knobel-kreis-karton",
+  "knobel-per-loesungen", "knobel-zahl-neuner", "knobel-zahl-koch",
+  "knobel-pot-endziffer", "knobel-pot-falten", "knobel-exp-72", "knobel-zahl-wurzel", "knobel-kreis-pizza", "knobel-koerper-pyramiden",
+  "knobel-vf-simpson", "knobel-vf-unmoeglich", "knobel-pot-turm", "knobel-pot-fermi", "knobel-exp-ueberholt", "knobel-exp-plusminus", "knobel-exp-kurve",
 ];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 
