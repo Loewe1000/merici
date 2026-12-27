@@ -334,71 +334,71 @@ export const klasse9: Book = {
           "blocks": [
             {
               "id": "knobel-wurzel-gitter",
-              "title": "Schräge Quadrate auf dem Gitter",
-              "description": "Die Fläche eines schrägen Gitterquadrats finden, selbst Quadrate mit vorgegebener Fläche bauen und entdecken, welche Flächen möglich sind.",
+              "title": "Jedes Mal weiter",
+              "description": "Ein Rabe fliegt von Baum zu Baum und jedes Mal ein Stück weiter als vorher.",
               "coverage": "new",
               "levels": {
-                "1": "Fläche eines schrägen Quadrats, Punkt B für eine Fläche setzen",
-                "2": "Fläche finden, zwei verschiedene Quadrate mit 25 Kästchen bauen, mögliche Flächen wählen",
-                "3": "zwei Quadrate mit 50 Kästchen, mögliche Flächen, Begründung für 3, 6 oder 7"
+                "1": "fünf Bäume, die Längen stehen dran",
+                "2": "sieben Bäume, die Längen musst du selbst bestimmen",
+                "3": "acht Bäume, die Längen musst du selbst bestimmen"
               },
-              "typeHint": "Zahlenlücke, Punkte auf dem Gitter setzen (jede passende Lage zählt), Mehrfachauswahl, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Bäume der Reihe nach antippen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-quadratzahl",
-              "title": "Kann das eine Quadratzahl sein?",
-              "description": "Herausfinden, auf welche Ziffern oder wie viele Nullen Quadratzahlen enden, die eine Quadratzahl aus fünf Zahlen finden und ihre Grundzahl bestimmen.",
+              "title": "Alle Wurzeln weg",
+              "description": "Baue einen Wurzelturm, der zu einer einzigen ganzen Zahl zusammenfällt.",
               "coverage": "new",
               "levels": {
-                "1": "Endziffern, dreistellige Zahlen",
-                "2": "Endziffern, vierstellige Zahlen",
-                "3": "Endnullen, fünfstellige Zahlen"
+                "1": "ein Turm mit vier Wurzeln",
+                "2": "zwei Türme mit demselben Ergebnis",
+                "3": "ein Turm mit mal und plus, so groß wie möglich"
               },
-              "typeHint": "Mehrfachauswahl, Auswahl, Zahlenlücke",
+              "typeHint": "Knobelbrett: Karten in einen Wurzelturm legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-summe",
-              "title": "Wurzelsumme",
-              "description": "√a + √b = √n mit natürlichen Zahlen: erst vermuten, dann Paare finden, zählen und entdecken, für welche n es geht.",
+              "title": "Ganz genau gleich lang",
+              "description": "Verteile Stäbe auf Reihen, sodass alle Reihen exakt gleich lang sind.",
               "coverage": "new",
               "levels": {
-                "1": "√32 bis √75: beide Paare finden",
-                "2": "zwei Paare finden und alle zählen",
-                "3": "alle Paare zählen und wählen, für welche n es geht"
+                "1": "zwei Reihen, alle Stäbe",
+                "2": "zwei Reihen, ein Stab bleibt übrig",
+                "3": "vier Reihen, ein Stab bleibt übrig"
               },
-              "typeHint": "Vermutung ohne Wertung, Lösungsmengen-Feld mit Bedingung, Zahlenlücke, Mehrfachauswahl",
+              "typeHint": "Knobelbrett: Stäbe in Reihen legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-zwischen",
-              "title": "Wurzel-Zwischenstopp",
-              "description": "Wie viele natürliche Zahlen haben eine Wurzel zwischen n und n + 1? Am Bild zählen, verallgemeinern und rückwärts denken.",
+              "title": "Nächster Halt",
+              "description": "Halte einen Zug auf einer runden Strecke fast genau am Bahnhof an.",
               "coverage": "new",
               "levels": {
-                "1": "mit Bild zählen, dann ein großes n",
-                "2": "große n, rückwärts n bestimmen, kleinste Zahl",
-                "3": "Term für den Abstand 1 und für den Abstand 2 oder 3"
+                "1": "höchstens 2 cm neben dem Bahnhof",
+                "2": "höchstens 0,2 cm neben dem Bahnhof",
+                "3": "ein anderes Ziel auf der Strecke"
               },
-              "typeHint": "Zahlenlücken, Termlücken, Figur",
-              "digital": "gut",
+              "typeHint": "Knobelbrett: Zahl der Fahrten einstellen",
+              "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-quadrat",
-              "title": "Der Trugbeweis mit der Wurzel",
-              "description": "Falsche „Beweise“ wie 4 = 5 entlarven: die falsche Zeile antippen, reparieren und √(x²) richtig auflösen.",
+              "title": "Alle an einem Fleck",
+              "description": "Knicke einen Papierstreifen so, dass alle Käfer auf derselben Stelle sitzen.",
               "coverage": "new",
               "levels": {
-                "1": "−k = k, Term für negative x",
-                "2": "zwei Zahlen mit demselben Quadrat, Term für x kleiner als k",
-                "3": "Beweis mit binomischer Formel, Gleichung mit zwei Lösungen"
+                "1": "fünf Käfer, drei Knicke",
+                "2": "sechs Käfer und eine Spinne",
+                "3": "alle auf ein Blatt"
               },
-              "typeHint": "Auswahl der falschen Zeile, Zahlenlücke, Termlücke, Lösungsmengen-Feld",
+              "typeHint": "Knobelbrett: Papierstreifen knicken",
               "digital": "gut",
               "entwurf": true
             }
@@ -760,57 +760,57 @@ export const klasse9: Book = {
           "blocks": [
             {
               "id": "knobel-pyth-tripel",
-              "title": "Die Tripel-Fabrik",
-              "description": "Die Regel der Tripel-Fabrik knacken und Dreiecke mit ganzzahligen Seiten zu einer vorgegebenen Kathete finden.",
+              "title": "Der Floh",
+              "description": "Ein Floh springt immer genau gleich weit. Bring ihn Sprung für Sprung ans Ziel.",
               "coverage": "new",
               "levels": {
-                "1": "eine Tabellenzeile, Dreieck mit Primzahl-Kathete",
-                "2": "zwei Zeilen, dazu eine Kathete mit zwei Dreiecken",
-                "3": "größere Zahlen, drei Dreiecke, den Fehler der Fabrik finden"
+                "1": "drei Sprünge bis zum Haus",
+                "2": "eine krumme Sprungweite",
+                "3": "Rundweg über drei Blumen"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Lösungsmengen-Feld mit Bedingung, Auswahl",
+              "typeHint": "Knobelbrett: Landepunkte auf dem Gitter setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-pyth-seil",
               "title": "Das Seil mit Knoten",
-              "description": "Mit Knotenseilen rechte Winkel legen: Ecken am 12-Knoten-Seil finden und Seillängen mit mehreren Dreiecken entdecken.",
+              "description": "Spanne einen Ring aus Seil um Pflöcke, der eigentlich zu kurz dafür ist.",
               "coverage": "new",
               "levels": {
-                "1": "12-Knoten-Seil, dann ein längeres Seil",
-                "2": "Länge mit zwei Dreiecken finden",
-                "3": "Länge mit drei Dreiecken finden"
+                "1": "ein Seil um drei Pflöcke",
+                "2": "zwei Pflöcke und eine genaue Fläche",
+                "3": "zwei Pflöcke und möglichst wenig Fläche"
               },
-              "typeHint": "Figur, Vermutung ohne Wertung, Lösungsmengen-Feld mit Bedingung, Zahlenlücke mit Bedingung",
+              "typeHint": "Knobelbrett: einen Ring aus Seil auf dem Gitter spannen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-pyth-leiter",
-              "title": "Die rutschende Leiter",
-              "description": "Eine Leiter rutscht: erst vermuten, dann rechnen und herausfinden, wann beide Enden gleich weit rutschen.",
+              "title": "Straßenkonzert",
+              "description": "Stelle Lautsprecher so auf die Straße, dass die Fans im Haus sie hören und die Schlafenden nicht.",
               "coverage": "new",
               "levels": {
-                "1": "Schritt für Schritt mit Bild",
-                "2": "direkt die Rutschweite, dann gleich weit",
-                "3": "Fuß wird weggezogen, dann gleich weit"
+                "1": "zwei Lautsprecher, wenige Fenster",
+                "2": "zwei Lautsprecher, mehr Fenster",
+                "3": "drei Lautsprecher"
               },
-              "typeHint": "Figur, Vermutung ohne Wertung, Zahlenlücken (Rundung auf Hundertstel)",
+              "typeHint": "Knobelbrett: Lautsprecher auf Straßenfelder stellen",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-pyth-ameise",
-              "title": "Der Weg der Ameise",
-              "description": "Der kürzeste Weg über die Oberfläche: Ameise auf dem Quader, in Stufe 3 Spinne und Fliege im Raum.",
+              "title": "Zucker für die Ameise",
+              "description": "Lege den Zucker so auf den Quader, dass die Ameise genau so weit krabbeln muss wie verlangt.",
               "coverage": "new",
               "levels": {
-                "1": "eine Aufklappung berechnen, dann die kürzeste finden",
-                "2": "kürzesten Weg selbst finden",
-                "3": "Spinne und Fliege: Weg über fünf Flächen"
+                "1": "eine Länge treffen",
+                "2": "zwei Ameisen",
+                "3": "so weit weg wie möglich"
               },
-              "typeHint": "3D-Körper, Netz, Vermutung ohne Wertung, Zahlenlücken",
+              "typeHint": "Knobelbrett: Quader drehen und einen Punkt darauf wählen",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             }
@@ -1742,57 +1742,57 @@ export const klasse9: Book = {
           "blocks": [
             {
               "id": "knobel-parabel-hirte",
-              "title": "Der Hirte und die Mauer",
-              "description": "Aus Zaun eine rechteckige Weide an einer Mauer bauen und die größte Fläche finden. Welche Form ist die beste?",
+              "title": "Viel Weide, wenig Zaun",
+              "description": "Baue mit wenig Zaun eine möglichst große Weide.",
               "coverage": "new",
               "levels": {
-                "1": "Form vermuten, Tabelle, beste Weide im Diagramm, Muster bei mehr Zaun",
-                "2": "beliebige Breiten, Vergleich mit dem Quadrat",
-                "3": "kurze Mauer: welche Zeilen passen, Maximum am Rand, Begründung"
+                "1": "eine lange Mauer und etwas Wasser",
+                "2": "eine kurze Mauer und mehrere Teiche",
+                "3": "zwei gleich große Weiden"
               },
-              "typeHint": "Vermutung, Sachskizze, Tabelle, Koordinatensystem, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Kästchen einer Wiese färben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-parabel-torbogen",
-              "title": "Der Torbogen und der Lkw",
-              "description": "Niedriger und schmaler als der Bogen: Passt ein Lkw dann sicher durch? Und wie weit darf er aus der Mitte?",
+              "title": "Es regnet",
+              "description": "Alle Kisten sollen trocken unter den Brückenbogen.",
               "coverage": "new",
               "levels": {
-                "1": "Hoher Transport: Bogenhöhe über der Ecke, dann größte Abweichung eines niedrigeren Lkw",
-                "2": "dazu Gegenverkehr: die äußere Kante ist eine ganze Breite von der Mitte",
-                "3": "Brücke und Schiff, Hochwasser: neue Abweichung und größter Wasseranstieg"
+                "1": "vier Kisten nebeneinander",
+                "2": "sechs Kisten nebeneinander",
+                "3": "sechs Kisten, du darfst stapeln"
               },
-              "typeHint": "Vermutung, Koordinatensystem mit Fahrzeug, Zahlenlücken",
-              "digital": "gut (Taschenrechner erlaubt ab Stufe 3)",
+              "typeHint": "Knobelbrett: Kisten unter einen Bogen schieben",
+              "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-parabel-schnitt",
-              "title": "Parabel-Billard",
-              "description": "Von einem Punkt unter der Parabel so schießen, dass die Gerade die Parabel nur streift.",
+              "title": "Die Spinne",
+              "description": "Eine Spinne spannt einen Faden von Punkt zu Punkt der Parabel, durch jeden Tautropfen läuft ein Stück.",
               "coverage": "new",
               "levels": {
-                "1": "y = x²: zwei Schüsse einstellen, Berührpunkte, Muster bei tieferem Punkt",
-                "2": "größere Zahlen, auch halbe Steigungen",
-                "3": "Parabeln y = a·x², warum die Berührhöhe nicht von a abhängt"
+                "1": "vier Punkte, einer sitzt schon",
+                "2": "vier Punkte, alle gesucht",
+                "3": "sechs Punkte, die Tropfen hängen neben der y-Achse"
               },
-              "typeHint": "Vermutung, Regler im Koordinatensystem, Zahlenlücken",
+              "typeHint": "Knobelbrett: Punkte auf einer Parabel verbinden",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-parabel-nebenbed",
-              "title": "Wasserstrahl durch Ringe",
-              "description": "Die Parabel y = a · x · (W − x) so einstellen, dass der Strahl durch zwei Ringe fliegt, und die Grenzen für a finden.",
+              "title": "Der Flummi",
+              "description": "Ein Flummi soll über alle Mauern und unter allen Lampen durch genau ins Ziel hüpfen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Ringe einstellen, kleinstes und größtes a, höchster Strahl",
-                "2": "breiterer Strahl, dazu ein Glockenring genau treffen",
-                "3": "mit Decke: der Scheitel begrenzt a"
+                "1": "drei Sprünge",
+                "2": "vier Sprünge",
+                "3": "fünf Sprünge, alle verschieden lang"
               },
-              "typeHint": "Vermutung, Regler im Koordinatensystem, Zahlenlücken",
+              "typeHint": "Knobelbrett: Fähnchen als Landestellen stecken",
               "digital": "gut",
               "entwurf": true
             }
@@ -2155,57 +2155,57 @@ export const klasse9: Book = {
           "blocks": [
             {
               "id": "knobel-aehn-schatten",
-              "title": "Schatten und Höhe",
-              "description": "Mit Schatten messen, was man nicht erreicht: Baum, Schatten an der Hauswand, Pyramide.",
+              "title": "Der Flaschengeist",
+              "description": "Zaubersteine machen den Geist doppelt oder halb so groß. Bring ihn genau auf den Umriss.",
               "coverage": "new",
               "levels": {
-                "1": "Baumhöhe mit Stab und Schatten, Schatten bei tieferer Sonne, warum Thales auf Schatten gleich Höhe wartete",
-                "2": "Schatten knickt an einer Hauswand: Höhe und Schatten ohne Wand",
-                "3": "Pyramide: die halbe Seite zählt mit, welcher Messfehler wirkt stärker"
+                "1": "drei Züge",
+                "2": "gleich groß, nur woanders",
+                "3": "ein eigener Stein"
               },
-              "typeHint": "Vermutung, Sachskizze, Zahlenlücken mit Einheit, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Steine antippen, der Geist wächst oder schrumpft",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-aehn-din",
-              "title": "Das Geheimnis von DIN A4",
-              "description": "Warum hat ein halbes DIN-Blatt dieselbe Form wie das ganze? Falten, ausprobieren, √2 entdecken.",
+              "title": "Eine Dreiecksfamilie",
+              "description": "Zerschneide ein Blatt in Dreiecke mit derselben Form, aber lauter verschiedenen Größen.",
               "coverage": "new",
               "levels": {
-                "1": "A4, halbes A4 und zwei andere Blätter vergleichen, Gegenprobe durch Falten",
-                "2": "Längen ausprobieren, bis halbes und ganzes Blatt gleich geformt sind",
-                "3": "Ein Blatt ohne Waage wiegen, Maße von A0 und A4"
+                "1": "drei Dreiecke",
+                "2": "vier Dreiecke",
+                "3": "fünf halbe Quadrate"
               },
-              "typeHint": "Vermutung, Faltbild, Tabelle, Zahlenlücken, Mehrfachauswahl",
-              "digital": "gut (Taschenrechner erlaubt)",
+              "typeHint": "Knobelbrett: Blatt mit geraden Schnitten zerlegen",
+              "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-aehn-gulliver",
-              "title": "Gulliver in Liliput",
-              "description": "Länge, Fläche und Volumen beim Vergrößern: Portionen, Fußsohlen und Riesenknochen.",
+              "title": "Die große Schwester",
+              "description": "Setze ein Dreieck mit derselben Form in einer anderen Größe.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel aus Würfeln erforschen, Portionen und Stoff für Gulliver, rückwärts vom Stoff zum Gewicht",
-                "2": "Gewicht und Fußsohle: wie stark wird die Sohle belastet und warum",
-                "3": "Warum Riesen nicht stehen können: Knochenquerschnitt und nötige Dicke"
+                "1": "eine Ecke versetzen",
+                "2": "doppelt so viel Fläche",
+                "3": "eine Ecke steht fest, doppelt oder fünfmal so viel Fläche"
               },
-              "typeHint": "Vermutung, 3D-Würfel, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Ecken eines Dreiecks setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-aehn-staebe",
-              "title": "Stäbe und Dreiecke",
-              "description": "Aus Stäben Dreiecke legen, die zu einem vorgegebenen Dreieck ähnlich sind, und das Tripel erkennen, das kein Dreieck ergibt.",
+              "title": "Karte auf der Karte",
+              "description": "Auf einer Landkarte liegt dieselbe Karte in klein. An einer einzigen Stelle liegt ein Ort genau über sich selbst.",
               "coverage": "new",
               "levels": {
-                "1": "überall gleich viel dazu prüfen, dann Faktoren 2 und 3",
-                "2": "Faktoren 2 bis 4, nah beieinanderliegende Fangtripel",
-                "3": "viele Vergleichsdreiecke, auch Faktor 0,5 und 1,5"
+                "1": "die kleine Karte liegt gerade",
+                "2": "die kleine Karte liegt verdreht, schräg oder gewendet",
+                "3": "die Nadel steckt schon, du legst die kleine Karte"
               },
-              "typeHint": "Mehrfachauswahl, Auswahl",
+              "typeHint": "Knobelbrett: eine Nadel stechen, eine Karte ziehen, drehen und wenden",
               "digital": "gut",
               "entwurf": true
             }
@@ -2724,72 +2724,72 @@ export const klasse9: Book = {
           "title": "Knobeln",
           "blocks": [
             {
+              "id": "knobel-trig-gitter",
+              "title": "Über Bande",
+              "description": "Stoße eine Billardkugel so an, dass sie über mehrere Banden trifft.",
+              "coverage": "new",
+              "levels": {
+                "1": "eine oder zwei Banden",
+                "2": "drei oder vier Banden",
+                "3": "erst zwei Münzen einsammeln"
+              },
+              "typeHint": "Knobelbrett: Stoßrichtung auf dem Billardtisch einstellen",
+              "digital": "gut (Taschenrechner erlaubt)",
+              "entwurf": true
+            },
+            {
               "id": "knobel-trig-steigung",
-              "title": "200 % Steigung",
-              "description": "Steigung in Prozent und Winkel: Gibt es 200 %, 1 000 % und eine senkrechte Wand?",
+              "title": "Der Weg zur Hütte",
+              "description": "Führe einen Wanderweg den Hang hinauf, nicht zu steil und nicht zu lang.",
               "coverage": "new",
               "levels": {
-                "1": "Winkel zum Schild, 100 % schätzen und prüfen, riesige Prozentzahlen",
-                "2": "doppelter Winkel: ist die Prozentzahl doppelt?",
-                "3": "Straßenlänge und Höhe: Prozent, Winkel, Höhe auf einem 100-%-Weg"
+                "1": "drei Stücke bis zur Hütte",
+                "2": "vier Stücke, zwei Seen",
+                "3": "rund um einen ganzen Berg"
               },
-              "typeHint": "Vermutung, Steigungsdreieck, Zahlenlücken mit Einheit, Auswahl",
-              "digital": "gut (Taschenrechner erlaubt)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-trig-aussagen",
-              "title": "Stimmt das immer?",
-              "description": "Aussagen über Sinus, Kosinus und Tangens prüfen und falsche mit einem Gegenbeispiel widerlegen.",
-              "coverage": "new",
-              "levels": {
-                "1": "vier einfache Aussagen, ein Gegenbeispiel berechnen",
-                "2": "sechs Aussagen, Gegenbeispiel, den einen Treffer-Winkel finden, Grund am Dreieck",
-                "3": "sechs Aussagen, auch Ungleichung und Summe, Treffer-Winkel und Grund am Dreieck"
-              },
-              "typeHint": "Mehrfachauswahl, Zahlenlücken, Auswahl mit Dreiecksbild",
-              "digital": "gut (Taschenrechner erlaubt)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-trig-turm",
-              "title": "Wie hoch ist der Turm?",
-              "description": "Ein Fluss versperrt den Weg: Mit zwei Winkeln und einer Strecke die Turmhöhe finden.",
-              "coverage": "new",
-              "levels": {
-                "1": "Winkel verdoppeln sich: die Sichtlinie ohne Taschenrechner, dann die Höhe",
-                "2": "beliebige Winkel, Höhe ohne vorgegebene Gleichung, Probe",
-                "3": "mit Augenhöhe"
-              },
-              "typeHint": "Vermutung, Geländebild, Zahlenlücken mit Einheit",
+              "typeHint": "Knobelbrett: Wegpunkte auf Höhenlinien setzen",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-trig-sinus",
-              "title": "Wie viele Dreiecke passen zu a, b und α?",
-              "description": "Den Zirkelbogen um C mit einem Regler einstellen: Wann gibt es ein oder zwei Dreiecke?",
+              "title": "Kein Licht nach draußen",
+              "description": "Stelle Säulen so um eine Lampe, dass kein einziger Lichtstrahl entkommt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Dreiecke einstellen, spitzen und stumpfen Winkel berechnen",
-                "2": "den Berührfall finden, Grenzen für zwei Dreiecke, a länger als b",
-                "3": "Entdeckung: c₁ + c₂ bleibt gleich, Begründung"
+                "1": "eine Lampe, sechs Säulen",
+                "2": "weniger freie Plätze",
+                "3": "zwei Lampen, acht Säulen"
               },
-              "typeHint": "Regler am Zirkelbild, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: runde Säulen um eine Lampe stellen",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
-              "id": "knobel-trig-gitter",
-              "title": "Winkel auf dem Gitter",
-              "description": "Dreiecke mit gegebenem Winkel auf dem Kästchengitter bauen, auch schräg, und das Rätsel um 45° lösen.",
+              "id": "knobel-trig-turm",
+              "title": "Wo stand die Kamera?",
+              "description": "Finde auf der Karte die Stelle, von der aus ein Foto gemacht wurde.",
               "coverage": "new",
               "levels": {
-                "1": "schräge Strecke, Punkt C zum Tangens setzen, Winkel, Fläche ohne Messen",
-                "2": "schwierigere Verhältnisse, dazu der Sinus",
-                "3": "zwei Winkel zusammenlegen und 45° am Gitter sehen"
+                "1": "drei Türme, auf dem Foto alle gleich hoch",
+                "2": "ein Foto genau nachstellen",
+                "3": "ein Turm fehlt auf der Karte"
               },
-              "typeHint": "Punkt auf dem Gitter setzen, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Kamera und Turm auf eine Karte setzen",
+              "digital": "gut (Taschenrechner erlaubt)",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-trig-aussagen",
+              "title": "Das Schneckenhaus",
+              "description": "Lege rechtwinklige Dreiecke rund um einen Punkt. Jedes wächst oder schrumpft, bis es ans vorige passt.",
+              "coverage": "new",
+              "levels": {
+                "1": "ein Kranz, der sich schließt",
+                "2": "nach einer Runde länger oder kürzer",
+                "3": "alle Dreiecke in zwei Kränzen"
+              },
+              "typeHint": "Knobelbrett: Dreiecke um einen Punkt legen",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             }

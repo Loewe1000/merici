@@ -27,6 +27,14 @@
   .knobel-spiel.mit-formeln .knobel-seite:not(:has(> .knobel-werte)) { grid-template-rows: 64px 148px; }
 }
 
+/* ---------- „Lösung ansehen“ am Handy hoch: der Lösungsweg rollt mit der Seite; --brett-fest = Höhe des Bretts im Spiel (KnobelSpiel) ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .knobel-spiel.angesehen.angesehen[class] { height: auto; min-height: 100%; grid-template-rows: auto var(--brett-fest, max(300px, var(--brett-min, 0px))) auto; }
+  .knobel-spiel.angesehen.angesehen .knobel-seite { grid-template-rows: none; grid-auto-rows: auto; }
+  .knobel-spiel.angesehen .knobel-tipps { height: auto; min-height: 122px; }
+  .knobel-spiel.angesehen .knobel-weg { overflow: visible; padding-bottom: 16px; }
+}
+
 /* ---------- zuletzt geprüft: grau, dazu das Wort bzw. ein gestrichelter Strich ---------- */
 .knobel-wert.alt dd:not(.knobel-ziel, .knobel-bisher) { color: var(--muted); font-weight: 550; }
 .knobel-zuletzt { font-weight: 500; }
@@ -73,3 +81,5 @@
 .knb-zahlen.mit-formeln .knb-notiz { height: 2.4em; line-height: 2.4; }
 .knb-zahlen.mit-formeln .knb-notiz .mm-math.inline > .mm-formula { font-size: 1.35em; }
 .knb-felder.umbruch { flex-wrap: wrap; gap: 12px 18px; }
+/* „pretty“ bricht in Safari vor Formeln um und macht aus zwei Zeilen drei */
+.knobel-spiel.mit-formeln .knobel-satz { text-wrap: wrap; }

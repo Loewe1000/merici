@@ -1,0 +1,10 @@
+/* Der Floh springt über das Gitter */
+.knb-floh .pfuetze path { fill: color-mix(in srgb, var(--teichwasser, var(--draw-1)) 70%, var(--surface)); stroke: var(--draw-1); } .knb-floh .pfuetze .glanz { fill: none; stroke: #fff; stroke-linecap: round; }
+.knb-floh .haus path { stroke: var(--ink); stroke-linejoin: round; } .knb-floh .mauer { fill: color-mix(in srgb, var(--draw-mark) 35%, var(--surface)); } .knb-floh .dach { fill: var(--knb-rot); } .knb-floh .haus .tuer { fill: var(--holz, #8a5a34); stroke: none; }
+.knb-floh .blume ellipse { fill: color-mix(in srgb, var(--accent-2) 30%, var(--surface)); stroke: var(--accent-2); } .knb-floh .blume circle { fill: #ffd23f; stroke: #6b4a00; }
+.knb-floh .blume.da ellipse { fill: var(--accent-2); }
+.knb-floh .merkpunkt { fill: var(--surface); stroke: var(--muted); }
+.knb-floh .bogen { fill: none; stroke: var(--draw-1); stroke-linecap: round; } .knb-floh .bogen.gut { stroke: var(--knb-gruen); } .knb-floh .bogen.schlecht { stroke: var(--knb-rot); }
+.knb-floh .marke .punkt { fill: var(--draw-1-text, var(--draw-1)); } .knb-floh .marke.wahl .punkt { fill: var(--accent); }
+.knb-floh .tier { pointer-events: none; } .knb-floh .tier ellipse, .knb-floh .tier circle { fill: #7a4a2b; stroke: #fff; } .knb-floh .tier .auge { fill: #fff; stroke: none; } .knb-floh .tier .bein { fill: none; stroke: #7a4a2b; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="dark"] .knb-floh .tier .bein { stroke: #c08a63; }

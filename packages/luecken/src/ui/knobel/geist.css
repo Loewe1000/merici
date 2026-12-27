@@ -1,0 +1,13 @@
+/* Geist an Zaubersteinen (art „geist“) */
+.knobel-brettfeld .knb-spukfeld .knb { --u-max: 130px; }
+.knobel-brettfeld .knb-spukfeld .knb-svg { cursor: pointer; }
+.knb-spukfeld text { font-family: var(--mm-font); font-size: 12.5px; text-anchor: middle; dominant-baseline: central; fill: var(--muted); pointer-events: none; }
+.knb-spukfeld .himmel { fill: var(--surface); stroke: var(--line); } .knb-spukfeld .gitter path { stroke: var(--draw-grid); stroke-width: 1; }
+.knb-spukfeld .leib { fill: color-mix(in srgb, var(--draw-1) 30%, var(--surface)); fill-opacity: .82; stroke: var(--draw-1-text); stroke-linejoin: round; } .knb-spukfeld .geist ellipse { fill: var(--ink); } .knb-spukfeld .mund { fill: none; stroke: var(--ink); stroke-linecap: round; }
+.knb-spukfeld .froh .leib { fill: color-mix(in srgb, var(--knb-gruen) 34%, var(--surface)); stroke: var(--knb-gruen); }
+.knb-spukfeld .umriss { fill: none; stroke: var(--ink); stroke-linejoin: round; } .knb-spukfeld .umriss.da { stroke: none; }
+.knb-spukfeld .spur { fill: none; stroke: var(--draw-1); stroke-linejoin: round; opacity: .5; }
+.knb-spukfeld .strahlen path { stroke: var(--knb-rot); stroke-width: 1.4; } .knb-spukfeld .strahlen.blau path { stroke: #2f6fc4; } .knb-spukfeld .strahlen.leise { opacity: .32; }
+.knb-spukfeld .stein, .gs-knopf { outline-offset: 2px; } .knb-spukfeld .stein:focus:not(:focus-visible) { outline: none; }
+.knb-spukfeld .rot { fill: #c8372d; stroke: var(--surface); stroke-width: 2; } .knb-spukfeld .blau { fill: #2a62b0; stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; }
+.knb-spukfeld .stein text, .gs-knopf text { fill: #fff; font-size: 13.5px; } .gs-knopf { width: 30px; height: 30px; flex: none; }

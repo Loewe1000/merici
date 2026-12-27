@@ -1,0 +1,7 @@
+/* Schritt nach links, Ort, Schritt nach rechts, wegnehmen (Schieber.tsx) */
+.knb-schieber { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.knb-schieber button { flex: none; width: 48px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); cursor: pointer; }
+.knb-schieber button:active { background: var(--accent-soft); } .knb-schieber button:disabled { opacity: .35; cursor: default; }
+.knb-schieber svg { width: 24px; height: 24px; } .knb-schieber path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.knb-schieber .weg { margin-left: 8px; }
+.knb-schieber .wo { min-width: 104px; text-align: center; font-family: var(--mm-font); font-size: 1.12rem; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,17 @@
+/* Bretter auf dem Gitter mit genauen Längen: Schilder, Achsenzahlen, Punkte mit Nummer */
+.knb-gitterbrett .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; stroke: var(--surface); stroke-width: .16px; stroke-linejoin: round; paint-order: stroke; }
+.knb-gitterbrett .gb-schild { pointer-events: none; }
+.knb-gitterbrett .gb-schild rect { fill: var(--surface); fill-opacity: .94; stroke: var(--line-strong); stroke-width: 1; }
+.knb-gitterbrett .gb-schild text { fill: var(--ink); font-family: var(--mm-font); font-weight: 400; text-anchor: middle; dominant-baseline: central; }
+.knb-gitterbrett .gb-schild .wurzel { fill: none; stroke: var(--ink); stroke-linejoin: round; stroke-linecap: round; }
+.knb-gitterbrett .gb-schild .nummernfeld { fill: var(--draw-1-text, var(--draw-1)); } .knb-gitterbrett .gb-schild .nummer { fill: var(--surface); }
+.knb-gitterbrett .gb-schild.gut .nummernfeld { fill: var(--knb-gruen); } .knb-gitterbrett .gb-schild.rot .nummernfeld { fill: var(--knb-rot); }
+.knb-gitterbrett .gb-schild.rot rect { stroke: var(--knb-rot); stroke-width: 2.4; }
+.knb-gitterbrett .marke circle { stroke: var(--surface); }
+.knb-gitterbrett .marke text { fill: var(--surface); font-family: var(--mm-font); font-weight: 400; text-anchor: middle; dominant-baseline: central; }
+.knb-gitterbrett .marke.wahl circle:first-child { fill: none; stroke: var(--accent); }
+.knb-gitterbrett .einwand { fill: none; stroke: var(--knb-rot); }
+.knb-gitterbrett .knb-noch { text-align: center; line-height: 1.25; }
+.knb-gitterbrett .knb-wahl { min-height: 44px; }
+.knobel-brettfeld .knb-gitterbrett .knb { --u-max: 130px; }
+.knb-gitterbrett .knb-wegknopf { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }

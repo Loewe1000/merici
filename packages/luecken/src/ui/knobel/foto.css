@@ -1,0 +1,20 @@
+/* Karte mit Türmen, gesuchtes und eigenes Foto */
+.knb-foto { --mauer: #8d8f94; --mauerrand: #3c3e42; }
+.knb-foto .land { fill: color-mix(in srgb, var(--blattgruen) 15%, var(--surface)); stroke: color-mix(in srgb, var(--blattgruen) 55%, var(--surface)); }
+.knb-foto .punkte circle { fill: color-mix(in srgb, var(--blattgruen) 45%, var(--muted)); }
+.knb-foto .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-foto .papier { fill: #fdfcf8; stroke: var(--line-strong); stroke-width: .03; }
+.knb-foto .himmel { fill: #cfe4f2; } .knb-foto .himmel.leer { fill: #d9d9d6; } .knb-foto .rasen { fill: #8db56f; } .knb-foto .strich { stroke: #ffffff; stroke-width: .045; stroke-dasharray: .14 .09; }
+.knb-foto .fototurm path { fill: #7e8187; stroke: #2f3135; stroke-width: .035; stroke-linejoin: round; } .knb-foto .fototurm text { fill: #fff; font-weight: 750; } .knb-foto .fototurm .drueber { fill: #2f3135; }
+.knb-foto .fototurm.neu path { fill: #b0523c; }
+.knb-foto .abzug text { text-anchor: middle; dominant-baseline: central; } .knb-foto .titel { fill: #3b3b38; font-weight: 650; } .knb-foto .leertext { fill: #55554f; font-weight: 600; }
+.knb-foto .kartenturm path { fill: var(--mauer); stroke: var(--mauerrand); stroke-width: 1.8; stroke-linejoin: round; } .knb-foto .kartenturm.neu path { fill: #b0523c; }
+.knb-foto .kartenturm text { fill: #14161a; font-weight: 800; text-anchor: middle; dominant-baseline: central; } .knb-foto .kartenturm.neu text { fill: #fff; }
+.knb-foto .meter { fill: var(--ink); stroke: var(--surface); paint-order: stroke; stroke-linejoin: round; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.knb-foto .platz { fill: #fff; stroke: var(--draw-1-text); } .knb-foto .blick { fill: var(--draw-mark); stroke: none; } .knb-foto .blitz { fill: #fff6c2; stroke: #e0b400; stroke-width: 2; }
+.knb-foto .koerper { fill: #2d3136; } .knb-foto .linse { fill: #d9dde0; } .knb-foto .glas { fill: #2a6fb8; } .knb-foto .stativ { fill: none; stroke: #2d3136; stroke-width: 2.2; stroke-linecap: round; }
+.knb-foto .knb-wahl svg { width: 34px; height: 36px; background: #fff; border-radius: 8px; }
+.knb-foto .blick, .knb-foto .blitz { pointer-events: none; }
+.knb-foto .knb-noch { text-align: center; }
+.knobel-brettfeld .knb-foto .knb { --u-max: 104px; }
+@media (max-width: 480px) { .knb-foto .knb-wahl { padding: 0 11px; } .knb-foto .knb-noch { font-size: .92rem; } }

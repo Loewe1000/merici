@@ -1,0 +1,19 @@
+/* Ameise und Zucker auf einem Quader (art „ameise“) */
+.knobel-brettfeld .knb-krabbeln .knb { --u-max: 130px; }
+.knobel-brettfeld .knb-krabbeln .knb-svg { cursor: grab; }
+.knb-krabbeln { --a0: #b3402f; --a1: #2a62b0; }
+.knb-krabbeln text { font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-krabbeln .himmel { fill: var(--surface); stroke: var(--line); }
+.knb-krabbeln .platte { fill: color-mix(in srgb, #7c8794 52%, var(--surface)); } .knb-krabbeln .hell .platte { fill: color-mix(in srgb, #f0c46a 30%, var(--surface)); }
+.knb-krabbeln .gitter { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .3; } .knb-krabbeln .kante { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.knb-krabbeln .seite .name { font-family: inherit; font-size: 13px; text-anchor: start; fill: var(--ink); opacity: .62; }
+.knb-krabbeln .weg { fill: none; stroke: var(--a0); stroke-width: 3.6; stroke-linecap: round; } .knb-krabbeln .weg.w1 { stroke: var(--a1); } .knb-krabbeln .weg.hinten { stroke-dasharray: 2 7; opacity: .75; }
+.knb-krabbeln .frueher { opacity: .55; } .knb-krabbeln .frueher .weg { stroke: var(--muted); stroke-width: 2.4; stroke-dasharray: 6 5; } .knb-krabbeln .frueher rect { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 3 3; }
+.knb-krabbeln .ameise ellipse, .knb-krabbeln .ameise circle { fill: var(--a0); stroke: var(--surface); stroke-width: 1; } .knb-krabbeln .ameise .beine { fill: none; stroke: var(--a0); stroke-width: 1.6; stroke-linecap: round; } .knb-krabbeln .w1 .ameise ellipse, .knb-krabbeln .w1 .ameise circle { fill: var(--a1); } .knb-krabbeln .w1 .ameise .beine { stroke: var(--a1); }
+.knb-krabbeln .tier.hinten .ameise { opacity: .5; } .knb-krabbeln .schild circle { fill: var(--a0); stroke: var(--surface); stroke-width: 1.5; } .knb-krabbeln .w1 .schild circle { fill: var(--a1); } .knb-krabbeln .schild text { fill: #fff; font-size: 13px; font-family: inherit; font-weight: 700; }
+.knb-krabbeln .zucker path { stroke: #4e4a44; stroke-width: 1.4; stroke-linejoin: round; } .knb-krabbeln .zucker .oben { fill: #fff; } .knb-krabbeln .zucker .links { fill: #f1efe9; } .knb-krabbeln .zucker .rechts { fill: #d6d2c8; } .knb-krabbeln .zucker .punkt { fill: var(--ink); } .knb-krabbeln .zucker.hinten { opacity: .5; }
+.knb-krabbeln .laenge rect { fill: var(--a0); stroke: var(--surface); stroke-width: 1.5; } .knb-krabbeln .laenge.w1 rect { fill: var(--a1); } .knb-krabbeln .laenge text { fill: #fff; font-size: 15px; }
+.am-knoepfe { display: flex; gap: 5px; align-items: center; justify-content: center; } .am-knoepfe button { flex: none; width: 46px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); cursor: pointer; } .am-knoepfe button:disabled { opacity: .32; cursor: default; } .am-knoepfe .heim { margin-left: 8px; }
+.am-knoepfe svg { width: 24px; height: 24px; } .am-knoepfe path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-krabbeln { --a0: #e58a78; --a1: #7fb0ee; } :root:not([data-theme="light"]) .knb-krabbeln .laenge text, :root:not([data-theme="light"]) .knb-krabbeln .schild text { fill: #1c1a17; } }
+:root[data-theme="dark"] .knb-krabbeln { --a0: #e58a78; --a1: #7fb0ee; } :root[data-theme="dark"] .knb-krabbeln .laenge text, :root[data-theme="dark"] .knb-krabbeln .schild text { fill: #1c1a17; }

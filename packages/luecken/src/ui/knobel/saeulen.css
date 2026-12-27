@@ -1,0 +1,18 @@
+/* Säulen um Lampen: kein Licht nach draußen */
+.knb-saeulen { --hell0: #ffdf5e; --hell1: #8fd3ff; }
+.knb-saeulen .boden { fill: color-mix(in srgb, var(--draw-aux) 12%, var(--surface)); stroke: none; }
+.knb-saeulen .nacht { fill: #232a38; }
+.knb-saeulen .licht.l0 { fill: var(--hell0); fill-opacity: .92; } .knb-saeulen .licht.l1 { fill: var(--hell1); fill-opacity: .7; mix-blend-mode: screen; }
+.knb-saeulen .grenze, .knb-saeulen .rest { fill: none; stroke-linecap: round; } .knb-saeulen .grenze.l0 { stroke: #ff8a3c; } .knb-saeulen .grenze.l1 { stroke: #1f6fd0; }
+.knb-saeulen .rest { stroke: var(--muted); stroke-opacity: .62; }
+.knb-saeulen .punkte circle { fill: var(--muted); fill-opacity: .75; } .knb-saeulen .sperre { fill: none; stroke: var(--accent-2); stroke-linecap: round; } .knb-saeulen .nachts circle { fill: #7e8697; }
+.knb-saeulen .rund { fill: #b9bcc2; stroke: #4b4f57; } .knb-saeulen .innen { fill: #d3d5d9; stroke: #8b8f97; } .knb-saeulen .mitte { fill: #4b4f57; }
+.knb-saeulen .schein { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; } .knb-saeulen .birne { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; } .knb-saeulen .sockel { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.knb-saeulen .an .schein { fill: #fff; stroke: #2a2410; } .knb-saeulen .an .birne { fill: var(--hell0); stroke: #2a2410; } .knb-saeulen .an.l1 .birne { fill: var(--hell1); } .knb-saeulen .an .sockel { stroke: #2a2410; }
+.knb-saeulen .geist { opacity: .5; pointer-events: none; animation: knb-saeulen-nein .5s ease-out forwards; } .knb-saeulen .geist .rund { stroke: var(--knb-rot); }
+@keyframes knb-saeulen-nein { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-.14px); } 40%, 80% { transform: translateX(.14px); } 100% { opacity: 0; } }
+.knb-saeulen .achsen text { fill: var(--ink); stroke: color-mix(in srgb, var(--draw-aux) 12%, var(--surface)); stroke-width: .11; paint-order: stroke; stroke-linejoin: round; font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-saeulen .imdunkeln text { fill: #e6e9ef; stroke: #232a38; }
+.knb-saeulen .knb-noch { text-align: center; }
+.knobel-brettfeld .knb-saeulen .knb { --u-max: 118px; }
+@media (max-width: 480px) { .knb-saeulen .knb-noch { font-size: .92rem; } }

@@ -1,7 +1,7 @@
 // Ein Rätsel spielen: Brett, das eigene Ergebnis sofort daneben, beliebig viele Versuche, Tipps nur auf Wunsch, Lösung nur auf Wunsch.
 // Der Rahmen (Kopfzeile, Weiter, Pause, Aufhören) gehört dem Kern; diese Ansicht setzt nur den Bereich unten (Zurück, Neu, Prüfen).
 // Ergebnis: gelöst = „first“ (gleich, wie viele Versuche es waren), Lösung angesehen = „failed“.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Check, ChevronsUp, Eye, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
 import { beiSichern } from "@schule/kern/src/leerlauf/leerlauf-kern.mjs";
 import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
@@ -85,7 +85,10 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const spielt = fertig === null;
 
   const schritt = (geloest: boolean): StepLog => ({ checks: checks.current, hintOpened: offen > 0, solutionShown: !geloest, ...(offen ? { hintLevel: Math.min(3, offen) as 1 | 2 | 3 } : {}) });
+  const [festeHoehe, setFesteHoehe] = useState<number | null>(null);
   const beende = (geloest: boolean) => {
+    // Handy hoch: unter der gezeigten Lösung rollt der Lösungsweg mit der Seite, das Brett bleibt dabei so hoch wie im Spiel
+    if (!geloest) setFesteHoehe(brettfeld.current?.offsetHeight ?? null);
     setFertig(geloest ? "geloest" : "angesehen");
     onResult(geloest ? "first" : "failed", { steps: [schritt(geloest)] } satisfies LueckenResultLog);
   };
@@ -253,7 +256,7 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   const text = raetsel.formeln ? satzGesprochen(messText(raetsel, stand, geprueftGezeigt)) : messText(raetsel, stand, geprueftGezeigt);
 
   return (
-    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "") + (raetsel.formeln ? " mit-formeln" : "") + (laeuft ? " laeuft" : "")} data-art={brett.art} style={mindestMasse(brett, raetsel.verlauf?.hoechstens)}>
+    <div className={"knobel-spiel" + (fertig ? ` ${fertig}` : "") + (raetsel.formeln ? " mit-formeln" : "") + (laeuft ? " laeuft" : "")} data-art={brett.art} style={{ ...mindestMasse(brett, raetsel.verlauf?.hoechstens), ...(festeHoehe ? { "--brett-fest": `${festeHoehe}px` } : {}) } as CSSProperties}>
       <section className="knobel-frage" aria-label="Rätsel">
         <p className="knobel-text"><RichText text={step.instruction} formulas /></p>
         {raetsel.regelzeile && <p className="knobel-regelzeile"><RichText text={raetsel.regelzeile} formulas /></p>}

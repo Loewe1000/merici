@@ -35,6 +35,10 @@ const RAETSEL = [
   "knobel-gl-bruchsumme", "knobel-gl-aufholjagd", "knobel-term-quadrate", "knobel-term-beet", "knobel-lgs-zahlen", "knobel-lin-tarife",
   "knobel-gl-parameter", "knobel-gl-saft", "knobel-lgs-huehner", "knobel-lgs-sonderfall", "knobel-lgs-mischung", "knobel-fl-wuerfel", "knobel-zuf-wege",
   "knobel-term-zauber", "knobel-fl-spitze", "knobel-fl-pick", "knobel-lin-bedingung", "knobel-lin-ausreisser", "knobel-zuf-mindestens", "knobel-zuf-fair", "knobel-zuf-pascal",
+  "knobel-wurzel-gitter", "knobel-pyth-tripel", "knobel-pyth-seil", "knobel-aehn-gulliver", "knobel-trig-steigung",
+  "knobel-aehn-staebe", "knobel-trig-turm", "knobel-trig-sinus", "knobel-pyth-leiter", "knobel-parabel-hirte",
+  "knobel-parabel-torbogen", "knobel-parabel-schnitt", "knobel-parabel-nebenbed", "knobel-aehn-schatten", "knobel-aehn-din", "knobel-pyth-ameise",
+  "knobel-wurzel-quadratzahl", "knobel-wurzel-summe", "knobel-wurzel-zwischen", "knobel-wurzel-quadrat", "knobel-trig-aussagen", "knobel-trig-gitter",
 ];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 

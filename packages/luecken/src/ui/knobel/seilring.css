@@ -1,0 +1,10 @@
+/* Ein Ring aus Seil um rote Pflöcke */
+.knb-seilring .boden { fill: color-mix(in srgb, var(--papier) 18%, var(--surface)); }
+.knb-seilring .innen { fill: var(--draw-1); fill-opacity: .16; } .knb-seilring .innen.gut { fill: var(--knb-gruen); fill-opacity: .2; }
+.knb-seilring .knb-gitter circle { r: .045px; }
+.knb-seilring .schnur { fill: none; stroke: var(--holz); stroke-linejoin: round; stroke-linecap: round; } .knb-seilring .schnur.leise { stroke: var(--muted); }
+.knb-seilring .knoten { fill: color-mix(in srgb, var(--holz) 35%, var(--ink)); stroke: var(--surface); }
+.knb-seilring .pflock rect { fill: var(--knb-rot); stroke: var(--surface); } .knb-seilring .pflock { pointer-events: none; }
+.knb-seilring .ecke { fill: var(--draw-1-text, var(--draw-1)); } .knb-seilring .marke.wahl .ecke { fill: var(--accent); }
+.knb-gitterbrett.knb-seilring .marke.schliesst circle:first-child { fill: none; stroke: var(--accent); }
+.knb-seilring .fertig { fill: var(--surface); stroke: var(--knb-gruen); }

@@ -1,0 +1,24 @@
+/* Straßenkonzert: Hauswand mit Fenstern und Straße mit Spuren */
+.knb-konzert { --licht: #ffd86b; --nachtblau: #2f4468; }
+.knb-konzert .dach { fill: #a5543f; } .knb-konzert .wand { fill: color-mix(in srgb, var(--papier) 62%, var(--surface)); }
+.knb-konzert .sims { fill: none; stroke: var(--papier-rand); stroke-opacity: .45; stroke-width: 2; }
+.knb-konzert .hall { fill: var(--draw-1); fill-opacity: .17; stroke: var(--draw-1); stroke-width: 4; }
+.knb-konzert .scheibe { fill: var(--surface); stroke: var(--papier-rand); stroke-width: 3; } .knb-konzert .leer .scheibe { fill: color-mix(in srgb, var(--draw-1) 11%, var(--surface)); stroke-opacity: .6; } .knb-konzert .leer .kreuz { stroke: var(--papier-rand); stroke-opacity: .4; stroke-width: 2.5; fill: none; }
+.knb-konzert .mitfan .scheibe { stroke: var(--ink); } .knb-konzert .nacht .scheibe { fill: var(--nachtblau); stroke: var(--ink); } .knb-konzert .an .scheibe { fill: var(--licht); }
+.knb-konzert .haut { fill: #f0c49b; stroke: #5b3a22; stroke-width: 2; } .knb-konzert .haar { fill: #6a4326; } .knb-konzert .punkt { fill: #2a1a10; } .knb-konzert .auge { fill: #fff; stroke: #5b3a22; stroke-width: 1.2; }
+.knb-konzert .mund { fill: none; stroke: #2a1a10; stroke-width: 2.4; stroke-linecap: round; } .knb-konzert .maul { fill: #7c2f27; }
+.knb-konzert .note { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; } .knb-konzert .notenkopf { fill: var(--ink); } .knb-konzert .an .note, .knb-konzert .an .ruf { stroke: #2a1a10; } .knb-konzert .an .notenkopf { fill: #2a1a10; }
+.knb-konzert .ruf { fill: none; stroke-width: 6; stroke-linecap: round; }
+.knb-konzert .mond { fill: #f7e9a8; } .knb-konzert .zzz text { fill: #fff; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.knb-konzert .mangel { fill: none; stroke: var(--knb-rot); stroke-width: 6; stroke-dasharray: 12 8; }
+.knb-konzert .gehweg { fill: var(--line-strong); } .knb-konzert .asphalt { fill: color-mix(in srgb, var(--draw-aux) 34%, var(--surface)); }
+.knb-konzert .spurlinie { fill: none; stroke: var(--surface); stroke-width: 6; stroke-dasharray: 34 22; }
+.knb-konzert .welle { fill: none; stroke: var(--draw-1); stroke-width: 6; stroke-opacity: .55; }
+.knb-konzert .platz { fill: var(--surface); fill-opacity: .42; }
+.knb-konzert .box rect { fill: #33383d; stroke: var(--ink); stroke-width: 3; } .knb-konzert .ton1 { fill: #7d868d; stroke: #14171a; stroke-width: 2; } .knb-konzert .ton2 { fill: #14171a; }
+.knb-konzert .merk { fill: none; stroke: var(--muted); stroke-width: 8; stroke-linecap: round; }
+.knb-konzert .zahlen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; } .knb-konzert .zahlen .wort { font-family: inherit; font-weight: 600; }
+.knb-konzert .fenster, .knb-konzert .hall, .knb-konzert .welle, .knb-konzert .box, .knb-konzert .merk { pointer-events: none; }
+.knb-konzert .feld { fill: transparent; } .knb-konzert .feld[role="button"] { cursor: pointer; } .knb-konzert .feld:focus { outline: none; } .knb-konzert .feld:focus-visible { stroke: var(--focus); stroke-width: 7; }
+.knb-konzert .knb-legende { height: 40px; font-size: .95rem; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-konzert { --u-max: 130px; } .knb-konzert .knb-legende { font-size: 1.15rem; } }

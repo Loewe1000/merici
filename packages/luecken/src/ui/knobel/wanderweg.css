@@ -1,0 +1,13 @@
+/* Wanderkarte mit Höhenlinien, Seen und Hütte */
+.knb-wanderweg .grund { fill: color-mix(in srgb, var(--blattgruen) 22%, var(--surface)); }
+.knb-wanderweg .h0 { fill: color-mix(in srgb, var(--blattgruen) 24%, var(--surface)); } .knb-wanderweg .h1 { fill: color-mix(in srgb, var(--blattgruen) 13%, var(--surface)); } .knb-wanderweg .h2 { fill: color-mix(in srgb, var(--papier) 34%, var(--surface)); } .knb-wanderweg .h3 { fill: color-mix(in srgb, var(--papier) 60%, var(--surface)); } .knb-wanderweg .h4 { fill: color-mix(in srgb, var(--papier) 88%, var(--surface)); }
+.knb-wanderweg .hoehenlinie { fill: none; stroke: var(--papier-rand); stroke-linejoin: round; }
+.knb-wanderweg .see rect { fill: color-mix(in srgb, var(--draw-1) 38%, var(--teichwasser)); stroke: var(--draw-1); } .knb-wanderweg .see path { fill: none; stroke: #fff; stroke-linecap: round; }
+.knb-wanderweg .stelle { fill: var(--papier-rand); stroke: none; } .knb-wanderweg .stelle.frei { fill: var(--surface); stroke: var(--papier-schrift); }
+.knb-wanderweg .achsen text { fill: var(--ink); stroke: color-mix(in srgb, var(--surface) 60%, transparent); }
+.knb-wanderweg .hoehe text { fill: var(--papier-schrift); stroke: color-mix(in srgb, var(--papier) 45%, var(--surface)); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; font-family: var(--mm-font); font-weight: 400; text-anchor: middle; dominant-baseline: central; }
+.knb-wanderweg .weg { stroke: var(--draw-1-text, var(--draw-1)); stroke-linecap: round; } .knb-wanderweg .weg.gut { stroke: var(--knb-gruen); } .knb-wanderweg .weg.schlecht { stroke: var(--knb-rot); }
+.knb-wanderweg .start circle { fill: var(--ink); stroke: var(--surface); } .knb-wanderweg .start path { fill: var(--accent-2); stroke: var(--ink); stroke-linejoin: round; }
+.knb-wanderweg .huette path { stroke: var(--ink); stroke-linejoin: round; } .knb-wanderweg .huette .mauer { fill: var(--holz); } .knb-wanderweg .huette .dach { fill: var(--knb-rot); } .knb-wanderweg .huette .tuer { fill: var(--surface); stroke: none; }
+.knb-wanderweg .punkt { fill: var(--draw-1-text, var(--draw-1)); } .knb-wanderweg .marke.wahl .punkt { fill: var(--accent); }
+.knb-wanderweg .mensch path { fill: none; stroke: var(--ink); stroke-linecap: round; } .knb-wanderweg .mensch circle { fill: var(--ink); } .knb-wanderweg .mensch { pointer-events: none; }

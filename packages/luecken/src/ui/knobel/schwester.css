@@ -1,0 +1,7 @@
+/* Dreiecke mit derselben Form in anderer Größe */
+.knb-schwester .graues { fill: var(--draw-aux); fill-opacity: .34; stroke: var(--draw-aux); stroke-linejoin: round; }
+.knb-schwester .eigenes { fill: var(--draw-1); fill-opacity: .18; stroke: var(--draw-1); stroke-linejoin: round; stroke-linecap: round; } .knb-schwester polyline.eigenes { fill: none; }
+.knb-schwester .eigenes.gut { fill: var(--knb-gruen); fill-opacity: .24; stroke: var(--knb-gruen); }
+.knb-schwester .kopie { fill: var(--draw-aux); fill-opacity: .3; stroke: var(--ink); stroke-linejoin: round; } .knb-schwester .kopie.daneben { stroke: var(--knb-rot); fill: var(--knb-rot); fill-opacity: .12; } .knb-schwester .kopie.passt { fill: none; }
+.knb-schwester .ecke { fill: var(--draw-1-text, var(--draw-1)); } .knb-schwester .marke.wahl .ecke { fill: var(--accent); }
+.knb-schwester .festpunkt rect { fill: var(--ink); stroke: var(--surface); }

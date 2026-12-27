@@ -1,0 +1,26 @@
+/* Landkarte und dieselbe Karte in klein */
+.knb-landkartenfeld { width: 100%; height: 100%; }
+.knb-lesen .knb-landkartenfeld { height: auto; }
+.knb-landkarte .land { fill: color-mix(in srgb, var(--blattgruen) 17%, var(--surface)); }
+/* die kleine Karte ist aus Papier, auch im dunklen Modus hell */
+.knb-landkarte .klein { --surface: #fff; --ink: #24282c; --line-strong: #b9b9b0; --holz: #a9763f; --draw-1: #3a86dc; }
+.knb-landkarte .klein .land { fill: #fdf7d3; }
+.knb-landkarte .gitter { fill: none; stroke: var(--ink); stroke-opacity: .17; stroke-width: .025; } .knb-landkarte .klein .gitter { stroke-opacity: .3; stroke-width: .045; }
+.knb-landkarte .bach { fill: none; stroke: color-mix(in srgb, var(--draw-1) 72%, var(--surface)); stroke-width: .26; stroke-linecap: butt; }
+.knb-landkarte .weg { fill: none; stroke: var(--holz); stroke-width: .11; stroke-dasharray: .24 .14; }
+.knb-landkarte .rahmen { fill: none; stroke: var(--ink); stroke-width: .05; } .knb-landkarte .klein .rahmen { stroke-width: .1; }
+.knb-landkarte .saum { fill: var(--surface); stroke: var(--ink); stroke-width: .05; }
+.knb-landkarte .schatten { fill: #000; fill-opacity: .28; stroke: #000; stroke-opacity: .12; stroke-linejoin: round; }
+.knb-landkarte .hauswand { fill: #f0dfc0; stroke: #6b4526; stroke-width: .02; } .knb-landkarte .plane { fill: #e39b2d; stroke: #7a4b0c; stroke-width: .025; stroke-linejoin: round; } .knb-landkarte .eingang { fill: #5a370a; } .knb-landkarte .stange { fill: none; stroke: #7a4b0c; stroke-width: .035; }
+.knb-landkarte .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-landkarte .muss { fill: none; stroke: var(--accent-2); }
+.knb-landkarte .nadel .hell { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 4.8; stroke-linecap: round; }
+.knb-landkarte .nadel path:not(.hell) { fill: none; stroke: #2b2f33; stroke-width: 2.4; stroke-linecap: round; } .knb-landkarte .spitze { fill: #2b2f33; stroke: #fff; stroke-width: 1.2; } .knb-landkarte .knauf { fill: #d23b35; stroke: #6f1512; stroke-width: 1.5; } .knb-landkarte .glanz { fill: #fff; fill-opacity: .8; }
+.knb-landkarte .befund line { stroke: var(--draw-3); } .knb-landkarte .befund .ring { fill: none; stroke: var(--draw-3); } .knb-landkarte .befund .stich { fill: var(--muted); }
+.knb-landkarte .befund.alt line, .knb-landkarte .befund.alt .ring { stroke: var(--muted); }
+.knb-landkarte .befund, .knb-landkarte .nadel, .knb-landkarte .muss { pointer-events: none; }
+.knb-landkarte.legt .knb-lupe, .knb-landkarte.legt .knb-ring { display: none; }
+.knb-landkarte .knb-svg { overflow: visible; }
+.knobel-brettfeld .knb-landkarte .knb { --u-max: 122px; }
+@media (max-width: 480px) { .knb-landkarte .knb-noch { font-size: .88rem; } }
+.knb-landkarte .knb-noch { text-align: center; }

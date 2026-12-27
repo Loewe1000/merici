@@ -1,0 +1,9 @@
+/* Blatt in ähnliche Dreiecke zerschneiden (art „aehnlich“) */
+.knobel-brettfeld .knb-familie .knb { --u-max: 130px; }
+.knobel-brettfeld .knb-familie .knb-svg { cursor: crosshair; }
+.knb-familie .himmel { fill: color-mix(in srgb, var(--draw-aux) 12%, var(--surface)); stroke: var(--line); } .knb-familie .gitter path { stroke: var(--draw-grid); stroke-width: 1; }
+.knb-familie .teil { fill: var(--papier); stroke: var(--papier-rand); stroke-width: 2; stroke-linejoin: round; } .knb-familie .teil.falsch { stroke: var(--accent-2); stroke-width: 4; stroke-dasharray: 9 5; }
+.knb-familie .kaestchen circle { fill: var(--papier-schrift); opacity: .4; }
+.knb-familie .marke { fill: var(--surface); stroke: var(--papier-schrift); stroke-width: 1.8; } .knb-familie .marke.leise { opacity: .35; } .knb-familie .marke.offen { stroke: var(--accent); stroke-width: 2.6; } .knb-familie .marke.an { fill: var(--accent); stroke: var(--surface); stroke-width: 2.4; }
+.knb-familie .schnitt { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 6; } .knb-familie .schnitt.fest { stroke-dasharray: none; }
+.knb-familie .teil.da { stroke: var(--papier-schrift); stroke-width: 1.8; } .knb-familie .f1 { fill: color-mix(in srgb, var(--knb-gruen) 34%, var(--papier)); } .knb-familie .f2 { fill: color-mix(in srgb, var(--draw-1) 38%, var(--papier)); } .knb-familie .f3 { fill: color-mix(in srgb, var(--draw-2) 42%, var(--papier)); } .knb-familie .f4 { fill: color-mix(in srgb, var(--draw-3) 46%, var(--papier)); }
