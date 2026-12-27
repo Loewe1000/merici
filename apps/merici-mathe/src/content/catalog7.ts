@@ -2256,7 +2256,8 @@ export const klasse7: Book = {
                 "3": "sechzehn Zahlen und genau sechs Minuszeichen"
               },
               "typeHint": "Knobelbrett: Vorzeichen umdrehen",
-              "digital": "gut"
+              "digital": "gut",
+              "entwurf": true
             },
             {
               "id": "knobel-rat-mauer",
@@ -2269,7 +2270,8 @@ export const klasse7: Book = {
                 "3": "acht Steine unten, so viel Minus wie möglich"
               },
               "typeHint": "Knobelbrett: Vorzeichen umdrehen",
-              "digital": "gut"
+              "digital": "gut",
+              "entwurf": true
             },
             {
               "id": "knobel-rat-aufzug",
@@ -2282,7 +2284,8 @@ export const klasse7: Book = {
                 "3": "jede Fahrtlänge kommt genau einmal vor"
               },
               "typeHint": "Knobelbrett: Aufzug fahren",
-              "digital": "gut"
+              "digital": "gut",
+              "entwurf": true
             },
             {
               "id": "knobel-rat-kleinste",
@@ -2295,7 +2298,8 @@ export const klasse7: Book = {
                 "3": "sechs Karten, und nach oben gibt es eine Decke"
               },
               "typeHint": "Knobelbrett: Karten ordnen",
-              "digital": "gut"
+              "digital": "gut",
+              "entwurf": true
             },
             {
               "id": "knobel-rat-ungleichung",
@@ -2308,7 +2312,8 @@ export const klasse7: Book = {
                 "3": "jede Ungleichung hat drei Zahlen"
               },
               "typeHint": "Knobelbrett: Karten legen",
-              "digital": "gut"
+              "digital": "gut",
+              "entwurf": true
             }
           ],
           "optional": true,
