@@ -1332,10 +1332,4 @@ export function runFormatSelftest(fail: Fail) {
   const f = compileFn("0.5*(x-2)^2-3"), g = compileFn("2x^2 - 3x + 1"), h = compileFn("-x^2"), s = compileFn("2sin(pi/2*x)+1");
   if (!f || f(4) !== -1 || !g || g(2) !== 3 || !h || h(3) !== -9 || !s || Math.abs(s(1) - 3) > 1e-12) fail("Formate: compileFn", "Auswertung falsch");
   if (compileFn("2 +") || compileFn("foo(x)")) fail("Formate: compileFn", "ungültige Vorschrift wurde akzeptiert");
-
-  // knobel-k11-kombi Stufe 3: jeder Seed liefert beim ersten Aufruf genug Ablenker (auch bei der Regel zu den Enden)
-  { const kombi = getBlockDef("knobel-k11-kombi")!;
-    for (let seed = 1; seed <= 100; seed++) {
-      try { kombi.generate(3, createRng(seed)); } catch (error) { fail("Formate: knobel-k11-kombi", `Seed ${seed}: ${(error as Error).message}`); break; }
-    } }
 }

@@ -1,0 +1,16 @@
+/* Straße um Pfosten (art „strasse“) */
+.knobel-brettfeld .knb-strasse { --u-max: 130px; }
+.knb-strasse .knb-svg { flex: none; touch-action: none; cursor: pointer; }
+.knb-strasse svg text { font-family: var(--mm-font); font-size: 14px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-strasse .wiese { fill: color-mix(in srgb, var(--blattgruen, #7fae5a) 20%, var(--surface)); stroke: var(--line); }
+.knb-strasse :is(.rand, .belag, .strich) { fill: none; stroke-linecap: round; stroke-linejoin: round; } .knb-strasse .rand { stroke: var(--surface); stroke-width: 13px; } .knb-strasse .belag { stroke: #6b7280; stroke-width: 9.6px; } .knb-strasse .belag.gut { stroke: #4b7a55; } .knb-strasse .strich { stroke: #fff; stroke-width: 1.3px; stroke-dasharray: 6 5; stroke-opacity: .85; }
+.knb-strasse .pfosten { outline-offset: 2px; } .knb-strasse .pfosten:focus:not(:focus-visible) { outline: none; }
+.knb-strasse .pfosten :is(circle, rect) { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; } .knb-strasse .pfosten.da :is(circle, rect) { fill: var(--ink); } .knb-strasse .pfosten.da > text:not(.wort) { fill: var(--surface); } .knb-strasse .pfosten .ring { fill: none; stroke: var(--accent); stroke-width: 3; }
+.knb-strasse .pfosten.da .ring { fill: none; } .knb-strasse .pfosten .wort { font-family: inherit; font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3.4px; stroke-linejoin: round; }
+.knb-strasse .pfeil circle { fill: var(--surface); stroke-width: 1.8; } .knb-strasse .pfeil path { fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; } .knb-strasse .links :is(circle, path) { stroke: var(--draw-1-text); } .knb-strasse .rechts :is(circle, path) { stroke: var(--accent-2); }
+.knb-strasse .kreuzung { fill: none; stroke: var(--knb-rot); stroke-width: 4; } .knb-strasse .wende path { fill: #f2c14b; stroke: #6d4a05; stroke-width: 1.6; stroke-linejoin: round; } .knb-strasse .wende circle { fill: #6d4a05; }
+.knb-strasse .auto .blech { fill: #c8372d; stroke: #fff; stroke-width: 1.2; } .knb-strasse .auto .scheibe { fill: #dbeafe; } .knb-strasse .auto .reifen { fill: #1f2937; }
+.st-unten { flex: none; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .35); padding-top: calc(var(--u) * .1); box-sizing: border-box; }
+.st-lenkrad { flex: none; height: 100%; width: auto; aspect-ratio: 1; } .st-lenkrad :is(circle, path) { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; } .st-lenkrad .nabe { fill: var(--ink); stroke: none; } .st-lenkrad .marke { stroke: #c8372d; stroke-width: 5; stroke-linecap: butt; }
+.st-text { margin: 0; width: 11em; display: flex; flex-direction: column; gap: 2px; font-size: max(1rem, calc(var(--u) * .3)); line-height: 1.25; font-weight: 600; color: var(--muted); } .st-text b { color: var(--ink); }
+.knb-lesen .st-unten { display: none; }

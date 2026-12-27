@@ -45,6 +45,9 @@ const RAETSEL = [
   "knobel-per-loesungen", "knobel-zahl-neuner", "knobel-zahl-koch",
   "knobel-pot-endziffer", "knobel-pot-falten", "knobel-exp-72", "knobel-zahl-wurzel", "knobel-kreis-pizza", "knobel-koerper-pyramiden",
   "knobel-vf-simpson", "knobel-vf-unmoeglich", "knobel-pot-turm", "knobel-pot-fermi", "knobel-exp-ueberholt", "knobel-exp-plusminus", "knobel-exp-kurve",
+  "knobel-k11-kennwerte", "knobel-k11-durchschnitt", "knobel-k11-gruppen", "knobel-k11-kombi", "knobel-k11-endverhalten", "knobel-k11-differenzen",
+  "knobel-k11-gleichsteil", "knobel-k11-gehege", "knobel-k11-parameter", "knobel-k11-aussagen", "knobel-k11-umkehr", "knobel-k11-faktor", "knobel-k11-symmetrie",
+  "knobel-k11-scheitel", "knobel-k11-beruehren", "knobel-k11-wendestelle", "knobel-k11-rakete", "knobel-k11-betrag",
 ];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 

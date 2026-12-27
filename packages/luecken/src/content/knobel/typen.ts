@@ -371,6 +371,8 @@ export interface KnobelRaetsel {
   weiterspielen?: true;
   /** Tipp 3 passend zum Stand: gezeigt wird der Tipp der Lösung, die dem Brett am nächsten ist */
   tippJeLoesung?: { loesung: Stand; tipp: string }[];
+  /** Tipp 3 wechselt mit dem Brett mit, auch wenn er schon geholt ist (das Brett kann die Aufgabe tauschen, etwa „Neue Funktion“) */
+  tippFolgt?: true;
 }
 
 /** dauer in Sekunden (höchstens 4); wann: nach jedem Prüfen (Standard) oder nur nach einem richtigen Versuch */

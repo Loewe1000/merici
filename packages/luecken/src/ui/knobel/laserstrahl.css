@@ -1,0 +1,17 @@
+/* Laserstrahl zwischen Graph und Diagonale (art „laserstrahl“): das Pult ist in beiden Ansichten dunkel */
+.knobel-brettfeld .knb-laserstrahl .knb { --u-max: 130px; } .knb-laserstrahl .knb { width: 100%; }
+.knobel-brettfeld .knb-laserstrahl .knb-svg { cursor: pointer; touch-action: none; }
+.knb-laserstrahl .pult { fill: #16212e; stroke: #35475b; }
+.knb-laserstrahl svg text { font-family: var(--mm-font); font-size: 13.5px; text-anchor: middle; dominant-baseline: central; fill: #c9d6e4; pointer-events: none; }
+.knb-laserstrahl .spalte { fill: #fff; opacity: .1; } .knb-laserstrahl .gitter { fill: none; stroke: #7f9ab5; stroke-width: 1; opacity: .28; }
+.knb-laserstrahl .diagonale { stroke: #c9d6e4; stroke-width: 2; stroke-dasharray: 8 5; }
+.knb-laserstrahl .graph { fill: none; stroke: #dfe9f3; stroke-width: 3; stroke-linecap: round; opacity: .75; } .knb-laserstrahl .graph.steil { stroke: #ff6b5e; stroke-width: 4; stroke-dasharray: 7 6; opacity: 1; }
+.knb-laserstrahl .punkt circle { fill: #16212e; stroke: #fff; stroke-width: 3.4; } .knb-laserstrahl .punkt.fest { color: #16212e; } .knb-laserstrahl .punkt.fest circle { fill: #dfe9f3; stroke: #dfe9f3; }
+.knb-laserstrahl .punkt.gewaehlt circle { stroke: #ffd166; stroke-width: 4; }
+.knb-laserstrahl .strahl path { fill: none; stroke: var(--s); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; } .knb-laserstrahl .strahl .schein { stroke-width: 9; opacity: .28; } .knb-laserstrahl .strahl circle { fill: #fff; stroke: var(--s); stroke-width: 3; }
+.knb-laserstrahl .strahl.aus { opacity: .22; } .knb-laserstrahl .strahl .ziel { stroke: #ff6b5e; stroke-width: 4.5; }
+.knb-laserstrahl .s0 { --s: #ff5a4e; } .knb-laserstrahl .s1 { --s: #4fd18b; } .knb-laserstrahl .s2 { --s: #5fb7ff; } .knb-laserstrahl .s3 { --s: #ffc845; } .knb-laserstrahl .s4 { --s: #d78bff; } .knb-laserstrahl .s5 { --s: #ff9f5a; }
+.knb-laserstrahl .spaltennr rect { fill: transparent; stroke: transparent; stroke-width: 2; } .knb-laserstrahl .spaltennr.da rect { fill: #ffd166; } .knb-laserstrahl .spaltennr.da text { fill: #16212e; } .knb-laserstrahl .spaltennr.markiert rect { stroke: #ff6b5e; }
+.knb-laserstrahl .hoehe { opacity: .8; } .knb-laserstrahl .rahmen { fill: none; stroke: #4fd18b; stroke-width: 3; }
+/* iPhone mit den Leisten des Browsers: der Hinweis rückt ans Brett und bleibt über der Knopfleiste */
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 780px) { .knb-laserstrahl .knb-ebenenfuss { align-items: flex-start; padding-top: 2px; } }

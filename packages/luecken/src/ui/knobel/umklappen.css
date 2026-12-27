@@ -1,0 +1,12 @@
+/* Schief gewachsen (art „umklappen“) */
+.knobel-brettfeld .knb-umklappen .knb { --u-max: 130px; } .knb-umklappen .knb { width: 100%; }
+.knobel-brettfeld .knb-umklappen .knb-svg { cursor: pointer; touch-action: none; }
+.knb-umklappen svg text { font-family: var(--mm-font); font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-umklappen { --ac-saum: color-mix(in srgb, #9cbf7a 14%, var(--surface)); } .knb-umklappen .blatt { fill: color-mix(in srgb, #9cbf7a 14%, var(--surface)); stroke: var(--line); }
+.knb-umklappen .gegeben, .knb-umklappen .graph { fill: none; stroke: #4d8a2f; stroke-width: 3.8; stroke-linejoin: round; } .knb-umklappen .gegeben.blass { stroke-width: 2.6; stroke-dasharray: 7 5; stroke-opacity: .65; }
+.knb-umklappen .kopie { fill: none; stroke: var(--accent-2); stroke-width: 2.8; stroke-linejoin: round; stroke-dasharray: 8 4; } .knb-umklappen .graph.gut { stroke: var(--knb-gruen); stroke-width: 5; }
+.knb-umklappen .da { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.knb-umklappen .mitte { fill: none; stroke: var(--accent-2); stroke-width: 2.6; stroke-dasharray: 3 4; } .knb-umklappen .mittename rect { fill: var(--surface); stroke: var(--accent-2); stroke-width: 1.6; } .knb-umklappen .mittename text { fill: var(--ink); }
+.knb-umklappen .fehlt path { fill: none; stroke: var(--knb-rot); stroke-width: 2.6; } .knb-umklappen .fehlt circle { fill: none; stroke: var(--knb-rot); stroke-width: 3.2; } .knb-umklappen .fehlt .hin { stroke-dasharray: 4 3; }
+.uk-neu { margin: 0; color: var(--muted); font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-umklappen .gegeben, :root:not([data-theme="light"]) .knb-umklappen .graph:not(.gut) { stroke: #86bf63; } } :root[data-theme="dark"] .knb-umklappen .gegeben, :root[data-theme="dark"] .knb-umklappen .graph:not(.gut) { stroke: #86bf63; }

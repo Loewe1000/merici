@@ -33,6 +33,7 @@ export interface KnobelVorlage {
   weiterspielen?: boolean;
   /** Tipp 3 je Lösung: gezeigt wird der zur Lösung, die dem Brett gerade am nächsten ist (sonst tipps[2]) */
   tippJeLoesung?: KnobelRaetsel["tippJeLoesung"];
+  tippFolgt?: boolean;
   /** Bild oder Text über dem Brett (ohne Lücken), nur wenn nötig */
   davor?: Content[];
 }
@@ -43,7 +44,7 @@ export function knobelAufgabe(v: KnobelVorlage): Pick<Task, "steps"> {
     ...(v.ueberraschung ? { ueberraschung: v.ueberraschung } : {}), ...(v.ueberraschungen?.length ? { ueberraschungen: v.ueberraschungen } : {}),
     ...(v.regelzeile ? { regelzeile: v.regelzeile } : {}), ...(v.verlauf ? { verlauf: v.verlauf } : {}), ...(v.weiterspielen ? { weiterspielen: true as const } : {}),
     ...(v.ablauf ? { ablauf: v.ablauf } : {}), ...(v.formeln ? { formeln: true as const } : {}),
-    ...(v.tippJeLoesung?.length ? { tippJeLoesung: v.tippJeLoesung } : {}),
+    ...(v.tippJeLoesung?.length ? { tippJeLoesung: v.tippJeLoesung } : {}), ...(v.tippFolgt ? { tippFolgt: true as const } : {}),
   };
   const step: Step = {
     instruction: v.frage,

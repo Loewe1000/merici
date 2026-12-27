@@ -1,0 +1,11 @@
+/* Punkte je Stunde, Grenzen und Säulen */
+.knb-histogramm text { font-size: 14px; dominant-baseline: central; text-anchor: middle; fill: var(--ink); } .knb-histogramm .titel { font-weight: 600; text-anchor: start; } .knb-histogramm .titel.vier { text-anchor: end; }
+.knb-histogramm .stunde { font-family: var(--mm-font); font-size: 13px; fill: var(--muted); } .knb-histogramm .achse, .knb-histogramm .rand, .knb-histogramm .richtung { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; } .knb-histogramm .rand { stroke-width: 1.8; } .knb-histogramm .richtung { stroke-width: 2.4; stroke-linejoin: round; }
+.knb-histogramm .punkt { fill: var(--draw-1); }
+.knb-histogramm .saeule { fill: color-mix(in srgb, var(--draw-2) 42%, transparent); stroke: var(--draw-2); stroke-width: 1.6; } .knb-histogramm .saeule.falsch { stroke: var(--accent-2); stroke-width: 3; } .knb-histogramm .saeule.vier { fill: color-mix(in srgb, var(--muted) 34%, transparent); stroke: var(--muted); }
+.knb-histogramm .sprung { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; } .knb-histogramm .kreuz circle { fill: var(--surface); stroke: none; } .knb-histogramm .kreuz { fill: none; stroke: var(--accent-2); stroke-width: 3; stroke-linecap: round; }
+.knb-histogramm .hoehe { font-family: var(--mm-font); font-size: 15px; } .knb-histogramm .schild rect, .knb-histogramm .tafel { fill: var(--surface); stroke: var(--draw-2); stroke-width: 1.2; } .knb-histogramm .schild.falsch rect { stroke: var(--accent-2); stroke-width: 2; }
+.knb-histogramm .grenze path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; } .knb-histogramm .grenze rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; } .knb-histogramm .grenze .rillen { stroke-width: 1.5; }
+.knb-histogramm .grenze.an path { stroke: var(--accent); stroke-width: 3.4; } .knb-histogramm .grenze.an rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; } .knb-histogramm .grenze.an .rillen { stroke-width: 1.8; }
+.knobel-brettfeld .knb-histogramm [role="application"] { touch-action: none; cursor: pointer; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-histogramm { --u-max: 130px; } }

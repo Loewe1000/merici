@@ -1,0 +1,21 @@
+/* Achterbahn mit Zug fester Länge (art „achterbahn“) */
+.knobel-brettfeld .knb-achterbahn .knb { --u-max: 130px; } .knb-achterbahn .knb { width: 100%; }
+.knobel-brettfeld .knb-achterbahn .knb-svg { cursor: ns-resize; touch-action: none; }
+.knb-achterbahn text { font-family: var(--mm-font); font-size: 13.5px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-achterbahn .himmel { fill: color-mix(in srgb, #6fb1dc 24%, var(--surface)); stroke: var(--line); } .knb-achterbahn .wolke { fill: var(--surface); opacity: .75; }
+.knb-achterbahn .gras { fill: color-mix(in srgb, #6d9f4b 45%, var(--surface)); }
+.knb-achterbahn .hoehen path { stroke: var(--ink); stroke-width: 1; opacity: .13; } .knb-achterbahn .hoehen text { fill: var(--muted); font-size: 12.5px; }
+.knb-achterbahn .spalte { fill: var(--accent); opacity: .13; }
+.knb-achterbahn .stuetze { fill: none; stroke: color-mix(in srgb, #a5794a 80%, var(--ink)); stroke-width: 1.8; } .knb-achterbahn .stuetze.fest { stroke: var(--ink); stroke-width: 2.6; }
+.knb-achterbahn .schwellen { stroke: color-mix(in srgb, #a5794a 80%, var(--ink)); stroke-width: 2; } .knb-achterbahn .schiene { fill: none; stroke: #b8432f; stroke-width: 3.6; stroke-linejoin: round; stroke-linecap: round; }
+.knb-achterbahn .steil { stroke: var(--knb-rot); stroke-width: 9; stroke-dasharray: 7 5; }
+.knb-achterbahn .kopf circle { fill: var(--surface); stroke: #b8432f; stroke-width: 3; } .knb-achterbahn .kopf.fest { color: var(--surface); } .knb-achterbahn .kopf.fest circle { fill: var(--ink); stroke: var(--ink); }
+.knb-achterbahn .kopf.gewaehlt circle { stroke: var(--accent); stroke-width: 4; } .knb-achterbahn .kopf.markiert circle { stroke: var(--knb-rot); stroke-width: 4.5; }
+.knb-achterbahn .wagen { fill: none; stroke: #2c6e9e; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; } .knb-achterbahn .fugen { fill: none; stroke: #fff; stroke-width: 11; stroke-dasharray: 2 13; stroke-dashoffset: -8; opacity: .85; }
+.knb-achterbahn .z1 .wagen, .knb-achterbahn .schild.z1 .zug { stroke: #8a5a9e; } .knb-achterbahn .nase { fill: #f0b429; stroke: #7a5a10; stroke-width: 1.2; } .knb-achterbahn .lampe { fill: #fff; }
+.knb-achterbahn .fahrzeug:not(.faehrt) { opacity: .8; }
+.knb-achterbahn .neigung path { fill: none; stroke: var(--knb-gruen); stroke-width: 4; stroke-linecap: round; } .knb-achterbahn .neigung.falsch path { stroke: var(--knb-rot); }
+.knb-achterbahn .ende path { fill: none; stroke: var(--knb-rot); stroke-width: 2.4; stroke-dasharray: 6 5; } .knb-achterbahn .ende .pfeil { stroke-width: 5; stroke-dasharray: none; stroke-linecap: round; } .knb-achterbahn .ende.gut path { stroke: var(--knb-gruen); }
+.knb-achterbahn .schild rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.4; } .knb-achterbahn .schild.an rect { stroke: var(--accent); stroke-width: 2.6; }
+.knb-achterbahn .schild text { font-family: inherit; font-weight: 600; font-size: 12.5px; text-anchor: start; } .knb-achterbahn .schild .zug { fill: none; stroke: #2c6e9e; stroke-width: 9; stroke-linecap: round; }
+.knb-achterbahn .konfetti .c0 { fill: #f0b429; } .knb-achterbahn .konfetti .c1 { fill: #b8432f; } .knb-achterbahn .konfetti .c2 { fill: #2c6e9e; }

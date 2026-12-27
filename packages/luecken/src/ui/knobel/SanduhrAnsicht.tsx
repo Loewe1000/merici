@@ -10,10 +10,17 @@ import { useTasten } from "./useZiehen";
 import "./sanduhr.css";
 
 const H = 78, B = 40, HALS = 2.4, MITTE = 110;
-const LAGE = { "1/2": ["halb", "hoch"], "1/3": ["1/3", "hoch"], "2/3": ["2/3", "hoch"] };
 const r2 = (x: number) => Math.round(x * 100) / 100;
 /** halbe Breite des Glases im Abstand y vom Hals */
 const halb = (y: number) => HALS + ((B - HALS) * y) / H;
+
+/** „2/3 hoch“ in einer Zeile neben dem Strich, auf der Seite zum Topf; „halb hoch“ in zwei Zeilen */
+function Lage({ strich, s, links }: { strich: NonNullable<SanduhrBrett["uhren"][number]["strich"]>; s: number; links: boolean }) {
+  if (strich === "1/2") return <>{["halb", "hoch"].map((w, i) => <text key={w} className="snd-lage" x={(links ? 1 : -1) * (halb(s) + 9)} y={-s + (i - 0.5) * 14} style={{ textAnchor: links ? "start" : "end" }}>{w}</text>)}</>;
+  // Bruch 10 breit und 27 hoch: er bleibt auch oben neben dem breiter werdenden Glas
+  const ab = links ? Math.max(halb(s) + 8, halb(Math.min(H, s + 14)) + 3) : -Math.max(halb(s) + 8, halb(s + 6) + 3) - 43;
+  return <><SvgTerm text={strich} x={ab} y={-s} g={13} anker="links" /><text className="snd-lage" x={ab + 13} y={-s} style={{ textAnchor: "start" }}>hoch</text></>;
+}
 
 function Uhr({ x, uhr, name, anteil, dreh, wedelt, rinnt, links }: { x: number; uhr: SanduhrBrett["uhren"][number]; name: string; anteil: number; /** Grad */ dreh: number; /** Zahl der Wendungen: jede neue dreht das Glas einmal */ wedelt: number | null; rinnt: boolean; links: boolean }) {
   const h = H * Math.cbrt(Math.max(0, Math.min(1, anteil))), s = uhr.strich ? H * strichHoehe(uhr.strich) : null, seite = links ? 1 : -1, p = Math.sin((Math.min(180, Math.abs(dreh)) * Math.PI) / 180), blass = dreh ? { opacity: Math.max(0, 1 - 3 * p) } : undefined, sanft = wedelt ? "snd-weicht" : undefined;
@@ -30,7 +37,7 @@ function Uhr({ x, uhr, name, anteil, dreh, wedelt, rinnt, links }: { x: number; 
         <path className="snd-rand" d={`M${-B},${-H}L${-HALS},0L${-B},${H}M${B},${-H}L${HALS},0L${B},${H}`} />
         <path className="snd-holz" d={`M${-B - 4},${-H - 7}h${2 * B + 8}v7h${-2 * B - 8}zM${-B - 4},${H}h${2 * B + 8}v7h${-2 * B - 8}z`} />
       </g>
-      <g key={`lage${wedelt ?? "film"}`} className={sanft} style={blass}>{s !== null && LAGE[uhr.strich!].map((w, i) => w.includes("/") ? <SvgTerm key={i} text={w} x={seite * (halb(LAGE[uhr.strich!][0].includes("/") ? Math.min(H, s + 18) : s) + 9)} y={-s - 12} g={13} anker={links ? "links" : "rechts"} /> : <text key={i} className="snd-lage" x={seite * (halb(LAGE[uhr.strich!][0].includes("/") ? Math.min(H, s + 18) : s) + 9)} y={-s + (LAGE[uhr.strich!][0].includes("/") ? 13 : (i - 0.5) * 14)} style={{ textAnchor: links ? "start" : "end" }}>{w}</text>)}</g>
+      <g key={`lage${wedelt ?? "film"}`} className={sanft} style={blass}>{s !== null && <Lage strich={uhr.strich!} s={s} links={links} />}</g>
       <text className="snd-lauf" y={H + 23}>läuft {uhr.lauf} min</text>
     </g>
   );

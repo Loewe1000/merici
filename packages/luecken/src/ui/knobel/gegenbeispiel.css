@@ -1,0 +1,18 @@
+/* Behauptungen und ein Graph, der sie widerlegt (art „gegenbeispiel“) */
+.knobel-brettfeld .knb-gegenbeispiel .knb { --u-max: 130px; } .knb-gegenbeispiel .knb { width: 100%; }
+.knobel-brettfeld .knb-gegenbeispiel .knb-svg { cursor: ns-resize; touch-action: none; }
+.knb-gegenbeispiel svg text { font-family: var(--mm-font); font-size: 13px; text-anchor: middle; dominant-baseline: central; fill: var(--muted); pointer-events: none; } .knb-gegenbeispiel .xname { font-style: italic; }
+.knb-gegenbeispiel .blatt { fill: var(--surface); stroke: var(--line); } .knb-gegenbeispiel .spalte { fill: var(--accent); opacity: .13; }
+.knb-gegenbeispiel .gitter { stroke: var(--draw-1); stroke-width: 1; opacity: .2; } .knb-gegenbeispiel .achse { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.knb-gegenbeispiel .graph { fill: none; stroke: var(--draw-1); stroke-width: 3.6; stroke-linecap: round; }
+.knb-gegenbeispiel .punkt { fill: var(--surface); stroke: var(--draw-1); stroke-width: 3.4; } .knb-gegenbeispiel .punkt.gewaehlt { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 4; } .knb-gegenbeispiel .punkt.markiert { stroke: var(--knb-rot); }
+.knb-gegenbeispiel .stelle circle { fill: none; stroke: var(--accent-2); stroke-width: 3.4; stroke-dasharray: 5 3; }
+.gb-saetze { flex: none; list-style: none; margin: 0; padding: 0 0 4px; width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 2px; }
+.gb-satz { position: relative; width: 100%; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 27px 0 5px; border: 1.5px solid var(--line-strong, var(--line)); border-radius: 13px; background: var(--surface); color: var(--ink); font: inherit; font-size: .92rem; line-height: 1.12; text-align: left; opacity: 1; }
+.gb-satz b { flex: none; width: 46px; padding: 3px 0; border-radius: 9px; background: var(--accent-soft); font-size: .86rem; text-align: center; } .gb-satz > span:not(.visually-hidden) { flex: 1; } .gb-satz .fest { white-space: nowrap; }
+.gb-satz.riss { cursor: pointer; border-style: dashed; border-color: var(--knb-rot); background: color-mix(in srgb, var(--knb-rot) 8%, var(--surface)); } .gb-satz.riss > span:not(.visually-hidden) { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: var(--knb-rot); }
+.gb-satz .zacken { position: absolute; right: 6px; top: 0; width: 17px; height: 100%; } .gb-satz .zacken path { fill: none; stroke: var(--knb-rot); stroke-width: 3; stroke-linejoin: round; }
+.gb-satz.an { border-style: solid; border-color: var(--accent-2); box-shadow: 0 0 0 1.5px var(--accent-2); } .gb-satz.blass { opacity: .55; }
+.gb-satz.recht { border-color: var(--knb-gruen); background: color-mix(in srgb, var(--knb-gruen) 12%, var(--surface)); } .gb-satz .haken { position: absolute; right: 3px; top: calc(50% - 12px); width: 24px; height: 24px; } .gb-satz .haken path { fill: none; stroke: var(--knb-gruen); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 760px) { .gb-satz { font-size: 1.05rem; } .gb-satz b { width: 52px; font-size: .95rem; } }
+@media (min-width: 1500px) and (min-height: 900px) { .gb-satz { height: 60px; font-size: 1.3rem; } .gb-satz b { width: 76px; font-size: 1.15rem; } .gb-saetze { max-width: 1000px; } .knb-gegenbeispiel .knb { --fuss: calc(58px + var(--gb-n, 5) * 63px) !important; } }

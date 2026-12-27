@@ -1,0 +1,24 @@
+/* Zwei oder drei Leute auf gleicher Höhe (art „bergpaar“) */
+.knobel-brettfeld .knb-bergpaar .knb { --u-max: 130px; } .knb-bergpaar .knb { width: 100%; }
+.knb-bergpaar svg text { font-family: var(--mm-font); font-size: 13.5px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-bergpaar { --p0: #c2452d; --p1: #2467a0; --p2: #7d4a99; } .knb-bergpaar .p0, .bp-gruppe.p0 { --p: var(--p0, #c2452d); } .knb-bergpaar .p1 { --p: var(--p1); } .knb-bergpaar .p2 { --p: var(--p2); }
+.knb-bergpaar .himmel { fill: color-mix(in srgb, #f2b880 26%, var(--surface)); stroke: var(--line); } .knb-bergpaar .sonne { fill: #f0b429; opacity: .8; } .knb-bergpaar .fern { fill: color-mix(in srgb, #7a8fa6 26%, var(--surface)); }
+.knb-bergpaar .berg { fill: color-mix(in srgb, #6f7f6a 62%, var(--surface)); } .knb-bergpaar .kamm { fill: none; stroke: color-mix(in srgb, #3f4d3b 80%, var(--ink)); stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; } .knb-bergpaar .schichten path { stroke: #fff; stroke-width: 1; opacity: .3; }
+.knb-bergpaar .grund { fill: color-mix(in srgb, #6d9f4b 38%, var(--surface)); } .knb-bergpaar .ecke circle { fill: color-mix(in srgb, #3f4d3b 80%, var(--ink)); }
+.knb-bergpaar .gleich { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 6 5; opacity: .75; }
+.knb-bergpaar .fahne .stange { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; } .knb-bergpaar .fahne .tuch { fill: var(--p, #d9a514); stroke: var(--ink); stroke-width: 1; } .knb-bergpaar .fahne text { font-size: 10.5px; fill: #fff; font-weight: 700; } .knb-bergpaar .fahne.p-1 { --p: #d9a514; } .knb-bergpaar .fahne.da .tuch { stroke: var(--knb-gruen); stroke-width: 2.6; }
+.knb-bergpaar .person circle { fill: var(--p); stroke: var(--surface); stroke-width: 2; } .knb-bergpaar .person .rumpf { fill: var(--p); stroke: var(--surface); stroke-width: 1.4; } .knb-bergpaar .person .bein { stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; } .knb-bergpaar .person text { fill: #fff; font-weight: 700; font-size: 13px; }
+.knb-bergpaar .person.fragt circle { stroke: #f0b429; stroke-width: 4; }
+.bp-satz { flex: none; height: 34px; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; } .bp-satz.da { color: var(--ink); }
+.bp-leiste { display: flex; gap: 14px; justify-content: center; width: 100%; } .bp-leiste.n3 { justify-content: space-between; gap: 0; } @media (min-width: 600px) { .bp-leiste.n3 { justify-content: center; gap: 14px; } }
+.bp-gruppe { display: flex; align-items: center; gap: 3px; } .bp-leiste.n3 .bp-gruppe { gap: 1px; } .bp-gruppe span { min-width: 44px; padding: 4px 4px; border-radius: 9px; background: var(--p); color: #fff; font-weight: 700; font-size: .95rem; text-align: center; } .bp-leiste.n3 .bp-gruppe span { min-width: 26px; padding: 4px 0; font-size: .8rem; }
+.bp-gruppe button { width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--p); background: var(--surface); color: var(--p); cursor: pointer; } .bp-leiste.n3 .bp-gruppe button { width: 44px; }
+@media (min-width: 600px) { .bp-leiste.n3 .bp-gruppe { gap: 3px; } .bp-leiste.n3 .bp-gruppe span { min-width: 44px; padding: 4px; font-size: .95rem; } }
+.bp-gruppe button:active { background: var(--accent-soft); } .bp-gruppe button:disabled { border-color: var(--line); color: var(--muted); opacity: .4; cursor: default; }
+.bp-gruppe svg { width: 24px; height: 24px; } .bp-gruppe path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bp-gruppe.blinkt button:not(:disabled) { border-color: #d9940e; box-shadow: 0 0 0 3px color-mix(in srgb, #f0b429 60%, transparent); animation: bp-blinkt 1s ease-in-out infinite; }
+@keyframes bp-blinkt { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #f0b429 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .bp-gruppe.blinkt button { animation: none !important; } }
+:root[data-theme="dark"] .knb-bergpaar { --p0: #d9634a; --p1: #4a90cc; --p2: #a878c4; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-bergpaar { --p0: #d9634a; --p1: #4a90cc; --p2: #a878c4; } }
+.knb-lesen .bp-satz { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .bp-gruppe button, .bp-leiste.n3 .bp-gruppe button { width: 64px; height: 50px; } .bp-gruppe span, .bp-leiste.n3 .bp-gruppe span { font-size: 1.3rem; min-width: 80px; } }

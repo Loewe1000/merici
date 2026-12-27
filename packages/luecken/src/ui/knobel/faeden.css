@@ -1,0 +1,12 @@
+/* Fäden zwischen Haken, Karten mit Termen */
+.fdn-feld { position: relative; width: calc(var(--u) * var(--b)); height: calc(var(--u) * var(--h)); } .fdn-feld > .knb-svg { position: absolute; left: 0; top: 0; width: 100%; } .fdn-feld > :not(svg) { position: absolute; margin: 0; }
+.knb-faeden { --f0: var(--draw-1); --f1: var(--draw-2); --f2: var(--draw-3); --f3: var(--cat-5); --f4: var(--draw-aux); }
+.knb-faeden .f0 { --f: var(--f0); } .knb-faeden .f1 { --f: var(--f1); } .knb-faeden .f2 { --f: var(--f2); } .knb-faeden .f3 { --f: var(--f3); } .knb-faeden .f4 { --f: var(--f4); }
+.knb-faeden text { font-size: 14px; dominant-baseline: central; fill: var(--ink); } .knb-faeden .kopf { font-size: 13.5px; fill: var(--muted); } .knb-faeden .formel { font-family: var(--mm-font); font-size: 15px; }
+.knb-faeden .flaeche { fill: var(--surface); stroke: var(--line); stroke-width: .03; } .knb-faeden .nullachse { stroke: var(--line-strong, var(--muted)); stroke-width: .03; stroke-dasharray: .1 .08; }
+.knb-faeden .faden { fill: none; stroke: var(--f); stroke-width: .1; stroke-linejoin: round; stroke-linecap: round; } .knb-faeden .faden.laut { stroke-width: .17; } .knb-faeden .faden.leise { opacity: .35; } .knb-faeden.straff .faden { stroke-width: .13; }
+.knb-faeden .haken circle { fill: var(--surface); stroke: var(--f); stroke-width: 3; } .knb-faeden .haken text { font-size: 15px; font-weight: 700; text-anchor: middle; } .knb-faeden .haken.laut circle { stroke: var(--accent-2); stroke-width: 4.5; animation: fdn-ruft .5s ease-in-out 3 alternate; } @keyframes fdn-ruft { to { stroke-width: 1; } }
+.fdn-plaetze { left: 0; top: calc(var(--u) * .57); display: flex; flex-direction: column; } .fdn-plaetze .pl-platz { flex: none; }
+.fdn-vorrat { left: 0; right: 0; } .fdn-fach { padding: calc(var(--u) * .05); } .knb-faeden .pl-karte { white-space: nowrap; }
+.fdn-satz { left: 0; right: 0; display: grid; place-items: center; font-size: calc(var(--u) * .34); color: var(--muted); line-height: 1; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-faeden { --u-max: 130px; } }

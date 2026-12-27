@@ -1,0 +1,5 @@
+/* x-Achse mit Nullstellen zum Setzen (AchseTeile.tsx) */
+.ac-achse .gitter { fill: none; stroke: var(--draw-1); stroke-width: 1; opacity: .14; } .ac-achse .linie { fill: none; stroke: var(--ink); stroke-width: 1.7; } .ac-achse .strich { stroke: var(--ink); stroke-width: 1.4; }
+.ac-zahlen text { fill: var(--muted); font-size: 12px !important; paint-order: stroke; stroke: var(--ac-saum, var(--surface)); stroke-width: 4px; stroke-linejoin: round; }
+.ac-kopf > circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2.4; } .ac-kopf.gewaehlt > circle { stroke: var(--ink); stroke-width: 3; }
+.ac-blase rect { fill: var(--ink); } .ac-blase text { fill: var(--surface) !important; font-size: 17px !important; }

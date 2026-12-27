@@ -1,0 +1,14 @@
+/* Welliges Brett mit Murmeln (art „kippbrett“) */
+.knobel-brettfeld .knb-kippbrett .knb { --u-max: 130px; } .knb-kippbrett .knb { width: 100%; }
+.knobel-brettfeld .knb-kippbrett .knb-svg { cursor: ns-resize; touch-action: none; }
+.knb-kippbrett text { font-family: var(--mm-font); font-size: 13.5px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-kippbrett .wand { fill: color-mix(in srgb, #7fae9a 17%, var(--surface)); stroke: var(--line); }
+.knb-kippbrett .hoehen path { stroke: var(--ink); stroke-width: 1; opacity: .13; } .knb-kippbrett .hoehen text { fill: var(--muted); }
+.knb-kippbrett .lot { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 5; opacity: .3; } .knb-kippbrett .spalte { fill: var(--accent); opacity: .13; }
+.knb-kippbrett .bock { fill: color-mix(in srgb, #5f7f93 70%, var(--surface)); } .knb-kippbrett .tisch { stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.knb-kippbrett .holz { fill: color-mix(in srgb, #d39a55 72%, var(--surface)); stroke: none; } .knb-kippbrett .kante { fill: none; stroke: #8a5520; stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
+.knb-kippbrett .griffpunkt circle { fill: var(--surface); stroke: #8a5520; stroke-width: 2.6; } .knb-kippbrett .griffpunkt.fest { color: var(--surface); } .knb-kippbrett .griffpunkt.fest circle { fill: var(--ink); stroke: var(--ink); }
+.knb-kippbrett .griffpunkt.gewaehlt circle { stroke: var(--accent); stroke-width: 4; } .knb-kippbrett .griffpunkt.markiert circle { stroke: var(--knb-rot); stroke-width: 4; }
+.knb-kippbrett .murmel circle { stroke: rgb(0 0 0 / .45); stroke-width: 1.2; } .knb-kippbrett .murmel path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .85; }
+.knb-kippbrett .m0 circle { fill: #2f78b7; } .knb-kippbrett .m1 circle { fill: #c8433a; } .knb-kippbrett .m2 circle { fill: #4b9a55; } .knb-kippbrett .m3 circle { fill: #8a5a9e; }
+.knb-kippbrett .ansage text { font-family: inherit; font-weight: 700; font-size: 14px; } .knb-kippbrett .haken { fill: none; stroke: var(--knb-gruen); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }

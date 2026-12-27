@@ -1,0 +1,15 @@
+/* Parabeln an Geraden schieben (art „gleiten“) */
+.knobel-brettfeld .knb-gleitfeld .knb { --u-max: 130px; }
+.knb-gleitfeld .knb-svg { touch-action: none; }
+.knb-gleitfeld svg text { font-family: var(--mm-font); font-size: 10.5px; text-anchor: middle; dominant-baseline: central; fill: var(--muted); pointer-events: none; } .knb-gleitfeld .zahlen text { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.knb-gleitfeld .grund { fill: var(--surface); stroke: var(--line); } .knb-gleitfeld .gitter path { stroke: var(--draw-grid); stroke-width: 1; } .knb-gleitfeld .achsen { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.knb-gleitfeld .gerade { stroke: var(--ink); stroke-opacity: .62; stroke-width: 1.7; } .knb-gleitfeld .gerade.da { stroke: var(--knb-gruen); stroke-opacity: 1; stroke-width: 3; } .knb-gleitfeld .gerade.rot { stroke: var(--knb-rot); stroke-opacity: 1; stroke-width: 3.6; stroke-dasharray: 11 6; }
+.knb-gleitfeld .parabel { fill: none; stroke-width: 2.8; stroke-linecap: round; } .knb-gleitfeld .parabel.wahl { stroke-width: 3.8; }
+.knb-gleitfeld .p0, .gl-term.p0 { --f: var(--draw-1); --ft: var(--draw-1-text); } .knb-gleitfeld .p1, .gl-term.p1 { --f: var(--draw-2); --ft: color-mix(in srgb, var(--draw-2) 72%, #000); } .knb-gleitfeld .p2, .gl-term.p2 { --f: var(--draw-3); --ft: color-mix(in srgb, var(--draw-3) 72%, #000); }
+.knb-gleitfeld .parabel { stroke: var(--f); }
+.knb-gleitfeld .griff { cursor: grab; } .knb-gleitfeld .griff circle { fill: var(--ft); stroke: var(--surface); stroke-width: 1.6; } .knb-gleitfeld .griff .ring { fill: none; stroke: var(--f); stroke-width: 2.6; } .knb-gleitfeld .griff text { fill: #fff; font-size: 12px; }
+.knb-gleitfeld .funke path { fill: #f2c14b; stroke: #8a5f0a; stroke-width: 1; stroke-linejoin: round; }
+.gl-fuss { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.gl-term { display: flex; align-items: center; gap: 6px; font-size: 1rem; line-height: 1; white-space: nowrap; color: var(--ink); } .gl-term i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ft); color: #fff; font: 13px/1 var(--mm-font); }
+.gl-pfeile { display: flex; gap: 3px; } .knb-karte:is(.gl-pfeile *) { width: 44px; height: 44px; min-width: 0; margin: 0; padding: 0; border-radius: 10px; } .gl-pfeile .knb-karte::after { inset: 0; } .gl-pfeile svg { width: 26px; height: 26px; } .gl-pfeile path { fill: var(--ink); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .gl-pfeile :disabled { opacity: .35; }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-gleitfeld .knb { --fuss: 72px !important; } .gl-fuss { max-width: 760px; } .gl-term { font-size: 1.5rem; } .gl-term i { width: 32px; height: 32px; font-size: 19px; } .gl-pfeile { gap: 6px; } .knb-karte:is(.gl-pfeile *) { width: 62px; height: 60px; } .gl-pfeile svg { width: 34px; height: 34px; } }

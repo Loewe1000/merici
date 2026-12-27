@@ -432,43 +432,43 @@ export const klasse11: Book = {
           "blocks": [
             {
               "id": "knobel-k11-kennwerte",
-              "title": "Dosenwerfen: Zahlen zu Kennwerten",
-              "description": "Zu Mittelwert, Median und Spannweite eine passende Punkteliste finden (viele richtige Lösungen). Dann die Knobelfrage: Wie viel kann das zweitbeste Kind höchstens haben?",
+              "title": "Der Münzdieb",
+              "description": "Diebstahl in der Vitrine: so viel mitnehmen, dass der Alarm es an seinen Kennwerten nicht merkt.",
               "coverage": "new",
               "levels": {
-                "1": "5 Kinder",
-                "2": "7 Kinder",
-                "3": "9 Kinder"
+                "1": "neun Goldstücke, drei sollen weg",
+                "2": "der Alarm misst jetzt auch die Streuung",
+                "3": "zwölf Goldstücke, möglichst viele sollen weg"
               },
-              "typeHint": "Zahlfelder mit Bedingung (Bereich je Feld, Summe über alle freien Felder), Mehrschritt",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-k11-durchschnitt",
-              "title": "Kann der Median so groß sein?",
-              "description": "Erst vermuten, wie groß der Median trotz festem Mittelwert sein kann, dann die obere Grenze bestimmen und eine Behauptung beurteilen.",
-              "coverage": "new",
-              "levels": {
-                "1": "niemand hat einen negativen Wert",
-                "2": "jedes Kind hat mindestens 5 oder 10",
-                "3": "dazu: größter möglicher Höchstwert bei gegebenem Median"
-              },
-              "typeHint": "Mehrschritt: Zahlfelder (auch negativer Rest), Auswahl mit Rückmeldung je Option",
+              "typeHint": "Knobelbrett: Münzen auswählen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-gruppen",
-              "title": "Wer hat insgesamt gewonnen?",
-              "description": "Erst vermuten, dann die Gesamtschnitte berechnen und überlegen, wie viele Profis das Team mit den besseren Teilgruppen mindestens braucht, um vorn zu liegen (mit Balkenbild).",
+              "title": "Alles Ansichtssache",
+              "description": "Dieselben Zahlen, andere Säulen: Das Bild zeigt, was du willst.",
               "coverage": "new",
               "levels": {
-                "1": "kleinste nötige Anzahl an Profis, Verhältnis 1 zu 9",
-                "2": "dazu auch das Verhältnis 1 zu 4",
-                "3": "dazu: wie viele Profis die anderen höchstens haben dürfen"
+                "1": "einmal aufwärts, einmal abwärts, dieselben Daten",
+                "2": "vier Säulen, alle gleich hoch",
+                "3": "so viele Stufen wie möglich"
               },
-              "typeHint": "Tabelle, Zahlfelder, Vermutung als Auswahl",
+              "typeHint": "Knobelbrett: Grenzen setzen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-k11-durchschnitt",
+              "title": "Die Lohnrunde",
+              "description": "Ein Chef will Geld sparen und braucht für jeden Schritt trotzdem die Mehrheit seiner Leute.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Abteilungen, etwas Luft beim Ziel",
+                "2": "vier Abteilungen, das Ziel ist das Äußerste",
+                "3": "vier Abteilungen, und die Azubis sind geschützt"
+              },
+              "typeHint": "Knobelbrett: Löhne einstellen und abstimmen lassen",
               "digital": "gut",
               "entwurf": true
             }
@@ -988,43 +988,43 @@ export const klasse11: Book = {
           "blocks": [
             {
               "id": "knobel-k11-scheitel",
-              "title": "Parabeln durch Tor und Punkte",
-              "description": "Den Streckfaktor a so eingrenzen, dass die Parabel durch Tore aus Gitterpunkten läuft. Stufe 3: aus drei Gitterpunkten ohne Graph die Scheitelform bestimmen.",
+              "title": "Schwer zu lenken",
+              "description": "Vier Knöpfe steuern eine Parabel, aber der Scheitel fährt nicht dahin, wo man denkt.",
               "coverage": "new",
               "levels": {
-                "1": "ein Tor, Grenzen für a, dann für die Höhe des Scheitels",
-                "2": "zwei Tore, Grenzen für a und die zwei entscheidenden Punkte",
-                "3": "kein Graph, nur drei Gitterpunkte, erst Symmetrieachse, dann Gleichung"
+                "1": "zwei Münzen, und du lernst die Knöpfe kennen",
+                "2": "vier Münzen, die Reihenfolge entscheidet",
+                "3": "drei Münzen und drei Dornen"
               },
-              "typeHint": "Zahlenlücken mit Bedingung, Termfeld (Scheitelform)",
+              "typeHint": "Knobelbrett: Parabel mit vier Knöpfen lenken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-beruehren",
-              "title": "Berühren statt schneiden",
-              "description": "Einen Parameter so wählen, dass die Parabel die x-Achse berührt, zweimal schneidet oder gar nicht trifft. Meist gibt es mehrere richtige Werte, die App prüft die Bedingung. Die Diskriminante ist D = (p/2)² − q der Normalform (durch a teilen).",
+              "title": "Nur berühren",
+              "description": "Wenige Parabeln, viele Geraden, und keine Gerade darf leer ausgehen.",
               "coverage": "new",
               "levels": {
-                "1": "Parameter c im Absolutglied, dann zwei Werte für die Zahl vor x",
-                "2": "Parameter a vor x², auch der Fall a = 0 zählt",
-                "3": "Parameter k im linearen Glied: beide Berührwerte, Berührstellen, Anzahl ganzer Zahlen ohne Nullstelle"
+                "1": "zwei Parabeln, fünf Geraden",
+                "2": "eine Parabel nach oben, eine nach unten, sieben Geraden",
+                "3": "drei Parabeln, acht Geraden"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (mehrere richtige Werte, verschieden)",
+              "typeHint": "Knobelbrett: Parabeln am Scheitel verschieben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-umkehr",
-              "title": "Die Zahlenmaschine",
-              "description": "Eine Maschine codiert Zahlen, der Decodierer ist die Umkehrfunktion: decodieren, Eingaben einschränken und Maschinen finden, die sich selbst decodieren.",
+              "title": "Der Laserstrahl",
+              "description": "Ein Strahl springt zwischen einem Graphen und der Diagonalen hin und her, und du baust den Graphen.",
               "coverage": "new",
               "levels": {
-                "1": "Ausgabe decodieren, unveränderte Zahl, zweimal codiert",
-                "2": "zwei mögliche Eingaben, erlaubte Grenzen, Punkte spiegeln",
-                "3": "Maschinen, die sich selbst decodieren"
+                "1": "ein Rundweg durch alle Spalten",
+                "2": "nach zwei Runden wieder da, aus jeder Spalte",
+                "3": "nach drei Runden wieder da, aus jeder Spalte"
               },
-              "typeHint": "Punkte setzen im Koordinatensystem, Zahlenlücken (auch mit Bedingung), Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Punkte setzen, dann läuft der Strahl",
               "digital": "gut",
               "entwurf": true
             }
@@ -1602,72 +1602,72 @@ export const klasse11: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-k11-faktor",
-              "title": "Welche Gleichung gehört zum Graphen?",
-              "description": "Stufe 1 und 2: ein Bildrätsel, aus Graph und zwei Punkten die Funktion als Produkt aufschreiben, eine Nullstelle liegt außerhalb des Bildes. Stufe 3: die vierte Nullstelle so wählen, dass f(0) groß genug ist.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Nullstellen sichtbar, eine versteckt",
-                "2": "mit Berührstelle und versteckter Nullstelle",
-                "3": "Grad 4, vierte Nullstelle gesucht, Produktform"
-              },
-              "typeHint": "Zahlfelder mit Bedingung (mehrere richtige, verschiedene Zahlen), Auswahl; Stufe 3 Zahlfelder mit Bedingung (c ist Nullstelle, f(0) ≥ T) und Term-Feld in Linearfaktorform",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
               "id": "knobel-k11-kombi",
-              "title": "Welche Kombination geht nicht?",
-              "description": "Vier Eigenschaften-Kombinationen (Grad, Zahl der Nullstellen, Symmetrie, Verhalten an den Enden): bei jeder entscheiden, ob es so eine ganzrationale Funktion gibt, ein Beispiel unter Graphen finden und eine unmögliche begründen.",
+              "title": "Glatt gebügelt",
+              "description": "Lauter krumme Graphen, und zusammen sollen sie gerade werden.",
               "coverage": "new",
               "levels": {
-                "1": "Grad und Anzahl der Nullstellen",
-                "2": "Achsen- und Punktsymmetrie dazu",
-                "3": "Verhalten an den Enden, Symmetrie und Nullstellen gemischt"
+                "1": "sieben Parabeln, einige davon ergeben eine Gerade",
+                "2": "sieben Karten, auch S-Kurven",
+                "3": "acht Karten, zwei Stapel, nichts bleibt übrig"
               },
-              "typeHint": "Auswahl je Zeile mit gezielter Rückmeldung, Graphenwahl, dann Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-k11-endverhalten",
-              "title": "Nur für große x gleich",
-              "description": "Zahlen a und c finden, sodass g für große |x| fast wie f verläuft, bei x = 0 aber deutlich abweicht. Dann nah und fern vergleichen: Der Abstand wächst, das Verhältnis geht trotzdem gegen 1. Bei welchen anderen g ist das auch so?",
-              "coverage": "new",
-              "levels": {
-                "1": "f vom Grad 2",
-                "2": "Produkt aus Klammern",
-                "3": "Produkt aus mehreren Klammern"
-              },
-              "typeHint": "Zahlfelder mit Bedingung (a = Leitkoeffizient, c mit Mindestabstand), Zehnerpotenz zum Verhältnis, Mehrfachauswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-k11-differenzen",
-              "title": "Was kommt als Nächstes?",
-              "description": "Eine Zahlenfolge fortsetzen, den Grad der passenden Funktion finden und dann eine zweite Funktion bauen, die dieselben Werte hat, aber anders weitergeht.",
-              "coverage": "new",
-              "levels": {
-                "1": "Grad 2",
-                "2": "Grad 3",
-                "3": "Grad 3 oder 4 mit sechs Werten"
-              },
-              "typeHint": "Tabelle mit Zahlfeldern, Zahlfelder für Grad und nächsten y-Wert, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Karten übereinanderlegen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-symmetrie",
-              "title": "Symmetrie von Produkten",
-              "description": "Zu einem Faktor ohne Symmetrie den Partner finden, der das Produkt symmetrisch macht. Danach Produkte ihrer Symmetrie zuordnen.",
+              "title": "Schief gewachsen",
+              "description": "Ein schiefer Graph soll mit wenigen neuen Nullstellen ins Gleichgewicht kommen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei verschiedene Partner, Zuordnen",
-                "2": "quadratischer Partner, dazu Hochzahlen gesucht",
-                "3": "punktsymmetrisches Produkt, dazu Hochzahlen gesucht"
+                "1": "fünf Nullstellen sind da",
+                "2": "sechs Nullstellen, weiter auseinander",
+                "3": "auch doppelte Nullstellen"
               },
-              "typeHint": "Zuordnen, Auswahl der Begründung, Zahlenlücken mit Bedingung",
+              "typeHint": "Knobelbrett: Nullstellen setzen, dann klappt der Graph um",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-k11-differenzen",
+              "title": "Nur eine Frage",
+              "description": "Im Kasten steckt eine geheime Funktion, und du darfst nur einen einzigen Wert abfragen.",
+              "coverage": "new",
+              "levels": {
+                "1": "Koeffizienten von 0 bis 9",
+                "2": "Koeffizienten von 0 bis 6, nur kleine Zahlen erlaubt",
+                "3": "auch negative Koeffizienten, Grad 4"
+              },
+              "typeHint": "Knobelbrett: einen Wert abfragen, Zahlen einstellen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-k11-endverhalten",
+              "title": "Bunte Fäden",
+              "description": "Graphen laufen wild durcheinander, aber weit draußen herrscht Ordnung, und die bestimmst du.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Fäden, zwei Reihenfolgen",
+                "2": "fünf Fäden, manche Karten fangen gleich an",
+                "3": "fünf Fäden, auch die Mitte ist vorgegeben"
+              },
+              "typeHint": "Knobelbrett: Karten auf Plätze legen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-k11-faktor",
+              "title": "Durch die Ringe",
+              "description": "Wer die Nullstellen setzt, lenkt den ganzen Graphen, auch dort, wo die Ringe hängen.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Ringe, eine Nullstelle steht schon fest",
+                "2": "drei Ringe, alle Nullstellen sind frei",
+                "3": "vier Ringe, vier Nullstellen"
+              },
+              "typeHint": "Knobelbrett: Nullstellen setzen, dann fliegt der Ball",
               "digital": "gut",
               "entwurf": true
             }
@@ -2284,44 +2284,44 @@ export const klasse11: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-k11-gleichsteil",
-              "title": "Gleiche Steigung, andere Stelle",
-              "description": "Stellen mit vorgegebener Steigung finden und bei einer unbekannten Funktion die zweite Tangente allein aus der Symmetrie bestimmen.",
+              "id": "knobel-k11-rakete",
+              "title": "Weich gelandet",
+              "description": "Du steuerst nur das Triebwerk, den Rest macht die Schwerkraft.",
               "coverage": "new",
               "levels": {
-                "1": "punktsymmetrisch zu einem Punkt auf der y-Achse",
-                "2": "Symmetrie zum Wendepunkt",
-                "3": "zweite Stelle ohne Gleichung, dazu die einmalige Steigung"
+                "1": "kein Stern, das Tempo läuft mit",
+                "2": "zwei Sterne liegen auf dem Weg",
+                "3": "zwei Sterne, und das Triebwerk kann auch halben Schub"
               },
-              "typeHint": "Zahlfelder mit Bedingung (f′(x) = m, verschiedene Zahlen), Auswahl mit Rückmeldung",
+              "typeHint": "Knobelbrett: Triebwerk Sekunde für Sekunde schalten",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-k11-rakete",
-              "title": "Der Ball am Fenster",
-              "description": "Aus zwei Zeitpunkten, an denen ein Ball am Fenster vorbeifliegt, auf den höchsten Punkt und die Änderungsraten schließen, ganz ohne Formel für die Höhe.",
+              "id": "knobel-k11-gleichsteil",
+              "title": "Die unmögliche Achterbahn",
+              "description": "Der Zug zeigt immer mit der Nase nach unten und kommt trotzdem oben an.",
               "coverage": "new",
               "levels": {
-                "1": "höchster Punkt und Zeitpunkt zu halber Änderungsrate",
-                "2": "Rate aus der Abnahme um 10 m/s je Sekunde",
-                "3": "Wurf vom Turm: Startrate, Aufprall und Turmhöhe"
+                "1": "kurze Bahn, ein Zug",
+                "2": "längere Bahn, und nirgends zu steil",
+                "3": "zwei Züge auf derselben Bahn"
               },
-              "typeHint": "Zahlfelder, Zuordnen mit gezielter Rückmeldung",
+              "typeHint": "Knobelbrett: Stützen ziehen, dann fährt der Zug",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-betrag",
-              "title": "Unter der Lupe",
-              "description": "Unter vier Funktionen mit Beträgen die mit Knick finden, mit Sekantensteigungen belegen und eine Funktion bauen, bei der ein Knick verschwindet.",
+              "title": "Kein Knick",
+              "description": "Aus krummen Gleisen wird eine Strecke, auf der kein Zug entgleist.",
               "coverage": "new",
               "levels": {
-                "1": "einfache Beträge",
-                "2": "Betrag von Parabeln und Produkte",
-                "3": "schwierigere Produkte, genau ein Knick"
+                "1": "vier Gleise, das Streckenbild wächst mit",
+                "2": "so hoch wie möglich, mit so vielen Gleisen, wie du willst",
+                "3": "zwei Strecken, alle acht Gleise"
               },
-              "typeHint": "Tabelle mit Zahlfeldern, Zahlfelder für Grenzwerte, Auswahl des Fazits (differenzierbar oder nicht, je nach Seed)",
+              "typeHint": "Knobelbrett: Karten mit Termen als Gleise legen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2912,57 +2912,57 @@ export const klasse11: Book = {
           "blocks": [
             {
               "id": "knobel-k11-gehege",
-              "title": "Gehege am Zaun",
-              "description": "Größtes Gehege mit A′(x) = 0 bestimmen, entdecken, dass in jeder Richtung der halbe Zaun steht, und die Entdeckung auf ein größeres Gehege anwenden.",
+              "title": "Auf gleicher Höhe",
+              "description": "Zwei steigen auf denselben Berg und müssen dabei immer gleich hoch sein.",
               "coverage": "new",
               "levels": {
-                "1": "an der Mauer",
-                "2": "frei mit einem Trennzaun",
-                "3": "frei mit zwei Trennzäunen"
+                "1": "zu zweit auf den Gipfel",
+                "2": "zwei Fahnen an verschiedenen Stellen",
+                "3": "zu dritt auf den Gipfel"
               },
-              "typeHint": "Termfeld (Zielfunktion), Zahlenlücken mit Einheit, Auswahl der Beobachtung, Übertragung als Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-k11-parameter",
-              "title": "Hat Mia recht?",
-              "description": "Einen Parameter so bestimmen, dass der Graph eine waagerechte Tangente hat, und Mias Behauptung zu Hochpunkt oder Tiefpunkt am Vorzeichen von f′ prüfen.",
-              "coverage": "new",
-              "levels": {
-                "1": "ein Parameter, dazu Sattelpunkt und gar keine waagerechte Tangente",
-                "2": "mit quadratischem Glied, auch Sattelpunkte, dazu: wann hilft kein a",
-                "3": "zwei Parameter, dazu die Frage, wann kein a hilft"
-              },
-              "typeHint": "Zahlenlücken, Tabelle mit Lücken, Auswahl (Art des Punktes, Begründung mit Rückmeldung je Option)",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-k11-aussagen",
-              "title": "Graph ohne Rechnen",
-              "description": "Aus der Faktorform ablesen, welche Aussagen stimmen und welcher Graph passt, dann selbst eine Funktion zu Eigenschaften bauen.",
-              "coverage": "new",
-              "levels": {
-                "1": "einfache Faktoren, Funktion dritten Grades bauen",
-                "2": "die doppelte Nullstelle beim Bauen selbst erschließen",
-                "3": "Funktion vierten Grades bauen"
-              },
-              "typeHint": "Mehrfachauswahl, Zahlenlücken",
+              "typeHint": "Knobelbrett: Leute über einen Berg schicken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-wendestelle",
-              "title": "Wo ändert sich die Krümmung?",
-              "description": "Wendestellen an der Ableitung erkennen: am Stausee mit Wertetabelle, dann an Vasen, in die gleichmäßig Wasser fließt.",
+              "title": "Das Lenkrad klemmt",
+              "description": "Ein Auto, das nicht mehr überall hinlenken kann, soll an allen Pfosten vorbei.",
               "coverage": "new",
               "levels": {
-                "1": "Wertetabelle von f′ mit Lücke an der Wendestelle",
-                "2": "Vase zum Graphen von h′ finden",
-                "3": "Graph zur Vase finden und zwei Wendestellen ablesen"
+                "1": "sieben Pfosten, das Auto lenkt nur nach links",
+                "2": "acht Pfosten, ein Wechsel der Lenkrichtung",
+                "3": "eine Rundstrecke mit neun Pfosten"
               },
-              "typeHint": "Tabelle oder Koordinatensystem mit f′ (Anzeige), Zahlenlücken (bei zwei Wendestellen mit Bedingung, verschieden), Auswahl",
+              "typeHint": "Knobelbrett: Straße von Pfosten zu Pfosten bauen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-k11-aussagen",
+              "title": "Wer hat recht?",
+              "description": "Alle behaupten etwas über Graphen, aber nur eine Behauptung stimmt immer.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Behauptungen",
+                "2": "vier Behauptungen",
+                "3": "fünf Behauptungen, Risse erst beim Prüfen"
+              },
+              "typeHint": "Knobelbrett: Graph formen und Behauptungen widerlegen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-k11-parameter",
+              "title": "Das Kippbrett",
+              "description": "Du baust ein welliges Brett, und dann wird gekippt.",
+              "coverage": "new",
+              "levels": {
+                "1": "zweimal kippen, die Zahl der Murmeln zählt",
+                "2": "die tiefste Mulde soll zuerst leer sein",
+                "3": "hin und her kippen, bis alle beisammen sind"
+              },
+              "typeHint": "Knobelbrett: Brett formen, dann rollen die Murmeln",
               "digital": "gut",
               "entwurf": true
             }

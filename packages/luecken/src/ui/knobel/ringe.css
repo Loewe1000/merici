@@ -1,0 +1,15 @@
+/* Durch die Ringe (art „ringe“) */
+.knobel-brettfeld .knb-ringe .knb { --u-max: 130px; } .knb-ringe .knb { width: 100%; }
+.knobel-brettfeld .knb-ringe .knb-svg { cursor: pointer; touch-action: none; }
+.knb-ringe svg text { font-family: var(--mm-font); font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-ringe { --ac-saum: color-mix(in srgb, #8bb7d8 15%, var(--surface)); } .knb-ringe .blatt { fill: color-mix(in srgb, #8bb7d8 15%, var(--surface)); stroke: var(--line); } .knb-ringe .lot { stroke: #b87f12; stroke-width: 1.5; stroke-dasharray: 3 4; opacity: .8; }
+.knb-ringe .graph { fill: none; stroke: var(--draw-1); stroke-width: 3.4; stroke-linejoin: round; } .knb-ringe .alt { fill: none; stroke: var(--muted); stroke-width: 2.4; opacity: .5; }
+.knb-ringe .rohr { stroke: color-mix(in srgb, var(--ink) 62%, var(--surface)); stroke-width: 5; stroke-linecap: round; } .knb-ringe .pfeil { fill: none; stroke: var(--ink); stroke-width: 2; }
+.knb-ringe .hinten, .knb-ringe .vorn { fill: none; stroke: #e0a01b; stroke-width: 4.2; } .knb-ringe .hinten { stroke: #a87210; } .knb-ringe .stange.blass { opacity: .45; }
+.knb-ringe .ball { fill: #c8433a; stroke: #7c1f18; stroke-width: 1.4; }
+.knb-ringe .nagel { color: var(--surface); } .knb-ringe .nagel circle { fill: var(--ink); }
+.knb-ringe .treffer path { stroke: var(--knb-rot); stroke-width: 1.2; stroke-dasharray: 2 3; } .knb-ringe .treffer circle { fill: var(--knb-rot); stroke: var(--surface); stroke-width: 1.5; } .knb-ringe .treffer rect { fill: var(--surface); stroke: var(--knb-rot); stroke-width: 1.3; } .knb-ringe .treffer text { fill: var(--ink); }
+.knb-ringe .treffer.gut path, .knb-ringe .treffer.gut rect { stroke: var(--knb-gruen); } .knb-ringe .treffer.gut circle { fill: var(--knb-gruen); }
+.ri-term { flex: none; height: 42px; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 1.12rem; white-space: nowrap; } .ri-term.n4 { font-size: 1rem; }
+.knb-lesen .ri-term { height: auto; padding-bottom: 6px; }
+@media (min-width: 1500px) and (min-height: 900px) { .ri-term, .ri-term.n4 { font-size: 1.7rem; } }

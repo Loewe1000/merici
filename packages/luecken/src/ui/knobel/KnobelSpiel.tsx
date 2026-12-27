@@ -258,7 +258,7 @@ export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onRes
   }, []);
 
   // Pause, „Aufhören?“, „Aufgabe melden“
-  const tippText = (nr: number) => (nr === 3 ? raetsel.tippJeLoesung?.[tippZu]?.tipp : undefined) ?? tipps[nr - 1];
+  const tippText = (nr: number) => (nr === 3 ? raetsel.tippJeLoesung?.[raetsel.tippFolgt ? naechsteLoesung(raetsel, stand) : tippZu]?.tipp : undefined) ?? tipps[nr - 1];
   const jetzt = useRef({ stand, versuche, offen, fertig, meldung });
   jetzt.current = { stand, versuche, offen, fertig, meldung };
   useEffect(() => {

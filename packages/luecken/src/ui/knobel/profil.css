@@ -1,0 +1,4 @@
+/* Zeile unter Brettern mit einer Höhe je Spalte (ProfilTeile.tsx) */
+.knb-profilanfang { margin: 0; color: var(--muted); font-size: 1rem; font-weight: 600; text-align: center; }
+.knb-profilleiste .wo { min-width: 92px; font-size: 1.02rem; font-family: inherit; font-weight: 700; } .knb-profilleiste .wo small { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.knb-pschloss path { fill: none; stroke: currentColor; stroke-width: 1.7; } .knb-pschloss rect { fill: currentColor; }

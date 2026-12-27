@@ -1,0 +1,21 @@
+/* Parabel mit vier Knöpfen lenken (art „lenken“) */
+.knobel-brettfeld .knb-lenkfeld .knb { --u-max: 130px; }
+.lk-ganz { display: flex; gap: calc(var(--u) * .2); align-items: stretch; }
+.knb-lenkfeld .knb-svg { flex: none; }
+.knb-lenkfeld svg text { font-family: var(--mm-font); font-size: 11.5px; text-anchor: middle; dominant-baseline: central; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.knb-lenkfeld .grund { fill: var(--surface); stroke: var(--line); } .knb-lenkfeld .gitter path { stroke: var(--draw-grid); stroke-width: 1; } .knb-lenkfeld .achsen { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.knb-lenkfeld .parabel { fill: none; stroke: var(--draw-1); stroke-width: 3; stroke-linecap: round; } .knb-lenkfeld .parabel.da { stroke: var(--knb-gruen); }
+.knb-lenkfeld .bogen { fill: none; stroke: var(--draw-2); stroke-width: 2; stroke-dasharray: 6 5; }
+.knb-lenkfeld .spur circle { fill: var(--draw-1-text); }
+.knb-lenkfeld .dorn { fill: var(--knb-rot); stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; }
+.muenze circle { fill: #f2c14b; stroke: #8a5f0a; stroke-width: 1.6; } .muenze .innen { fill: none; stroke-width: 1; } .muenze path { fill: none; stroke: #6d4a05; stroke-width: 2.2; stroke-linecap: round; }
+.muenze.weg circle { fill: var(--surface); fill-opacity: .7; stroke: var(--line-strong); stroke-dasharray: 3 2.6; } .muenze .haken { stroke: var(--knb-gruen); stroke-width: 2.6; stroke-linejoin: round; }
+.knb-lenkfeld .rad circle { fill: color-mix(in srgb, var(--surface) 55%, transparent); stroke: var(--ink); stroke-width: 2.6; } .knb-lenkfeld .rad path { stroke: var(--ink); stroke-width: 2.4; } .knb-lenkfeld .rad .nabe { fill: var(--ink); stroke: none; }
+.knb-lenkfeld .rad.da circle:first-child { stroke: var(--knb-gruen); }
+.lk-seite { display: flex; flex-direction: column; justify-content: space-between; }
+.lk-term { margin: 0; display: flex; flex-direction: column; gap: calc(var(--k) * 6); padding-top: calc(var(--k) * 8); font-size: calc(var(--k) * 18); line-height: 1.15; white-space: nowrap; color: var(--ink); }
+.lk-kasse { margin: 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: calc(var(--k) * 4); } .lk-kasse svg { width: calc(var(--k) * 25); height: calc(var(--k) * 25); }
+.lk-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--k) * 8); } .lk-knoepfe.aus { visibility: hidden; }
+.knb-karte.lk-knopf { width: 100%; min-width: 0; height: calc(var(--k) * 62); margin: 0; border-radius: calc(var(--k) * 11); font-size: calc(var(--k) * 16.5); font-weight: 400; white-space: nowrap; }
+.lk-knopf::after { inset: 0 !important; }
+.knb-lesen .lk-knoepfe { display: none; }
