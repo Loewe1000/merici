@@ -1,0 +1,21 @@
+/* Graph durch Griffe, der zwei Glocken treffen soll (art „glocken“) */
+.knobel-brettfeld .knb-glocken .knb { --u-max: 130px; } .knb-glocken .knb { width: 100%; }
+.knobel-brettfeld .knb-glocken .knb-svg { cursor: ns-resize; touch-action: none; }
+.knb-glocken text { font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; fill: var(--muted); pointer-events: none; }
+.knb-glocken .zahlen text { font-size: 12.5px; }
+.knb-glocken .grund { fill: var(--surface); stroke: var(--line); } .knb-glocken .gitter path { stroke: var(--draw-grid); } .knb-glocken .achse { stroke: var(--muted); stroke-width: 1.6; }
+.knb-glocken .spalte { fill: var(--accent); opacity: .13; }
+.knb-glocken .gleis path { stroke: var(--line-strong, var(--line)); stroke-width: 5; stroke-linecap: round; } .knb-glocken .gleis .rast { stroke-width: 1.8; }
+.knb-glocken .graph { fill: none; stroke: var(--draw-1); stroke-width: 3.4; stroke-linejoin: round; }
+.knb-glocken .griffknopf circle { fill: var(--draw-1-text); stroke: var(--surface); stroke-width: 2.4; } .knb-glocken .griffknopf text { fill: var(--surface); font-size: 14px; }
+.knb-glocken .griffknopf.gewaehlt circle { stroke: var(--accent); stroke-width: 3.4; }
+.knb-glocken .seil { stroke: color-mix(in srgb, #a5794a 80%, var(--ink)); stroke-width: 1.8; stroke-dasharray: 5 2; }
+.knb-glocken .koerper > path { fill: #eeb83c; stroke: #7a5a10; stroke-width: 1.5; stroke-linejoin: round; } .knb-glocken .koerper .oese { fill: none; } .knb-glocken .kloeppel { fill: #7a5a10; } .knb-glocken .koerper .ziel { fill: #4d3806; }
+.knb-glocken .klang { fill: none; stroke: var(--knb-gruen); stroke-width: 2.4; stroke-linecap: round; }
+.knb-glocken .laeutet .koerper { transform-origin: 0 -13px; animation: knb-laeuten .9s ease-in-out 2; }
+@keyframes knb-laeuten { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 50% { transform: rotate(-14deg); } 80% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .knb-glocken .laeutet .koerper { animation: none; } }
+.knb-glocken .luecke { stroke: var(--knb-rot); stroke-width: 3; stroke-dasharray: 5 4; } .knb-glocken .gemeint .koerper > path:first-of-type { stroke: var(--knb-rot); stroke-width: 2.6; }
+.knb-glocken .stelle { fill: var(--surface); stroke: var(--draw-1); stroke-width: 2.6; } .knb-glocken .perle { fill: var(--accent); stroke: var(--surface); stroke-width: 1.6; }
+.knb-glocken .draussen path { fill: var(--draw-1); } .knb-glocken .draussen rect { fill: var(--surface); stroke: var(--draw-1); stroke-width: 1.4; } .knb-glocken .draussen { color: var(--draw-1-text); } .knb-glocken .draussen text { fill: currentColor; }
+.knobel-brettfeld .knb-glocken { user-select: none; -webkit-user-select: none; }

@@ -1,0 +1,17 @@
+/* Koffer im Scanner (art „scanner“) */
+.knobel-brettfeld .knb-scanner { --u-max: 120px; }
+.knb-scanner .knb-svg { flex: none; touch-action: none; cursor: pointer; }
+.knb-scanner svg text { font-family: var(--mm-font); font-size: 15px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; } .knb-scanner svg .klein { font-size: 12.5px; }
+.knb-scanner .koffer { fill: color-mix(in srgb, var(--ink) 26%, var(--surface)); }
+.knb-scanner .fach rect { fill: var(--surface); } .knb-scanner .fach { outline-offset: -3px; } .knb-scanner .fach:focus:not(:focus-visible) { outline: none; }
+.knb-scanner .fach.rot rect { fill: color-mix(in srgb, var(--knb-rot) 20%, var(--surface)); stroke: var(--knb-rot); stroke-width: 3; } .knb-scanner .schraffur { fill: none; stroke: var(--knb-rot); stroke-width: 2; opacity: .5; }
+.knb-scanner .ecke { fill: var(--accent); }
+.knb-scanner .kugel circle { fill: #5b6b7d; stroke: #2e3947; stroke-width: 1.4; } .knb-scanner .kugel .glanz { fill: #fff; stroke: none; opacity: .75; } .knb-scanner .kugel { animation: knb-voll .16s ease-out; transform-box: fill-box; transform-origin: center; }
+.knb-scanner .weg { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 4 4; }
+.knb-scanner .strahl { stroke-width: 3; stroke-linecap: round; opacity: .55; pointer-events: none; } .knb-scanner .strahl.mehr { stroke: var(--accent-2); } .knb-scanner .strahl.weniger { stroke: var(--draw-1); stroke-dasharray: 7 6; } .knb-scanner .strahl.zeigt { stroke: var(--ink); stroke-width: 5; opacity: .5; }
+.knb-scanner .scan { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; opacity: .8; }
+.knb-scanner .lampe circle { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.8; } .knb-scanner .lampe.zeigt circle { stroke: var(--ink); stroke-width: 3; }
+.knb-scanner .lampe.mehr circle { fill: var(--accent-2-strong, #993c1d); stroke: none; } .knb-scanner .lampe.weniger circle { fill: var(--draw-1-text); stroke: none; } .knb-scanner .lampe:is(.mehr, .weniger) text { fill: var(--surface); }
+.knb-scanner .lampe.still circle { stroke: var(--knb-gruen); fill: color-mix(in srgb, var(--knb-gruen) 16%, var(--surface)); } .knb-scanner .lampe path { fill: none; stroke: var(--knb-gruen); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-text { flex: none; margin: 0; display: flex; align-items: center; justify-content: center; gap: 1.6em; font-size: max(1rem, calc(var(--u) * .34)); font-weight: 600; color: var(--muted); white-space: nowrap; } .sc-text.ruht { visibility: hidden; }
+.knb-lesen .sc-text { display: none; }

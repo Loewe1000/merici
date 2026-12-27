@@ -1,0 +1,14 @@
+/* Karten machen nacheinander etwas mit x (art „gipfel“) */
+.knobel-brettfeld .knb-gipfel { --u-max: 124px; } .knb-gipfel > * { flex: none; }
+.knb-gipfel svg text { font-family: var(--font, inherit); font-size: 12px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-gipfel .grund { fill: var(--surface); stroke: var(--line); } .knb-gipfel .gitter path { stroke: var(--draw-grid); stroke-width: .8; opacity: .8; } .knb-gipfel .achse { fill: none; stroke: var(--ink); stroke-width: 1.3; opacity: .75; }
+.knb-gipfel svg .zahl { font-family: var(--mm-font); fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; } .knb-gipfel svg .zahl.hoch { text-anchor: end; }
+.knb-gipfel .kurve { fill: none; stroke: var(--draw-1); stroke-width: 2.8; stroke-linejoin: round; }
+.knb-gipfel .gipfel circle { fill: var(--draw-2); stroke: var(--surface); stroke-width: 1.2; } .knb-gipfel .fahne { fill: var(--draw-2); stroke: var(--draw-2); stroke-width: 1.8; stroke-linejoin: round; }
+.knb-gipfel svg .gipfel text { font-family: var(--mm-font); font-size: 13px; paint-order: stroke; stroke: var(--surface); stroke-width: 7px; stroke-linejoin: round; }
+.knb-gipfel .tal { fill: var(--surface); stroke: var(--draw-1); stroke-width: 2; }
+.gpf-zeile { display: flex; align-items: center; gap: calc(var(--u) * .1); } .gpf-zahl { flex: none; box-sizing: border-box; width: calc(var(--u) * 1.85); padding: calc(var(--u) * .07) 0; text-align: center; font-size: calc(var(--u) * .35); font-weight: 600; border-radius: calc(var(--u) * .2); background: var(--surface); border: 1px solid var(--line-strong); } .gpf-zahl b { display: inline-block; min-width: .7em; }
+.gpf-term { flex: 1; min-width: 0; display: grid; place-items: center; white-space: nowrap; color: var(--ink); }
+.knb-gipfel .krr-reihe { padding-bottom: calc(var(--u) * .25); }
+.knb-gipfel .krr { font-size: calc(var(--u) * .42); } .knb-gipfel.sieben .krr { font-size: calc(var(--u) * .385); }
+.knb-gipfel .skr-platz.jetzt { outline: calc(var(--u) * .07) solid var(--accent); }

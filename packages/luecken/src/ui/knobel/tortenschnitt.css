@@ -1,0 +1,20 @@
+/* Torte teilen nach drei Geschmackskurven (art „tortenschnitt“) */
+.knobel-brettfeld .knb-tortenschnitt .knb { --u-max: 130px; } .knb-tortenschnitt .knb { width: 100%; }
+.knobel-brettfeld .knb-tortenschnitt .knb-svg { cursor: pointer; touch-action: none; overflow: visible; }
+.knb-tortenschnitt { --p0: var(--draw-1); --p1: var(--draw-2); --p2: var(--draw-3); }
+.knb-tortenschnitt .p0 { --p: var(--p0); --ptext: var(--draw-1-text); } .knb-tortenschnitt .p1 { --p: var(--p1); --ptext: var(--draw-2-text); } .knb-tortenschnitt .p2 { --p: var(--p2); --ptext: var(--draw-3-text); }
+.knb-tortenschnitt .m0 { stroke: var(--p0); stroke-width: 2.4; } .knb-tortenschnitt .m1 { fill: var(--p1); } .knb-tortenschnitt .m2 { stroke: var(--p2); stroke-width: 1.7; }
+.knb-tortenschnitt text { pointer-events: none; dominant-baseline: central; fill: var(--ink); font-weight: 650; font-size: 14px; }
+.knb-tortenschnitt .platte { fill: var(--line-strong, var(--line)); } .knb-tortenschnitt .boden { fill: #e3b878; } .knb-tortenschnitt .creme { stroke: #fff6e4; stroke-width: 3; } .knb-tortenschnitt .guss { fill: #7b4a2e; }
+.knb-tortenschnitt .kirsche { fill: #c8323c; } .knb-tortenschnitt .beere { fill: #4a5ca8; } .knb-tortenschnitt .blatt { fill: #5f9a48; }
+.knb-tortenschnitt .schild text { text-anchor: middle; } .knb-tortenschnitt .karte { fill: var(--surface); stroke: var(--p, var(--line-strong)); stroke-width: 2; } .knb-tortenschnitt .px .karte { stroke-dasharray: 5 4; } .knb-tortenschnitt .px text { fill: var(--muted); font-size: 18px; }
+.knb-tortenschnitt .faden { stroke: var(--p, var(--line-strong)); stroke-width: 2; fill: none; } .knb-tortenschnitt .decke { fill: var(--surface); }
+.knb-tortenschnitt .kasten { stroke: var(--draw-grid); fill: none; } .knb-tortenschnitt .flaeche { fill: var(--draw-aux-fill); opacity: .62; } .knb-tortenschnitt .meins path:first-child { fill: color-mix(in srgb, var(--p) 30%, var(--surface)); }
+.knb-tortenschnitt .kurve { fill: none; stroke: var(--p); stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; }
+.knb-tortenschnitt .name text { fill: var(--ptext); } .knb-tortenschnitt .name .summe { text-anchor: end; fill: var(--ink); font-size: 13px; } .knb-tortenschnitt .gemeint .summe { fill: var(--knb-rot); }
+.knb-tortenschnitt .wert rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); } .knb-tortenschnitt .wert text { font-family: var(--mm-font); font-weight: 400; font-size: 13px; text-anchor: middle; } .knb-tortenschnitt .wert.eigen rect { stroke: var(--p); stroke-width: 2.2; }
+.knb-tortenschnitt .gesicht circle { fill: #f4d06a; stroke: #7a5a10; stroke-width: 1.2; } .knb-tortenschnitt .gesicht path { fill: none; stroke: #4d3806; stroke-width: 1.7; stroke-linecap: round; } .knb-tortenschnitt .gesicht.traurig circle { stroke: var(--knb-rot); stroke-width: 2.2; } .knb-tortenschnitt .gesicht.froh circle { stroke: var(--knb-gruen); stroke-width: 2.2; }
+.knb-tortenschnitt .schnitt .hof { stroke: var(--surface); stroke-width: 5; } .knb-tortenschnitt .schnitt .linie { stroke: var(--ink); stroke-width: 2.2; } .knb-tortenschnitt .schnitt circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; } .knb-tortenschnitt .schnitt .pfeile { fill: var(--ink); }
+.knb-tortenschnitt .schnitt.gewaehlt .linie, .knb-tortenschnitt .schnitt.gewaehlt circle { stroke: var(--accent); stroke-width: 3.2; } .knb-tortenschnitt .schnitt.gewaehlt .pfeile { fill: var(--accent); }
+.ts-anfang { color: var(--muted); font-size: 1rem; font-weight: 600; } .ts-leiste .wo { min-width: 92px; font-size: 1.02rem; font-family: inherit; font-weight: 700; } .ts-leiste .wo small { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); } .knb-schieber .ts-dazu { margin-left: 8px; }
+.knobel-brettfeld .knb-tortenschnitt { user-select: none; -webkit-user-select: none; }

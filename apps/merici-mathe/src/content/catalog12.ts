@@ -518,58 +518,58 @@ export const klasse12: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-qlgs-dritte",
-              "title": "Die dritte Gleichung entscheidet",
-              "description": "In der letzten Gleichung fehlen zwei Zahlen. Erst vermuten, dann Paare bauen: keine, genau eine oder unendlich viele Lösungen.",
+              "id": "knobel-qlgs-legierung",
+              "title": "Halb und halb",
+              "description": "Aus drei Töpfen soll ein genauer Farbton entstehen, aber du kannst immer nur halb und halb mischen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Gleichungen mit x und y (zwei Geraden)",
-                "2": "drei Gleichungen, III passt zu I und II mit kleinen Vielfachen",
-                "3": "drei Gleichungen, III passt zu I und II mit größeren und negativen Vielfachen"
+                "1": "ein Farbton, drei Mischungen",
+                "2": "ein Farbton, vier Mischungen",
+                "3": "zwei Farbtöne, zusammen fünf Mischungen"
               },
-              "typeHint": "Zahlenlücke in der Formel mit Bedingung (jede passende Zahl zählt, bei „keine Lösung“ zwei verschiedene), Zahlfelder, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Töpfe in einem Farbdreieck antippen und mischen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qlgs-parabel",
-              "title": "Spurensuche am Wasserstrahl",
-              "description": "Von einem Wasserstrahl ist nur ein Stück erhalten. Landestelle vermuten, Parabel rekonstruieren herausfinden, welche Angabe nichts Neues bringt, und welche den Strahl festlegt.",
+              "title": "Zwei Glocken",
+              "description": "An wenigen Griffen hängt eine ganze Parabel, und ihre Enden schlagen viel weiter aus als die Griffe.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Punkte gleicher Höhe und der höchste Punkt",
-                "2": "zwei Punkte gleicher Höhe und ein dritter Punkt",
-                "3": "zwei Punkte gleicher Höhe und die Steigung in einem Punkt"
+                "1": "drei Griffe, jeder schiebt die Enden um ganze Kästchen",
+                "2": "drei Griffe, und die Enden schlagen stark aus",
+                "3": "vier Griffe, ein Graph dritten Grades"
               },
-              "typeHint": "Zahlfeld für die Mitte bzw. die zweite Nullstelle, Termfeld (jede gleichwertige Form), Zahlenpaare mit Bedingung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-qlgs-legierung",
-              "title": "Wie viel Schrott passt hinein?",
-              "description": "Drei Metallsorten, zwei Bedingungen: verschiedene Mischungen finden und dann möglichst viel von der Schrottsorte unterbringen.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Mischungen und die größte Schrottmenge",
-                "2": "zusätzlich die Mischung an der Grenze",
-                "3": "zusätzlich die billigste Mischung bei gegebenen Preisen"
-              },
-              "typeHint": "Zahlfelder mit Einheit, Zahlenlücken mit Bedingung (Menge der dritten Sorte, zwei verschiedene)",
+              "typeHint": "Knobelbrett: Griffe an einem Graphen ziehen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qlgs-raetsel",
-              "title": "Summen im Kreis",
-              "description": "Nachbarn im Kreis verraten nur die Summe ihrer Zahlen. Wann lassen sich alle Zahlen zurückholen, wann gibt es viele oder keine Lösung?",
+              "title": "Am Scanner vorbei",
+              "description": "Eine Kugel muss verschwinden, und der Scanner darf nichts merken.",
               "coverage": "new",
               "levels": {
-                "1": "3 und 4 Personen",
-                "2": "5 und 4 Personen, fehlende Summe",
-                "3": "6 Personen und eine allgemeine Regel"
+                "1": "Zeilen und Spalten werden gezählt",
+                "2": "dazu kommt eine schräge Richtung",
+                "3": "vier Richtungen auf einmal"
               },
-              "typeHint": "Zahlfelder (Minus-Taste)",
+              "typeHint": "Knobelbrett: Kugeln in Fächer legen und herausnehmen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qlgs-dritte",
+              "title": "Spielverderber",
+              "description": "Du und der Computer füllt die Lücken in einem Gleichungssystem, und du sorgst dafür, dass er am Ende nicht bekommt, was er will.",
+              "coverage": "new",
+              "levels": {
+                "1": "du setzt nur Nullen",
+                "2": "keine Null mehr, dafür setzt du die letzte Zahl",
+                "3": "vier Gleichungen mit vier Variablen"
+              },
+              "typeHint": "Knobelbrett: Gleichungssystem mit Lücken, abwechselnd gegen den Computer füllen",
               "digital": "gut",
               "entwurf": true
             }
@@ -1583,58 +1583,58 @@ export const klasse12: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-qwachs-verdopplung",
-              "title": "Wie lange, bis es sich verdoppelt?",
-              "description": "Verdopplungszeiten erforschen, die Konstante in p · T entdecken, eine eigene Faustregel aufstellen und anwenden.",
-              "coverage": "new",
-              "levels": {
-                "1": "verdoppeln: eigene Faustregel finden und umgekehrt nutzen",
-                "2": "verdreifachen: eigene Faustregel finden und umgekehrt nutzen",
-                "3": "woher die 70 kommt: p immer kleiner"
-              },
-              "typeHint": "Zahlfelder mit Rundung (Taschenrechner), Auswahl im Satz, Auswahl der Begründung",
-              "digital": "gut (WTR)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-qwachs-glocke",
-              "title": "Der Gipfel ohne Rechnen",
-              "description": "An Graphen von c · xⁿ · e^(−kx) die Gipfelstellen ablesen, ein Muster vorhersagen, mit der Ableitung beweisen und selbst passende Zahlen wählen.",
-              "coverage": "new",
-              "levels": {
-                "1": "k = 0,5",
-                "2": "k = 2",
-                "3": "k unbekannt, aus den Graphen bestimmen"
-              },
-              "typeHint": "Termfeld mit e-Taste (jede gleichwertige Form), Zahlfelder (x-Wert, y-Wert gerundet mit Rechner), Auswahl der Begründung",
-              "digital": "gut (WTR)",
-              "entwurf": true
-            },
-            {
               "id": "knobel-qwachs-modell",
-              "title": "Wer behält recht?",
-              "description": "Wenige Messwerte, mehrere Meinungen: Voraussagen geben, eigene Regeln bauen und herausfinden, wann eine Messung entscheidet.",
+              "title": "Petri Heil",
+              "description": "Über mehrere Jahre möglichst viele Karpfen angeln, ohne den Teich zu ruinieren.",
               "coverage": "new",
               "levels": {
-                "1": "exponentiell gegen gleichmäßig: wann entscheidet eine Messung?",
-                "2": "nur zwei Werte: gleichmäßig, exponentiell oder begrenzt",
-                "3": "drei Werte, eigene Regel und entscheidende Messung"
+                "1": "ein kleiner Bestand, am Ende darf alles raus",
+                "2": "am Ende muss der Teich wieder so voll sein wie am Anfang",
+                "3": "nur dreimal angeln, die Jahre suchst du aus"
               },
-              "typeHint": "Tabelle und Punktdiagramm, Zahlfelder, Zahlenpaare mit Bedingung, Auswahl mit Rückmeldung je falscher Option",
+              "typeHint": "Knobelbrett: Fang für jedes Jahr einstellen, der Teich wächst mit",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qwachs-dgl",
-              "title": "Wie die Funktion, so die Ableitung",
-              "description": "Funktionen zu f′ = k · f (und mit Zusatzzahl) finden, auch die unscheinbare Lösung, und zeigen, dass es keine anderen gibt.",
+              "title": "Heiße Kartoffeln",
+              "description": "Den Ofen so an- und ausschalten, dass die richtige Kartoffel am Ende am heißesten ist.",
               "coverage": "new",
               "levels": {
-                "1": "f′ = f",
-                "2": "f′ = k · f",
-                "3": "f′ = k · f plus eine Zahl"
+                "1": "die große soll am heißesten sein",
+                "2": "die mittlere soll am heißesten sein",
+                "3": "erst die große, später die mittlere"
               },
-              "typeHint": "Termfeld mit e-Taste, Zahlfeld, Auswahl der Folgerung",
+              "typeHint": "Knobelbrett: Ofen je Abschnitt an- oder ausschalten, dann laufen die Temperaturkurven durch",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qwachs-verdopplung",
+              "title": "Die Rutschpartie",
+              "description": "Vom Graphen auf der Tangente hinunterrutschen, bis man genau am Ziel landet.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Rutschen, ein Ziel",
+                "2": "sechs Rutschen, auch durch negative Zahlen",
+                "3": "zwei Kinder, dieselben Rutschen"
+              },
+              "typeHint": "Knobelbrett: Karten mit Funktionstermen in eine Reihe legen, dann rutschen die Kinder durch",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qwachs-glocke",
+              "title": "Gipfelstürmer",
+              "description": "Karten so hintereinanderlegen, dass ein Graph mit den gewünschten Gipfeln entsteht.",
+              "coverage": "new",
+              "levels": {
+                "1": "genau zwei Gipfel",
+                "2": "so viele Gipfel wie möglich",
+                "3": "drei Gipfel, alle gleich hoch"
+              },
+              "typeHint": "Knobelbrett: Karten in eine Reihe legen, der Graph entsteht Karte für Karte",
               "digital": "gut",
               "entwurf": true
             }
@@ -2493,71 +2493,71 @@ export const klasse12: Book = {
           "blocks": [
             {
               "id": "knobel-qint-weg",
-              "title": "Wann holt B den A ein?",
-              "description": "Zwei Fahrzeuge im Geschwindigkeitsdiagramm: Einholzeit vermuten, größten Vorsprung und Einholzeit über Flächen bestimmen.",
+              "title": "Der Fahrtenschreiber",
+              "description": "Du kennst nur das Tempo eines Autos und sollst sagen, wo es gefahren ist.",
               "coverage": "new",
               "levels": {
-                "1": "B wird gleichmäßig schneller",
-                "2": "B beschleunigt und fährt dann gleichmäßig",
-                "3": "B startet verspätet"
+                "1": "der Start ist bekannt",
+                "2": "niemand weiß, wo die Fahrt begann",
+                "3": "ohne Start und ohne Maßstab"
               },
-              "typeHint": "Koordinatensystem als Anzeige (Linienzug, gefärbte Flächen), Zahlfelder mit Einheit (Minus-Taste), Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Kreuzungen auf einem Stadtplan antippen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qint-gleich",
-              "title": "Gleiches Integral, ganz anderer Graph",
-              "description": "Zu einer Konstanten andere Funktionen mit demselben Integral bauen: Treppen mit lauter verschiedenen Stufen, Geraden und Parabeln, und entdecken, was sie gemeinsam haben.",
+              "title": "Das größte Stück",
+              "description": "Drei Leute teilen eine Torte, und am Ende findet jeder, er habe viel mehr als ein Drittel bekommen.",
               "coverage": "new",
               "levels": {
-                "1": "Treppe mit möglichst hoher niedrigster Stufe",
-                "2": "Geraden: ein gemeinsamer Punkt",
-                "3": "Parabeln: zwei gemeinsame Punkte"
+                "1": "jeder soll mindestens die halbe Torte bekommen",
+                "2": "niemand soll neidisch sein",
+                "3": "mehr Schnitte, und jeder will deutlich mehr als die Hälfte"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (Summe der Höhen, alle verschieden, bei „Integral 0“ nie 0), Zahlfeld, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-qint-bilanz",
-              "title": "Schiebe die Grenze, bis die Bilanz 0 ist",
-              "description": "Die rechte Integrationsgrenze finden, bei der das Integral 0 ist, vorher an den Flächen abschätzen, den Flächeninhalt vergleichen und Intervalle mit Integral 0 suchen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Grenze und Flächeninhalt bei x² − c, Muster auf eine neue Funktion übertragen",
-                "2": "zusätzlich symmetrische Intervalle bei x³ − a²x",
-                "3": "zusätzlich ein nicht symmetrisches Intervall mit Integral 0"
-              },
-              "typeHint": "Koordinatensystem mit gefärbten Flächen (Anzeige), Zahlfelder (Minus-Taste), Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Schnitte ziehen und Stücke verteilen, Flächen unter Kurven zählen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qint-stamm",
-              "title": "Was sagt der Graph von f über F?",
-              "description": "Am Graphen von f ablesen, wo eine Stammfunktion F Hochpunkte, Tiefpunkte und Wendepunkte hat, die größte Stelle vermuten und durch Flächenvergleich finden, dann rückwärts denken.",
+              "title": "Drei Tasten",
+              "description": "Ein Taschenrechner mit nur drei Tasten soll aus einer Funktion eine andere machen.",
               "coverage": "new",
               "levels": {
-                "1": "Parabel, dazu die Stelle mit demselben Wert von F",
-                "2": "Kurve dritten Grades, dazu die Anzahl der Nullstellen einer Stammfunktion",
-                "3": "doppelte Nullstelle (Terrassenpunkt), dazu Umkehrfrage oder Anzahl der Nullstellen"
+                "1": "ein Summand, vier oder fünf Schritte",
+                "2": "ein Summand muss verschwinden",
+                "3": "mehrere Summanden, die verschieden wachsen sollen"
               },
-              "typeHint": "Koordinatensystem (Anzeige), Tabelle mit Auswahl je Zeile mit gezielter Rückmeldung je falscher Option, Zahlfeld, Auswahl",
+              "typeHint": "Knobelbrett: ableiten, Stammfunktion bilden oder mit x malnehmen, bis die Zielfunktion dasteht",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qint-bilanz",
+              "title": "Das Wehr",
+              "description": "Mal fließt viel, mal wenig Wasser in den See, und du darfst das Wehr kaum anfassen.",
+              "coverage": "new",
+              "levels": {
+                "1": "acht Monate, einmal umstellen",
+                "2": "zehn Monate, zweimal umstellen, der Stand kommt erst am Ende",
+                "3": "ein ganzes Jahr, und am Ende ist der See wie am Anfang"
+              },
+              "typeHint": "Knobelbrett: Umstellungen auf einem Zeitstrahl setzen, Abfluss einstellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qint-kegel",
-              "title": "Das halb volle Glas",
-              "description": "Kegelförmiges Glas: Anteil bei halber Höhe vermuten, mit dem Rotationsintegral nachrechnen und die Höhe für halbes Volumen bestimmen.",
+              "title": "Auf der Drehbank",
+              "description": "Eine Blechplatte so zersägen, dass beide Stücke beim Drehen um eine Achse genau gleich viel Rauminhalt ergeben.",
               "coverage": "new",
               "levels": {
-                "1": "halbe Höhe und halbes Volumen",
-                "2": "andere Füllhöhe und ein Viertel des Volumens",
-                "3": "zusätzlich Vergleich mit einer Schale"
+                "1": "eine Achse, ein großes und ein kleines Stück",
+                "2": "beide Achsen zugleich",
+                "3": "beide Achsen, größere Platten"
               },
-              "typeHint": "Zahlfelder (Faktor vor π, Dezimalzahlen), Koordinatensystem als Anzeige",
+              "typeHint": "Knobelbrett: Platte in zwei Farben teilen, dann drehen sich die Stücke zu Körpern",
               "digital": "gut",
               "level": "eA",
               "entwurf": true
@@ -3036,61 +3036,61 @@ export const klasse12: Book = {
           "blocks": [
             {
               "id": "knobel-qschar-knick",
-              "title": "Glatter Übergang",
-              "description": "Rutsche und Achterbahn: das fehlende Bahnstück so bauen, dass es ohne Sprung und ohne Knick anschließt. Erst vermuten, dann zeichnen und rechnen.",
+              "title": "Bitte anschnallen",
+              "description": "Eine holprige Bahn mit wenigen Änderungen sanft machen.",
               "coverage": "new",
               "levels": {
-                "1": "gerades Stück an eine Parabel-Rutsche zeichnen und den Bodenpunkt finden",
-                "2": "Parabelstück von Ü zum Zielpunkt Z zeichnen und angeben",
-                "3": "Parabelstück mit zwei glatten Übergängen (Hügel und Rampe)"
+                "1": "eine Bahn, die sich aufschaukelt",
+                "2": "eine Stütze hat ein Schloss",
+                "3": "neun Stützen, noch sanfter"
               },
-              "typeHint": "Vermutung ohne Wertung, Gerade oder Parabel im Koordinatensystem zeichnen, Zahlfeld, Termfeld, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Stützen einer Bahn höher oder tiefer ziehen",
               "digital": "gut",
               "level": "eA",
               "entwurf": true
             },
             {
               "id": "knobel-qschar-extrema",
-              "title": "Für welches t gibt es Extrempunkte?",
-              "description": "Die Grenze finden, an der bei einer Schar die Buckel verschwinden: erst vermuten, mit einem Regler suchen, dann alle passenden t genau angeben.",
+              "title": "Das rohe Ei",
+              "description": "Ein Ei von einem Tal ins andere bringen, ohne dass es je rollt.",
               "coverage": "new",
               "levels": {
-                "1": "f_t(x) = x³ + 3k·x² + t·x, auch positive t haben zwei Extrempunkte, die Mitte zwischen ihnen bleibt fest",
-                "2": "f_t(x) = x³ + t·x² + 3k²·x, eine Grenze mit dem Regler suchen, die zweite vorhersagen, Stellen der neuen Buckel",
-                "3": "Grad 4 mit drei Extrempunkten, Stelle der neuen Buckel und einer Ausnahme bei t = 0"
+                "1": "ein Graph, der bei b = 0 symmetrisch ist",
+                "2": "ein schiefer Graph, begrenzte Züge",
+                "3": "bis zu drei Täler"
               },
-              "typeHint": "Vermutung ohne Wertung, Schieberegler am Graphen, Vergleichszeichen wählen und Grenze eintippen, Auswahl der Begründung",
-              "digital": "gut",
-              "level": "eA",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-qschar-ortskurve",
-              "title": "Alle Gipfel auf einer Kurve",
-              "description": "Feuerwerk: Die Gipfel einer Parabelschar liegen auf einer Kurve. Diese Kurve finden, zeichnen und umgekehrt eine Schar zu einer vorgegebenen Kurve oder Geraden bauen.",
-              "coverage": "new",
-              "levels": {
-                "1": "drei Raketen im Bild ohne den tiefsten Gipfel, Ortskurve zeichnen und angeben, Gipfel einer fernen Rakete",
-                "2": "zweites Feuerwerk mit anderen Bahnen und derselben Gipfelkurve",
-                "3": "Gipfel auf einer Geraden durch zwei Punkte, dann die zwei Raketen durch einen Ballon finden"
-              },
-              "typeHint": "Vermutung ohne Wertung, Bild mit drei Bahnen, Parabel zeichnen, Termfeld, Zahlfelder",
+              "typeHint": "Knobelbrett: a und b schrittweise ändern, der Graph verformt sich",
               "digital": "gut",
               "level": "eA",
               "entwurf": true
             },
             {
               "id": "knobel-qschar-residuen",
-              "title": "Welche Gerade lügt?",
-              "description": "Drei Messreihen mit Regressionsgeraden. Residuenplots zuordnen und das brauchbare Modell erkennen: kleine Residuen mit Muster gegen große ohne Muster.",
+              "title": "Verbogen",
+              "description": "Messungen so frisieren, dass die Regressionsgerade dort liegt, wo man sie haben will.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Bögen und eine ungeordnete Messreihe",
-                "2": "Bogen, Welle und ungeordnete Messreihe",
-                "3": "wie Stufe 2, jeder Residuenplot mit eigenem Maßstab"
+                "1": "zwei Messungen dazuerfinden",
+                "2": "nichts dazu, nur ein bisschen schieben",
+                "3": "dieselben Messungen, zwei Wahrheiten"
               },
-              "typeHint": "Bildreihen mit Streudiagrammen und Residuenplots, Zahlfelder, Zuordnung per Auswahl, Begründung",
+              "typeHint": "Knobelbrett: Punkte auf einem Gitter setzen, schieben und verteilen",
               "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qschar-ortskurve",
+              "title": "Die Lichtspur",
+              "description": "Zwei Laser drehen sich, und ihr Schnittpunkt soll alle Edelsteine treffen.",
+              "coverage": "new",
+              "levels": {
+                "1": "je Laser eine Karte",
+                "2": "Laser B bekommt zwei Karten",
+                "3": "krumme Spuren, versteckter Zusammenhang"
+              },
+              "typeHint": "Knobelbrett: Terme mit a als Steigungen legen, dann zeichnet der Schnittpunkt seine Spur",
+              "digital": "gut",
+              "level": "eA",
               "entwurf": true
             }
           ],

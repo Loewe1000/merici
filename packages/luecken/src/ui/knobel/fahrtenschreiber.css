@@ -1,0 +1,17 @@
+/* Tempokurve und Stadtplan (art „fahrtenschreiber“) */
+.knobel-brettfeld .knb-fahrt { --u-max: 120px; }
+.knb-fahrt .knb-svg { flex: none; touch-action: none; cursor: pointer; }
+.knb-fahrt svg text { font-family: var(--mm-font); font-size: 12px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-fahrt svg .wort { font-family: var(--font, inherit); font-size: 12px; font-weight: 600; fill: var(--muted); } .knb-fahrt svg .rechts { text-anchor: end; } .knb-fahrt svg .links { text-anchor: start; }
+.knb-fahrt .grund { fill: var(--surface); } .knb-fahrt .netz { fill: none; stroke: var(--line-strong); stroke-width: 1; opacity: .8; }
+.knb-fahrt .etappe { fill: var(--draw-1); opacity: .2; } .knb-fahrt .etappe.an { opacity: .5; } .knb-fahrt .etappe.gut { fill: var(--knb-gruen); opacity: .32; } .knb-fahrt .etappe.falsch { fill: var(--knb-rot); opacity: .45; }
+.knb-fahrt .linie { fill: none; stroke: var(--draw-1-text); stroke-width: 2.6; stroke-linejoin: round; } .knb-fahrt .achse { fill: none; stroke: var(--ink); stroke-width: 1.6; } .knb-fahrt .zeiger { stroke: #c8372d; stroke-width: 2.4; }
+.knb-fahrt .stadt { fill: color-mix(in srgb, var(--blattgruen, #7fae5a) 17%, var(--surface)); stroke: var(--line); }
+.knb-fahrt :is(.rand, .strasse, .fahrt) { fill: none; stroke-linecap: round; stroke-linejoin: round; } .knb-fahrt .rand { stroke: color-mix(in srgb, var(--ink) 45%, var(--surface)); stroke-width: 9px; } .knb-fahrt .strasse { stroke: var(--surface); stroke-width: 6.6px; }
+.knb-fahrt .fahrt { stroke: var(--draw-1); stroke-width: 5.6px; } .knb-fahrt .fahrt.an { stroke-width: 10px; } .knb-fahrt .fahrt.gut { stroke: var(--knb-gruen); } .knb-fahrt .fahrt.falsch { stroke: var(--knb-rot); stroke-width: 9px; }
+.knb-fahrt .kreuzung circle { fill: color-mix(in srgb, var(--ink) 55%, var(--surface)); } .knb-fahrt .kreuzung.da circle { fill: var(--draw-1-text); } .knb-fahrt .kreuzung circle.ring { fill: none; stroke: var(--accent); stroke-width: 3; } .knb-fahrt .kreuzung { outline-offset: 5px; } .knb-fahrt .kreuzung:focus:not(:focus-visible) { outline: none; }
+.knb-fahrt .start circle { fill: var(--ink); } .knb-fahrt .start text { fill: var(--surface); font-size: 13px; } .knb-fahrt .start { pointer-events: none; }
+.knb-fahrt .nummer circle { fill: var(--surface); stroke: var(--draw-1-text); stroke-width: 1.5; } .knb-fahrt .nummer.an circle { fill: var(--draw-1-text); } .knb-fahrt .nummer.an text { fill: var(--surface); } .knb-fahrt .nummer { pointer-events: none; }
+.knb-fahrt .auto .blech { fill: #c8372d; stroke: #fff; stroke-width: 1.2; } .knb-fahrt .auto .scheibe { fill: #dbeafe; } .knb-fahrt .auto .reifen { fill: #1f2937; }
+.fs-fuss { flex: none; box-sizing: border-box; padding-top: calc(var(--u) * .08); width: 100%; display: flex; align-items: flex-start; justify-content: center; } .fs-fuss.ruht { visibility: hidden; } .fs-text { margin: 0; font-size: max(1rem, calc(var(--u) * .34)); font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; }
+.knb-lesen .fs-fuss { display: none; }

@@ -1,0 +1,24 @@
+/* Zwei Laser, ihr Schnittpunkt zeichnet eine Spur (art „lichtspur“) */
+.knobel-brettfeld .knb-lichtspur { --u-max: 124px; } .knb-lichtspur > * { flex: none; }
+.knb-lichtspur { gap: calc(var(--u) * .15); }
+.ls-oben { display: flex; gap: calc(var(--u) * .2); }
+.knb-lichtspur svg text { font-family: var(--mm-font); font-size: 11.5px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-lichtspur .grund { fill: var(--surface); stroke: var(--line); } .knb-lichtspur .gitter path { stroke: var(--draw-grid); stroke-width: .8; opacity: .8; } .knb-lichtspur .achse { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .7; }
+.knb-lichtspur svg .zahl { fill: var(--muted); font-size: 11px; } .knb-lichtspur svg .zahl.hoch { text-anchor: end; }
+.knb-lichtspur .strahl { stroke-width: 2.4; } .knb-lichtspur .strahl.a { stroke: var(--draw-1); } .knb-lichtspur .strahl.b { stroke: var(--draw-2); stroke-dasharray: 9 4; } .knb-lichtspur .strahl.matt { opacity: .25; }
+.knb-lichtspur .spur { fill: none; stroke: var(--knb-rot); stroke-width: 2.6; stroke-linejoin: round; } .knb-lichtspur .spur.schein { stroke: var(--draw-mark); stroke-width: 9; opacity: .6; } .knb-lichtspur .spur.alt { stroke: var(--muted); stroke-width: 1.6; opacity: .45; stroke-dasharray: 3 4; }
+.knb-lichtspur .form { fill: color-mix(in srgb, var(--draw-1) 22%, var(--surface)); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; } .knb-lichtspur .kante { fill: none; stroke: var(--ink); stroke-width: .8; opacity: .7; }
+.knb-lichtspur .stein.hell .form { fill: var(--draw-mark); } .knb-lichtspur .strahlen { stroke: var(--knb-rot); stroke-width: 2; stroke-linecap: round; }
+.knb-lichtspur .stein text { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.knb-lichtspur .laser circle { stroke: var(--surface); stroke-width: 1.5; } .knb-lichtspur .laser.a circle { fill: var(--draw-1); } .knb-lichtspur .laser.b circle { fill: var(--draw-2); } .knb-lichtspur svg .laser text { font-family: var(--font, inherit); font-weight: 700; font-size: 12px; fill: #fff; } .knb-lichtspur svg .laser .ort { font-family: var(--mm-font); font-weight: 400; font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.knb-lichtspur .punkt { fill: var(--knb-rot); stroke: var(--surface); stroke-width: 1.5; }
+.ls-terme { display: flex; flex-direction: column; justify-content: center; } .ls-platz { flex: none; font-size: calc(var(--u) * .48); } .knb-lichtspur .pl-karte { background: var(--papier); color: var(--ink); font-size: inherit; }
+.ls-wort { font-size: calc(var(--u) * .34); font-weight: 700; line-height: 1.3; padding: calc(var(--u) * .06) 0; } .ls-wort.b { margin-top: calc(var(--u) * .2); } .ls-wort::before { content: ""; display: inline-block; width: calc(var(--u) * .3); height: 0; margin-right: calc(var(--u) * .08); vertical-align: middle; border-top: 3px solid var(--draw-1); } .ls-wort.b::before { border-top: 3px dashed var(--draw-2); }
+.ls-mit { text-align: center; font-family: var(--mm-font); font-weight: 400; font-size: calc(var(--u) * .56); line-height: calc(var(--u) * .46); }
+.ls-schieber { display: flex; align-items: center; gap: calc(var(--u) * .25); width: calc(var(--u) * 9.15); font-family: var(--mm-font); font-size: calc(var(--u) * .42); } .ls-schieber span { flex: none; width: calc(var(--u) * 1.85); white-space: nowrap; }
+.ls-schieber input { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 100%; margin: 0; background: none; cursor: pointer; touch-action: pan-y; --dick: calc(var(--u) * .17); --knopf: calc(var(--u) * .7); }
+.ls-schieber input::-webkit-slider-runnable-track { height: var(--dick); border-radius: 99px; background: var(--line-strong); } .ls-schieber input::-moz-range-track { height: var(--dick); border-radius: 99px; background: var(--line-strong); }
+.ls-schieber input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--knopf); height: var(--knopf); margin-top: calc((var(--dick) - var(--knopf)) / 2); border-radius: 50%; background: var(--accent); border: calc(var(--u) * .07) solid var(--surface); box-shadow: 0 0 0 1px var(--line-strong); } .ls-schieber input::-moz-range-thumb { box-sizing: border-box; width: var(--knopf); height: var(--knopf); border-radius: 50%; background: var(--accent); border: calc(var(--u) * .07) solid var(--surface); }
+.ls-schieber input:disabled { opacity: .5; cursor: default; }
+.pl-vorrat.ls-vorrat { width: calc(var(--u) * 9.15); grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * .15); font-size: calc(var(--u) * .48); }
+.knobel-spiel.geloest .ls-schieber { visibility: hidden; }

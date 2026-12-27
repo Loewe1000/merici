@@ -1,0 +1,19 @@
+/* Messungen und Regressionsgerade (art „regression“): blau mit Kreis = erste Seite, orange mit Quadrat = zweite */
+.knobel-brettfeld .knb-regression { --u-max: 120px; } .knb-regression { --s1: var(--draw-1-text); --s2: var(--accent-2); }
+.knb-regression .knb-svg { flex: none; touch-action: none; cursor: pointer; }
+.knb-regression svg text { font-family: var(--mm-font); font-size: 13px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-regression .grund { fill: var(--surface); } .knb-regression .netz { fill: none; stroke: var(--line-strong); stroke-width: 1; opacity: .7; } .knb-regression .achse { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.knb-regression :is(.ziel, .eigen, .frueher, .abstand) { stroke-linecap: round; pointer-events: none; }
+.knb-regression .ziel { stroke: var(--ink); stroke-width: 2.6; stroke-dasharray: 9 7; } .knb-regression .ziel.s1 { stroke: var(--s1); } .knb-regression .ziel.s2 { stroke: var(--s2); stroke-dasharray: 3 6; stroke-width: 3; }
+.knb-regression .eigen { stroke: var(--accent); stroke-width: 4; } .knb-regression .eigen.s1 { stroke: var(--s1); } .knb-regression .eigen.s2 { stroke: var(--s2); } .knb-regression .eigen.gut { stroke: var(--knb-gruen); }
+.knb-regression .frueher { stroke: var(--muted); stroke-width: 2; opacity: .38; } .knb-regression .frueher.s1 { stroke: var(--s1); } .knb-regression .frueher.s2 { stroke: var(--s2); }
+.knb-regression .abstand { stroke: var(--accent); stroke-width: 2.2; opacity: .8; } .knb-regression .abstand.s1 { stroke: var(--s1); } .knb-regression .abstand.s2 { stroke: var(--s2); }
+.knb-regression svg .name { font-family: var(--font, inherit); font-weight: 700; font-size: 14px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; } .knb-regression svg .name.links { text-anchor: start; } .knb-regression svg .name.s1 { fill: var(--s1); } .knb-regression svg .name.s2 { fill: var(--s2); }
+.knb-regression .punkt { fill: var(--ink); stroke: var(--surface); stroke-width: 1.8; } .knb-regression .punkt.um, .knb-regression .neu .punkt { fill: var(--accent); } .knb-regression .neu .kern { fill: var(--surface); }
+.knb-regression .punkt.s1 { fill: var(--s1); } .knb-regression .punkt.s2 { fill: var(--s2); } .knb-regression .punkt.frei { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
+.knb-regression .messung { outline-offset: 5px; } .knb-regression .messung:focus:not(:focus-visible) { outline: none; }
+.knb-regression .alt { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 3 3; } .knb-regression .pfeil { stroke: var(--accent); stroke-width: 2.4; } .knb-regression .kann { fill: var(--surface); stroke: var(--muted); stroke-width: 1.6; opacity: .75; }
+.knb-regression .zeiger { pointer-events: none; } .knb-regression .zeiger path { stroke: var(--accent); stroke-width: 1.4; opacity: .6; } .knb-regression .zeiger circle { fill: none; stroke: var(--accent); stroke-width: 3; }
+.rg-fuss { flex: none; width: 100%; display: flex; align-items: center; justify-content: center; } .rg-fuss.ruht { visibility: hidden; } .rg-fuss p { margin: 0; font-size: max(1rem, calc(var(--u) * .34)); font-weight: 600; } .rg-fuss p:not(.knb-einwand) { color: var(--muted); }
+.rg-fuss .rg-seiten { display: flex; align-items: center; gap: 1.4em; } .rg-seiten span { display: inline-flex; align-items: center; gap: .35em; } .rg-seiten svg { width: 1.05em; height: 1.05em; } .rg-seiten :is(.s1, .s2) { color: var(--ink); } .rg-seiten .s1 svg { fill: var(--s1); } .rg-seiten .s2 svg { fill: var(--s2); }
+.knb-lesen .rg-fuss { display: none; }

@@ -1,0 +1,26 @@
+/* Bahn aus Parabelstücken über Stützen (art „anschnallen“) */
+.knobel-brettfeld .knb-anschnallen .knb { --u-max: 130px; } .knb-anschnallen .knb { width: 100%; }
+.knobel-brettfeld .knb-anschnallen .knb-svg { cursor: ns-resize; touch-action: none; }
+.knb-anschnallen text { pointer-events: none; dominant-baseline: central; fill: var(--ink); }
+.knb-anschnallen .kopfzeile { font-size: 13px; font-weight: 600; fill: var(--muted); } .knb-anschnallen .kopfzeile.zahl { font-family: var(--mm-font); font-size: 15px; font-weight: 400; fill: var(--ink); }
+.knb-anschnallen .kopfzeile.frei { paint-order: stroke; stroke: color-mix(in srgb, #6fb1dc 20%, var(--surface)); stroke-width: 7px; stroke-linejoin: round; } .knb-anschnallen .kopfzeile.mitte { text-anchor: middle; } .knb-anschnallen .mass { fill: none; stroke: var(--muted); stroke-width: 1.4; } .knb-anschnallen .massfeld { fill: color-mix(in srgb, #6fb1dc 20%, var(--surface)); }
+.knb-anschnallen .himmel { fill: color-mix(in srgb, #6fb1dc 20%, var(--surface)); stroke: var(--line); } .knb-anschnallen .gras { fill: color-mix(in srgb, #6d9f4b 34%, var(--surface)); }
+.knb-anschnallen .linien path { stroke: var(--ink); opacity: .1; } .knb-anschnallen .spalte { fill: var(--accent); opacity: .14; }
+.knb-anschnallen .stuetze { fill: none; stroke: color-mix(in srgb, #a5794a 80%, var(--ink)); stroke-width: 4; stroke-linecap: round; } .knb-anschnallen .stuetze.fest { stroke: var(--ink); }
+.knb-anschnallen .alt { stroke: var(--muted); stroke-width: 2.4; stroke-dasharray: 4 3; }
+.knb-anschnallen .bahn { fill: none; stroke: #2c6e9e; stroke-width: 6.5; stroke-linecap: round; } .knb-anschnallen .bahn.steil { stroke: var(--knb-rot); } .knb-anschnallen .schwellen { fill: none; stroke: var(--surface); stroke-width: 1.8; stroke-dasharray: 2 5; }
+.knb-anschnallen .tangente { stroke: var(--ink); stroke-width: 2; }
+.knb-anschnallen .kopf circle, .knb-anschnallen .kopf > rect { fill: var(--surface); stroke: #2c6e9e; stroke-width: 3; } .knb-anschnallen .kopf.neu > rect { fill: #f0b429; stroke: #7a5a10; }
+.knb-anschnallen .kopf.fest { color: var(--surface); } .knb-anschnallen .kopf.fest circle { fill: var(--ink); stroke: var(--ink); } .knb-anschnallen .kopf.gewaehlt circle, .knb-anschnallen .kopf.gewaehlt > rect { stroke: var(--accent); stroke-width: 4; }
+.knb-anschnallen .mast { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; } .knb-anschnallen .tuch { fill: var(--knb-gruen); }
+.knb-anschnallen .kasten { fill: #b8432f; stroke: var(--surface); stroke-width: 1.4; } .knb-anschnallen .fenster { fill: #fff; } .knb-anschnallen .wagen circle { fill: var(--ink); stroke: var(--surface); stroke-width: 1.2; }
+.knb-anschnallen .stopp circle { fill: var(--knb-rot); } .knb-anschnallen .stopp path { stroke: #fff; stroke-width: 3.4; stroke-linecap: round; }
+.knb-anschnallen .ankunft { stroke: var(--knb-gruen); stroke-width: 5; stroke-linecap: round; }
+.knb-anschnallen .steigung rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.2; } .knb-anschnallen .steigung text { font-family: var(--mm-font); font-size: 14.5px; text-anchor: middle; }
+.knb-anschnallen .steigung.steil rect { stroke: var(--knb-rot); stroke-width: 2.6; } .knb-anschnallen .steigung.steil text { fill: var(--knb-rot); font-size: 14px; } .knb-anschnallen .steigung.schief rect { stroke-dasharray: 4 3; stroke-width: 2; stroke: var(--knb-rot); }
+.knb-anschnallen .steigung.gemeint rect { fill: color-mix(in srgb, var(--knb-rot) 16%, var(--surface)); }
+.as-leiste { display: flex; align-items: center; gap: 6px; }
+.as-zurueck { flex: none; width: 46px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); cursor: pointer; }
+.as-zurueck:disabled { opacity: .35; cursor: default; } .as-zurueck svg { width: 24px; height: 24px; } .as-zurueck path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 599px) { .as-leiste .knb-schieber { gap: 4px; } .as-leiste .knb-schieber button { width: 44px; } .as-leiste .knb-profilleiste .wo { min-width: 80px; } }
+.knobel-brettfeld .knb-anschnallen { user-select: none; -webkit-user-select: none; }

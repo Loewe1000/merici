@@ -1,0 +1,20 @@
+/* Rutschen auf Tangenten (art „rutsche“) */
+.knobel-brettfeld .knb-rutsche { --u-max: 124px; } .knb-rutsche > * { flex: none; }
+.knb-rutsche { gap: calc(var(--u) * .2); }
+.knb-rutsche svg text { font-family: var(--font, inherit); font-size: 11.5px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-rutsche .grund { fill: var(--surface); stroke: var(--line); }
+.knb-rutsche .achse { stroke: var(--ink); stroke-width: 1.8; } .knb-rutsche .hoehe { stroke: var(--draw-grid); stroke-width: 1.6; } .knb-rutsche .strich path { stroke: var(--ink); stroke-width: 1.2; } .knb-rutsche .strich text { font-family: var(--mm-font); font-size: 12.5px; }
+.knb-rutsche .k0 { --kind: var(--draw-2); } .knb-rutsche .k1 { --kind: var(--draw-1); }
+.knb-rutsche .graph { fill: none; stroke: var(--kind); stroke-width: 2; opacity: .55; }
+.knb-rutsche .rinne { stroke: var(--kind); stroke-width: 6.5; stroke-linecap: round; } .knb-rutsche .bahn.alt .rinne { stroke-width: 3; opacity: .22; }
+.knb-rutsche .leiter { fill: none; stroke: var(--muted); stroke-width: 1.8; } .knb-rutsche .spitze { fill: var(--surface); stroke: var(--kind); stroke-width: 2.2; }
+.knb-rutsche .kissen path { fill: color-mix(in srgb, var(--kind) 34%, var(--surface)); stroke: var(--kind); stroke-width: 1.8; } .knb-rutsche svg .kissen text { font-weight: 700; font-size: 12px; }
+.knb-rutsche .anfang { fill: var(--surface); stroke: var(--kind); stroke-width: 2; }
+.knb-rutsche .kreuz { stroke: var(--knb-rot); stroke-width: 4.5; stroke-linecap: round; }
+.knb-rutsche .kind .kleid { fill: var(--kind); stroke: var(--surface); stroke-width: .8; stroke-linejoin: round; } .knb-rutsche .kind .kopf { fill: #f3cfa8; stroke: #5b3a1e; stroke-width: .8; } .knb-rutsche .kind .haar { fill: #5b3a1e; } .knb-rutsche .kind.k1 .haar { fill: #c98a2b; }
+.knb-rutsche .kind .glied { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; } .knb-rutsche svg .kind text { font-size: 9px; font-weight: 800; fill: var(--surface); }
+.knb-rutsche .rts-term { font-size: 1em; } .knb-rutsche .rts-bruch { font-size: .82em; }
+.rts-orte { display: flex; flex-direction: column; justify-content: center; text-align: center; font: calc(var(--u) * .4)/1.15 var(--mm-font); color: var(--ink); }
+.zwei .rts-orte .k0 { color: var(--draw-2-text, var(--ink)); } .zwei .rts-orte .k1 { color: var(--draw-1-text, var(--ink)); }
+.knb-rutsche.zwei .krr-vorrat { font-size: calc(var(--u) * .41); }
+.knb-rutsche .skr-platz.jetzt { outline: calc(var(--u) * .07) solid var(--accent); }

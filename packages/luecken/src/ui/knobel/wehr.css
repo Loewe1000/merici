@@ -1,0 +1,20 @@
+/* Stausee mit Wehr: Zufluss, Abfluss als Treppe, Seestand (art „wehr“) */
+.knobel-brettfeld .knb-wehr .knb { --u-max: 130px; } .knb-wehr .knb { width: 100%; }
+.knobel-brettfeld .knb-wehr .knb-svg { cursor: pointer; touch-action: none; }
+.knb-wehr text { pointer-events: none; dominant-baseline: central; text-anchor: middle; fill: var(--ink); }
+.knb-wehr .grund { fill: var(--surface); stroke: var(--line); } .knb-wehr .linien path { stroke: var(--draw-grid); }
+.knb-wehr .kopfzeile text { font-size: 13px; font-weight: 600; text-anchor: start; } .knb-wehr .kopfzeile .rechts { text-anchor: end; fill: var(--muted); }
+.knb-wehr .saeule { fill: color-mix(in srgb, #4b9bd6 62%, var(--surface)); } .knb-wehr .spalte { fill: var(--accent); opacity: .15; } .knb-wehr .jetzt { fill: var(--draw-mark); opacity: .6; }
+.knb-wehr .zufluss, .knb-wehr .stand, .knb-wehr .knauf text { font-family: var(--mm-font); font-size: 14px; } .knb-wehr .name { font-size: 11.5px; fill: var(--muted); font-weight: 600; } .knb-wehr .name.links { text-anchor: start; }
+.knb-wehr .treppe { fill: none; stroke: var(--draw-2); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.knb-wehr .knauf circle, .knb-wehr .knauf rect { fill: var(--surface); stroke: var(--draw-2); stroke-width: 2.8; } .knb-wehr .knauf .pfeile { fill: var(--draw-2); stroke: var(--surface); stroke-width: 1; }
+.knb-wehr .knauf.gewaehlt circle, .knb-wehr .knauf.gewaehlt rect, .knb-wehr .knauf.zieht circle, .knb-wehr .knauf.zieht rect { stroke: var(--accent); stroke-width: 3.6; }
+.knb-wehr .becken { fill: var(--surface-2); } .knb-wehr .wasser { fill: color-mix(in srgb, #2f7fbd 55%, var(--surface)); } .knb-wehr .wasser.start { opacity: .8; }
+.knb-wehr .voll { stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 6 4; } .knb-wehr .boden { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.knb-wehr .zuviel { fill: var(--knb-rot); } .knb-wehr .schlecht .stand { fill: var(--knb-rot); font-size: 15px; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; } .knb-wehr .see.alt { opacity: .38; }
+.knb-wehr .gemeint .wasser { stroke: var(--knb-rot); stroke-width: 2.4; }
+.knb-wehr .ziel { fill: none; stroke: var(--knb-gruen); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.knb-wehr .ziel.spitze { fill: var(--knb-gruen); stroke-width: 1; }
+.wr-leiste .wo { min-width: 104px; font-size: 1.02rem; font-family: inherit; font-weight: 700; } .wr-leiste .wo small { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); }
+@media (max-width: 599px) { .knb-schieber.wr-leiste { gap: 4px; } .knb-schieber.wr-leiste button { width: 44px; } .wr-leiste .wo { min-width: 98px; } }
+.knobel-brettfeld .knb-wehr { user-select: none; -webkit-user-select: none; }

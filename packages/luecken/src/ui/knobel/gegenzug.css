@@ -1,0 +1,18 @@
+/* Gleichungssystem mit Lücken gegen den Computer (GegenzugAnsicht.tsx) */
+.knb-gegenzug .knb-svg { overflow: visible; }
+.knb-gegenzug text { font-family: var(--mm-font); font-weight: 400; text-anchor: middle; dominant-baseline: central; fill: var(--ink); user-select: none; -webkit-user-select: none; }
+.knb-gegenzug .nr { font-size: 17px; fill: var(--muted); text-anchor: end; } .knb-gegenzug .zahl, .knb-gegenzug .variable, .knb-gegenzug .zeichen, .knb-gegenzug .rechts { font-size: 24px; } .knb-gegenzug .zeichen { font-size: 20px; } .knb-gegenzug .variable { font-style: italic; }
+.knb-gegenzug.vier .zahl, .knb-gegenzug.vier .variable, .knb-gegenzug.vier .rechts { font-size: 22px; } .knb-gegenzug.vier .zeichen { font-size: 17px; }
+.knb-gegenzug g:focus { outline: none; } .knb-gegenzug g:focus-visible > rect { stroke: var(--focus); stroke-width: 3; }
+.knb-gegenzug .kasten { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.8; } .knb-gegenzug .leer .kasten { stroke-dasharray: 5 4; } .knb-gegenzug .leer[role="button"] { cursor: pointer; }
+.knb-gegenzug .leer.an .kasten { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; fill: var(--accent-soft); }
+.knb-gegenzug .ich .kasten { stroke: var(--draw-1); fill: color-mix(in srgb, var(--draw-1) 15%, var(--surface)); }
+.knb-gegenzug .er .kasten { stroke: var(--accent-2); fill: color-mix(in srgb, var(--accent-2) 13%, var(--surface)); } .knb-gegenzug .strich { stroke: var(--accent-2); stroke-width: 3; stroke-linecap: round; }
+.knb-gegenzug .neu .kasten { animation: gz-neu .5s ease-out; } @keyframes gz-neu { from { fill: var(--accent-2); } } @media (prefers-reduced-motion: reduce) { .knb-gegenzug .neu .kasten { animation: none; } }
+.knb-gegenzug .band { fill: color-mix(in srgb, var(--good) 20%, transparent); stroke: var(--good); stroke-width: 2; }
+.knb-gegenzug .tasten > g { cursor: pointer; } .knb-gegenzug .tasten rect { fill: var(--surface); stroke: var(--draw-1); stroke-width: 2; } .knb-gegenzug .tasten text { font-size: 25px; }
+.knb-gegenzug .tasten.aus > g { cursor: default; } .knb-gegenzug .tasten.aus rect { stroke: var(--line); } .knb-gegenzug .tasten.aus text { fill: var(--muted); } .knb-gegenzug .tasten.weg { visibility: hidden; }
+.knb-gegenzug .summe { stroke: var(--ink); stroke-width: 1.8; } .knb-gegenzug .kombi { text-anchor: start; fill: var(--ink); }
+.knb-gegenzug .wort { font-family: inherit; font-weight: 700; font-size: 17px; } .knb-gegenzug .gut .wort { fill: var(--good); }
+.gz-fuss { height: 34px; margin: 0; display: grid; place-items: center; font-size: 1rem; font-weight: 600; color: var(--muted); } .gz-fuss.aus { visibility: hidden; }
+@media (min-width: 1500px) and (min-height: 900px) { .knobel-brettfeld .knb-gegenzug { --u-max: 130px; } .gz-fuss { font-size: 1.2rem; } }
