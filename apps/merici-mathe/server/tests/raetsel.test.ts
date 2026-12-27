@@ -32,6 +32,9 @@ const RAETSEL = [
   "knobel-zuo-karten", "knobel-proz-mehr100", "knobel-rat-aufzug", "knobel-rat-ungleichung", "knobel-rat-kleinste", "knobel-gl-raetsel", "knobel-gl-loesungen", "knobel-gl-fehler",
   "knobel-zuo-rechtecke", "knobel-proz-spar", "knobel-proz-zeitung", "knobel-rat-muster", "knobel-rat-mauer", "knobel-kong-reichen", "knobel-kong-karte", "knobel-zufall-tuer",
   "knobel-zuo-tabellen", "knobel-proz-falle", "knobel-gl-alter", "knobel-gl-waagen", "knobel-kong-streichholz", "knobel-zufall-summe", "knobel-zufall-urne", "knobel-zufall-folge",
+  "knobel-gl-bruchsumme", "knobel-gl-aufholjagd", "knobel-term-quadrate", "knobel-term-beet", "knobel-lgs-zahlen", "knobel-lin-tarife",
+  "knobel-gl-parameter", "knobel-gl-saft", "knobel-lgs-huehner", "knobel-lgs-sonderfall", "knobel-lgs-mischung", "knobel-fl-wuerfel", "knobel-zuf-wege",
+  "knobel-term-zauber", "knobel-fl-spitze", "knobel-fl-pick", "knobel-lin-bedingung", "knobel-lin-ausreisser", "knobel-zuf-mindestens", "knobel-zuf-fair", "knobel-zuf-pascal",
 ];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 

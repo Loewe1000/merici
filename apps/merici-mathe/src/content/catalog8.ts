@@ -444,58 +444,58 @@ export const klasse8: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-gl-bruchsumme",
-              "title": "Das Rätsel vom Grabstein",
-              "description": "Aus einem Rätsel über Lebensabschnitte (Bruchteile und Jahre) das Alter finden, mit Gleichung oder Teilbarkeit. Zuerst schätzen, am Ende einen verwitterten Stein enträtseln, dessen letzte Jahre fehlen.",
+              "id": "knobel-gl-saft",
+              "title": "An der Saftbar",
+              "description": "Jedes Umgießen verdoppelt den Saft in einem Glas. Bring alles dahin, wo es hinsoll.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Bruchteile und ein Rest",
-                "2": "drei Bruchteile und ein Rest",
-                "3": "Diophant mit Sohn, dazu ein verwitterter Stein (Quadratzahl)"
+                "1": "drei Gläser, höchstens drei oder vier Schritte",
+                "2": "vier Gläser, höchstens vier oder fünf Schritte",
+                "3": "drei Gläser, eins soll ganz leer werden"
               },
-              "typeHint": "Auswahl ohne Wertung (Vermutung), Zahlenlücken (mit Bedingung)",
+              "typeHint": "Knobelbrett: Saft umgießen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-gl-bruchsumme",
+              "title": "Das geliehene Kamel",
+              "description": "Eine Herde wird geteilt, und ohne den Nachbarn geht es nicht auf.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Kinder, die Herde steht fest",
+                "2": "drei Kinder, ein Teil steht fest, die Herde wählst du",
+                "3": "vier Kinder ohne die Hälfte, die Herde wählst du"
+              },
+              "typeHint": "Knobelbrett: Kamele auf Kinder aufteilen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-gl-parameter",
-              "title": "Die unlösbare Gleichung",
-              "description": "Die Zahl a so wählen, dass die Gleichung sabotiert wird: erst vermuten, dann mit zwei Geraden und Regler ausprobieren und begründen, wann es keine Lösung gibt.",
+              "title": "Bis zum Horizont",
+              "description": "Lege Zahlenkarten so, dass die Lösung der Gleichung möglichst weit wegrückt.",
               "coverage": "new",
               "levels": {
-                "1": "a · x + q: genau ein a sabotiert (Parallelen)",
-                "2": "a · (x − k) + b: Drehung um einen Punkt, Sabotage nur mit zweiter Zahl",
-                "3": "wie Stufe 2 mit Klammern auf beiden Seiten"
+                "1": "eine Gleichung, fünf Karten",
+                "2": "eine Gleichung mit Klammer, fünf Karten",
+                "3": "zwei Gleichungen, acht Karten, eine ohne Lösung"
               },
-              "typeHint": "Vermutung, Regler am Graphen, Zahlenlücken mit Bedingung, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-gl-saft",
-              "title": "Saft und Wasser",
-              "description": "Erst vermuten, welches Glas stärker schmeckt, dann mit gleich großen Kannen prüfen und Wasser nachgießen. Stufe 3: das Löffelrätsel (mehr Wasser im Saft oder mehr Saft im Wasser?).",
-              "coverage": "new",
-              "levels": {
-                "1": "beide Gläser haben gleich viel mehr Wasser als Saft",
-                "2": "verschiedene Verhältnisse",
-                "3": "Löffelrätsel"
-              },
-              "typeHint": "Vermutung, Zahlenlücken mit Einheit, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: Zahlenkarten in Gleichungen legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-gl-aufholjagd",
-              "title": "Die rastlose Fliege",
-              "description": "Eine Fliege oder ein Hund pendelt zwischen zwei Radfahrern. Aha: Es zählt nur die Zeit. Gleichung für das Treffen oder Einholen, Weg-Zeit-Diagramm.",
+              "title": "Runde um Runde",
+              "description": "Läufer treffen sich auf der Rundbahn immer wieder, und du bestimmst, an wie vielen Stellen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Räder fahren aufeinander zu, Fliege dazwischen",
-                "2": "Verfolgung mit Hund, Treffpunkt im Diagramm setzen",
-                "3": "aus dem Weg des Hundes auf den Vorsprung schließen"
+                "1": "zwei Läufer, einmal gleich herum, einmal andersherum",
+                "2": "drei Läufer in dieselbe Richtung",
+                "3": "drei Läufer, Grün läuft entgegen"
               },
-              "typeHint": "Vermutung, Zahlenlücken mit Einheit, Punkt im Diagramm",
+              "typeHint": "Knobelbrett: Läufer auf der Rundbahn einstellen",
               "digital": "gut",
               "entwurf": true
             }
@@ -1139,43 +1139,43 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-fl-spitze",
-              "title": "Gleiche Fläche, andere Gestalt",
-              "description": "Drei verschiedene Spitzen mit gleicher Dreiecksfläche setzen, die Form aller Spitzen finden und das Dreieck mit Schnitten durch eine Ecke in passende Teile teilen.",
+              "title": "Das rutschende Dreieck",
+              "description": "Lass die Ecken eines Dreiecks rutschen, bis es genau auf dem Umriss liegt.",
               "coverage": "new",
               "levels": {
-                "1": "waagerechte Seite, in Drittel teilen",
-                "2": "senkrechte Seite, ein Stück dreimal so groß",
-                "3": "schräge Seite, Fläche selbst bestimmen, in Drittel teilen"
+                "1": "ein Umriss, drei Züge",
+                "2": "vier Umrisse, nur einer geht",
+                "3": "Steine liegen im Weg"
               },
-              "typeHint": "Punkte setzen, Auswahl der Form",
+              "typeHint": "Knobelbrett: Ecken auf Schienen ziehen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-fl-wuerfel",
-              "title": "Doppelt so schwer, wie groß?",
-              "description": "Schokowürfel und Schokofiguren: erst vermuten, wie die Masse mit der Größe wächst, dann rückwärts von der Masse auf die Länge schließen.",
+              "title": "Die durstige Krähe",
+              "description": "Stelle Steine ins Becken, bis die Krähe trinken kann.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel mit doppelter Kante",
-                "2": "Würfel mit dreifacher Kante",
-                "3": "Figur doppelt so schwer, wie hoch (mit Taschenrechner)"
+                "1": "Steine dürfen herausragen",
+                "2": "mit Dreiecken",
+                "3": "zwei Becken, alle Steine"
               },
-              "typeHint": "Vermutung, 3D-Würfel, Zahlenlücken",
+              "typeHint": "Knobelbrett: Steine ins Wasser stellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-fl-pick",
-              "title": "Die Formel von Pick",
-              "description": "An gezeichneten Vielecken Randpunkte und Innenpunkte zählen, die Formel A = i + r/2 − 1 entdecken, prüfen und am Geobrett ein Dreieck passend setzen.",
+              "title": "Nägel fangen",
+              "description": "Ein Gummiband auf dem Nagelbrett, und es zählt nur, was darin liegt.",
               "coverage": "new",
               "levels": {
-                "1": "L-Formen, mindestens ein Innenpunkt",
-                "2": "Dreiecke mit schrägen Seiten",
-                "3": "Vierecke, Geobrett mit schräger Seite"
+                "1": "gleich groß, andere Nagelzahl",
+                "2": "so viele Nägel wie möglich",
+                "3": "doppelt so groß, nicht mehr Nägel"
               },
-              "typeHint": "Tabellen mit Figuren, Termlücke, Zählen, Punkt setzen",
+              "typeHint": "Knobelbrett: Dreiecke auf dem Nagelbrett spannen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2145,44 +2145,44 @@ export const klasse8: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-term-zauber",
-              "title": "Der Zahlenzauber",
-              "description": "Die App errät das Ergebnis, das Kind entzaubert den Trick mit Termen und erfindet die fehlende Zahl für einen eigenen Trick.",
+              "id": "knobel-term-beet",
+              "title": "Beet und Weg",
+              "description": "Finde ein Beet, das zu dem Weg am Rand passt.",
               "coverage": "new",
               "levels": {
-                "1": "Ergebnis 3 bis 9, eigener Trick: eine Zahl fehlt",
-                "2": "Ergebnis 4 bis 15, eigener Trick: erste Zahl fehlt",
-                "3": "Quadratzauber: zwei Zahlen finden"
+                "1": "ein Beet, das zum Weg passt",
+                "2": "zwei verschiedene Beete zum selben Weg",
+                "3": "das größte Beet, das zum Weg passt"
               },
-              "typeHint": "Vermutung, Termlücken, Auswahl der Begründung, Zahlenpaar",
+              "typeHint": "Knobelbrett: Seiten von Beeten einstellen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-term-quadrate",
-              "title": "Die Rechenwette",
-              "description": "Quadrate auf 5 und Produkte um eine Mitte im Kopf rechnen und mit Flächenbildern erklären.",
+              "title": "Alle Fliesen",
+              "description": "Lege aus denselben Fliesen verschiedene Rechtecke, ohne Rest.",
               "coverage": "new",
               "levels": {
-                "1": "Muster finden, nutzen und am Bild sehen",
-                "2": "Muster nutzen, Bild, (10n + 5)² und 100 · n(n + 1)",
-                "3": "(m − d)(m + d) am Bild, rückwärts zerlegen"
+                "1": "ein Rechteck liegt schon, lege ein anderes",
+                "2": "zwei verschiedene Rechtecke, keins ist vorgegeben",
+                "3": "drei verschiedene Rechtecke"
               },
-              "typeHint": "Zahlenlücken, Flächenbild, Termlücken",
+              "typeHint": "Knobelbrett: Rechtecke aus Fliesen legen",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-term-beet",
-              "title": "Der Weg ums Beet",
-              "description": "Ist der Unterschied zwischen Außen- und Innenrand beim kleinen Beet oder beim großen Platz größer? Danach die Wegfläche als Term und rückwärts die Beetbreite.",
+              "id": "knobel-term-zauber",
+              "title": "Vier Ecken",
+              "description": "Zerlege eine Zahlentafel in Rechtecke, bei denen es an den Ecken stimmt.",
               "coverage": "new",
               "levels": {
-                "1": "quadratisches Beet, Weg ringsum",
-                "2": "Beet an der Hauswand, Weg an drei Seiten",
-                "3": "rechteckiges Beet, Weg ringsum"
+                "1": "kleine Tafel, die Schilder liegen darin",
+                "2": "größere Tafel, die Schilder liegen daneben",
+                "3": "überall derselbe Unterschied, den findest du selbst"
               },
-              "typeHint": "Vermutung, Zahlenlücken, Termlücke, Gleichung",
+              "typeHint": "Knobelbrett: Zahlentafel in Rechtecke zerlegen",
               "digital": "gut",
               "entwurf": true
             }
@@ -2694,43 +2694,43 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-lin-bedingung",
-              "title": "Torschuss mit Geraden",
-              "description": "Von einem Punkt auf der y-Achse ins Tor schießen: passende Steigungen finden, die Pfosten treffen und untersuchen, was mit den Steigungen passiert, wenn das Tor doppelt so weit und breit ist. In Stufe 3 muss der Ball zusätzlich durch ein Loch in der Mauer.",
+              "title": "Kreuz und quer",
+              "description": "Ein paar Geraden liegen schon da. Mit deinen soll die Zahl der Kreuzungen stimmen.",
               "coverage": "new",
               "levels": {
-                "1": "ganzzahlige Pfosten-Steigungen, altes und doppelt so weites Tor",
-                "2": "Pfosten-Steigungen als Dezimalzahlen",
-                "3": "Mauer mit Loch und Tor zugleich, Schatten des Tors auf der Mauer"
+                "1": "zwei Geraden dazu",
+                "2": "drei Geraden liegen schon da",
+                "3": "möglichst wenige Kreuzungen"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (mehrere Antworten möglich), Vermutung, Zahlenlücken, Koordinatensystem",
+              "typeHint": "Knobelbrett: Geraden durch zwei Punkte legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lin-ausreisser",
-              "title": "Welcher Punkt gehört nicht dazu?",
-              "description": "Ein Messgerät hat sich verlesen: den falschen Punkt finden und reparieren, die Gerade aufschreiben und knobeln, wie viele Messpunkte man mindestens braucht, um den Fehler sicher zu finden.",
+              "title": "Das Kerzenbild",
+              "description": "Finde heraus, welche Messungen zur selben Kerze gehören.",
               "coverage": "new",
               "levels": {
-                "1": "5 Punkte, ganzzahlige Steigung, ein falscher y-Wert",
-                "2": "6 Punkte, auch negative und halbe Steigungen",
-                "3": "falscher x- oder y-Wert mit zwei Reparaturen, auch zwei Fehler"
+                "1": "drei Kerzen",
+                "2": "vier Kerzen",
+                "3": "eine Messung ist falsch"
               },
-              "typeHint": "Auswahl im Text, Zahlenlücken, Termlücke",
+              "typeHint": "Knobelbrett: Geraden durch Messungen legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lin-tarife",
-              "title": "Die Karte, die keiner braucht",
-              "description": "Drei Karten der Kletterhalle: vermuten, welche nie die billigste ist, mit Zahlen und Graph prüfen und die Karte durch einen neuen Preis retten.",
+              "title": "Kundenfang",
+              "description": "Erfinde Eintrittskarten, die genau die richtigen Gäste anlocken.",
               "coverage": "new",
               "levels": {
-                "1": "Kosten vergleichen, Beitrag für den Treffpunkt aller drei Karten",
-                "2": "neuen Jahresbeitrag frei wählen (mehrere richtig)",
-                "3": "neuen Preis je Besuch frei wählen (mehrere richtig)"
+                "1": "eine Karte erfinden",
+                "2": "zwei Karten erfinden",
+                "3": "eine Karte erfinden, die genug einbringt"
               },
-              "typeHint": "Vermutung, Tabelle, Zahlenlücken mit Bedingung, Koordinatensystem mit Graphen",
+              "typeHint": "Knobelbrett: Eintrittskarten erfinden",
               "digital": "gut",
               "entwurf": true
             }
@@ -3138,57 +3138,57 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-lgs-zahlen",
-              "title": "Zahlendreieck und Zahlenviereck",
-              "description": "Verdeckte Zahlen in den Ecken finden, wenn auf den Seiten ihre Summen stehen. Warum geht das beim Dreieck eindeutig und beim Viereck nicht?",
+              "title": "Das Zahlenschloss",
+              "description": "Jeder Hebel dreht mehrere Ringe zugleich. Bring alle auf 0.",
               "coverage": "new",
               "levels": {
-                "1": "Dreieck, Summe aller Ecken mit einem Trick",
-                "2": "Dreieck und Viereck mit mehreren Lösungen",
-                "3": "fehlende Seite im Viereck bestimmen und Lösungen zählen"
+                "1": "zwei Ringe, zwei Hebel",
+                "2": "zwei Ringe, drei Hebel, begrenzte Züge",
+                "3": "drei Ringe, drei Hebel"
               },
-              "typeHint": "Skizze, Zahlenlücken, Tabelle, Vermutung, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-lgs-huehner",
-              "title": "Hühner und Kaninchen",
-              "description": "Tiere und Beine erst mit einem Trick ohne x und y knobeln, dann sehen, dass das Gleichungssystem genau diesen Trick rechnet. In Stufe 1 und 2 zum Schluss: Welche Beinzahlen sind überhaupt möglich?",
-              "coverage": "new",
-              "levels": {
-                "1": "Tiere mit 2 und 4 Beinen, Trick und Gleichungen",
-                "2": "Fahrräder und Dreiräder",
-                "3": "mit Spinnen, mögliche Herden zählen"
-              },
-              "typeHint": "Zahlenlücken, Gleichungslücken (aufstellen), Auswahl, Denkbild als Tipp",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-lgs-sonderfall",
-              "title": "Keine, eine oder unendlich viele Lösungen",
-              "description": "Ein System ohne Lösung umbauen: immer nur eine Zahl ändern, um unendlich viele Lösungen oder einen Schnittpunkt zu erzeugen, und herausfinden, was mit welcher Zahl unmöglich ist.",
-              "coverage": "new",
-              "levels": {
-                "1": "Gleichung II ist das Doppelte von I",
-                "2": "Gleichung II ist das 2-, 3- oder 4-Fache von I, auch negative Zahlen",
-                "3": "zusätzlich die eine Zahl vor x finden, bei der es nicht genau eine Lösung gibt"
-              },
-              "typeHint": "Punkte setzen im Koordinatensystem, Auswahl im Text, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: an Hebeln ziehen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lgs-mischung",
-              "title": "Die Goldwaage",
-              "description": "Zwei Goldlegierungen mischen: vermuten, rechnen und an der Waage selbst entdecken, wie Abstände und Massen zusammenhängen. Dann nur noch mit der Waage rechnen.",
+              "title": "Das Mobile",
+              "description": "Hänge Gewichte an ein Mobile, bis kein Stab mehr kippt.",
               "coverage": "new",
               "levels": {
-                "1": "100 g, Anteile in Zehnerschritten",
-                "2": "100 bis 300 g, Anteile in Fünferschritten",
-                "3": "zusätzlich rückwärts den Goldanteil der Mischung bestimmen"
+                "1": "zwei Stäbe, drei Haken",
+                "2": "zwei oder drei Stäbe, vier Haken",
+                "3": "drei Stäbe, sechs Haken"
               },
-              "typeHint": "Skizze der Waage, Vermutung, Zahlenlücken, Auswahl",
+              "typeHint": "Knobelbrett: Gewichte aufhängen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-lgs-huehner",
+              "title": "Köpfe und Beine",
+              "description": "Verteile alle Tiere so auf die Ställe, dass Köpfe und Beine zusammenpassen.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Ställe, doppelt so viele Köpfe, gleich viele Beine",
+                "2": "zwei Ställe, links mehr Köpfe, rechts doppelt so viele Beine",
+                "3": "drei Ställe mit gleich vielen Beinen, aber verschieden vielen Köpfen"
+              },
+              "typeHint": "Knobelbrett: Tiere auf Ställe verteilen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-lgs-sonderfall",
+              "title": "Geheime Preise",
+              "description": "Such Kassenbons aus, die genug verraten, aber nicht zu viel.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Bons, drei Sachen",
+                "2": "drei Bons, vier Sachen",
+                "3": "möglichst viele Bons, der Rest bleibt geheim"
+              },
+              "typeHint": "Knobelbrett: Kassenbons aufhängen",
               "digital": "gut",
               "entwurf": true
             }
@@ -3499,57 +3499,57 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-zuf-wege",
-              "title": "Der abgenutzte Türcode",
-              "description": "An einem Türschloss glänzen die benutzten Tasten. Wie viele Codes sind möglich? Überraschung: Weniger Tasten können mehr Codes bedeuten.",
+              "title": "Buchstabensalat",
+              "description": "Ein Gitter voller Buchstaben, ein Wort und viele Wege, es zu lesen.",
               "coverage": "new",
               "levels": {
-                "1": "3 Ziffern, 3 oder 2 glänzende Tasten",
-                "2": "4 Ziffern, 4, 3 oder 2 glänzende Tasten",
-                "3": "5 Ziffern, 2 bis 5 glänzende Tasten vergleichen"
+                "1": "drei Buchstaben, genau so viele Wege",
+                "2": "zwei Wörter zugleich",
+                "3": "so viele Wege wie möglich"
               },
-              "typeHint": "Skizze Tastenfeld, Vermutung, Zahlenlücken, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-zuf-mindestens",
-              "title": "Die Würfelwette",
-              "description": "Zwei Wetten, die beide „eigentlich 100 %“ versprechen: erst schätzen, dann über das Gegenteil rechnen und vergleichen. In Stufe 3 die berühmten Wetten des Chevalier de Méré.",
-              "coverage": "new",
-              "levels": {
-                "1": "Münze gegen Glücksrad: welche Wette ist besser, wie oft muss man aufholen",
-                "2": "zwei Glücksräder mit 3 und 4 Feldern",
-                "3": "4 Würfe gegen 24 Würfe mit zwei Würfeln, klein anfangen und entscheiden"
-              },
-              "typeHint": "Vermutung, Bruchlücken, Zahlenlücken, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-zuf-fair",
-              "title": "Ist das fair?",
-              "description": "Zwei Kugeln aus der Urne: erst aus dem Bauch entscheiden, dann rechnen und selbst faire Urnen finden. Am Ende zeigt sich ein Zahlenmuster.",
-              "coverage": "new",
-              "levels": {
-                "1": "kleine Urnen, die zweite faire Urne mit 3 roten Kugeln",
-                "2": "beide fairen Urnen mit 6 roten Kugeln",
-                "3": "beide fairen Urnen mit 10 roten Kugeln und die Reihe fortsetzen"
-              },
-              "typeHint": "Skizze der Urne, Vermutung, Bruchlücken, Zahlenlücken mit Bedingung, Auswahl",
+              "typeHint": "Knobelbrett: Buchstabenkarten legen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuf-pascal",
-              "title": "Wege zur Eisdiele",
-              "description": "Kürzeste Wege im Straßennetz zählen und dabei das Pascal’sche Dreieck selbst entdecken, eine Baustelle umgehen und die Münzwurf-Wahrscheinlichkeit bestimmen.",
+              "title": "Das Kugelbrett",
+              "description": "Kugeln fallen zufällig nach links oder rechts. Mit ein paar Weichen lenkst du sie.",
               "coverage": "new",
               "levels": {
-                "1": "kleine Netze, zusammen 5 oder 6 Blöcke",
-                "2": "Netze mit zusammen 6 oder 7 Blöcken",
-                "3": "Netze mit zusammen 8 Blöcken"
+                "1": "drei Reihen, acht Kugeln",
+                "2": "vier Reihen, sechzehn Kugeln",
+                "3": "fünf Reihen, zweiunddreißig Kugeln"
               },
-              "typeHint": "Skizze Straßennetz, Vermutung, Tabelle mit Zahlenlücken, Zahlenlücke, Bruchlücke",
+              "typeHint": "Knobelbrett: Weichen in ein Nagelbrett bauen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-zuf-fair",
+              "title": "Wer wäscht ab?",
+              "description": "Bestimme, wer wann in den Beutel greift, bis es gerecht ist.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwei Kinder",
+                "2": "drei Kinder",
+                "3": "alle ziehen gleich oft"
+              },
+              "typeHint": "Knobelbrett: Züge auf Kinder verteilen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-zuf-mindestens",
+              "title": "Sturm über den Inseln",
+              "description": "Nachts kommt der Sturm, und jede Holzbrücke kann brechen. Kommst du am Morgen noch hinüber?",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Holzbrücken",
+                "2": "vier Holzbrücken",
+                "3": "fünf Holzbrücken"
+              },
+              "typeHint": "Knobelbrett: Brücken zwischen Inseln bauen",
               "digital": "gut",
               "entwurf": true
             }

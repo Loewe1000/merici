@@ -1,0 +1,28 @@
+/* Zahlentafel in Rechtecke zerlegen */
+.knb-tafel .kasten { fill: var(--surface); stroke: var(--line-strong); }
+.knb-tafel .grau .kasten { fill: var(--draw-aux-fill); }
+.knb-tafel .tafelschild { fill: var(--draw-mark); stroke: var(--draw-2); }
+.knb-tafel text { font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-tafel .zahl { fill: var(--muted); }
+.knb-tafel .zahl.eck { fill: var(--ink); font-weight: 700; stroke: var(--ink); stroke-width: .012; }
+.knb-tafel .stueck { fill-opacity: .22; stroke: var(--ink); }
+.knb-tafel .f0 { fill: var(--draw-1); } .knb-tafel .f1 { fill: var(--draw-2); } .knb-tafel .f2 { fill: var(--knb-gruen); }
+.knb-tafel .f3 { fill: var(--draw-3); } .knb-tafel .f4 { fill: var(--accent-2); } .knb-tafel .f5 { fill: var(--draw-aux); }
+.knb-tafel .stueck.markiert { stroke: var(--knb-rot); }
+.knb-tafel .stueck.gut { stroke: var(--knb-gruen); }
+.knb-tafel .stueck.blass { opacity: .3; }
+.knb-tafel .paar { stroke-linecap: round; } .knb-tafel .p1 { stroke: var(--draw-1-text); } .knb-tafel .p2 { stroke: var(--draw-2-text); }
+.knb-tafel .plakette rect { fill: var(--surface); stroke: var(--ink); } .knb-tafel .plakette text { font-weight: 700; }
+.knb-tafel .plakette.rechnet rect { stroke: var(--accent); stroke-width: 3; }
+.knb-tafel .anfang { fill: var(--accent-soft); fill-opacity: .7; stroke: var(--accent); }
+.knb-tafel .entwurf { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); }
+.knb-tafel .entwurf.nein { fill: var(--knb-rot); fill-opacity: .1; stroke: var(--knb-rot); stroke-dasharray: .2 .14; }
+.knb-tafel .rechnung { display: inline; font-family: var(--mm-font); font-size: 1.12rem; color: var(--ink); white-space: nowrap; }
+.knb-tafel .knb-noch .rechnung i { all: unset; font-family: var(--font, inherit); font-size: 1rem; color: var(--muted); }
+/* verlangte Unterschiede über der Tafel */
+.knb-tafel .schildreihe { flex: none; height: 46px; margin: 0; padding: 0 0 8px; list-style: none; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.knb-tafel .schildreihe li { height: 34px; min-width: 40px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 2px solid var(--draw-2); border-radius: 8px; background: var(--draw-mark); color: var(--ink); font-family: var(--mm-font); font-size: 1.12rem; }
+.knb-tafel .schildreihe li.da { background: transparent; border-color: var(--line-strong); border-style: dashed; color: var(--muted); }
+.knb-tafel .schildreihe svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.knb-lesen .knb-tafel .schildreihe { justify-content: flex-start; }
+.knobel-brettfeld .knb-tafel .knb { --u-max: 130px; }

@@ -67,6 +67,8 @@ function wrongFor(task: Task, wrongTask: Task | null, stepIdx: number): GapInput
 export async function play(task: Task, wrongTask: Task | null, twin: Task | null, scenario: Scenario, resumeFrom?: { snapshot: PlayerSnapshot; draft?: GapInput[] | null }): Promise<Played | null> {
   const out: Played = { logs: [], finished: null, saves: [], steps: [] };
   Math.random = () => 0.1;
+  // Zugriff der vorigen Übung weg: Knobelrätsel haben eine eigene Ansicht ohne Testzugriff und werden hier übersprungen
+  delete (window as unknown as { __mmPlayer?: Player }).__mmPlayer;
   let source = new FixedTaskSource([task]);
   // eine schon verbuchte Aufgabe (Stand nach dem Ergebnis) zählt die Quelle nicht noch einmal: wie die wiederhergestellte Sitzung der App
   if (resumeFrom?.snapshot.recorded) (source as unknown as { index: number }).index = 1;

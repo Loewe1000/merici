@@ -1,0 +1,15 @@
+/* Nagelbrett: Dreiecke aus Gummiband */
+.knb-naegel .holz { fill: color-mix(in srgb, var(--papier) 38%, var(--surface)); stroke: var(--papier-rand); }
+.knb-naegel .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-naegel .achsen { transform: translate(0, 0); }
+.knb-naegel .graues { fill: var(--draw-aux); fill-opacity: .34; stroke: var(--draw-aux); stroke-linejoin: round; }
+.knb-naegel .band { fill: var(--draw-1); fill-opacity: .2; stroke: var(--draw-1); stroke-linejoin: round; stroke-linecap: round; }
+.knb-naegel polyline.band { fill: none; }
+.knb-naegel .band.da { fill: var(--knb-gruen); stroke: var(--knb-gruen); }
+.knb-naegel .kopf { fill: var(--papier-schrift); stroke: var(--surface); }
+.knb-naegel .hell .kopf { fill: #ffd23f; stroke: #6b4a00; }
+.knb-naegel .schein { fill: #ffd23f; fill-opacity: .4; }
+.knb-naegel .randring { fill: none; stroke: var(--accent-2); }
+.knb-naegel .festnagel circle { fill: var(--draw-1-text); } .knb-naegel .festnagel .reif { fill: none; stroke: var(--draw-1-text); }
+.knb-naegel .ecke { fill: var(--draw-1-text); }
+.knobel-brettfeld .knb-naegel .knb { --u-max: 130px; }

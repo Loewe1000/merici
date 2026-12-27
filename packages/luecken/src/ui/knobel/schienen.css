@@ -1,0 +1,17 @@
+/* Dreieck, dessen Ecken auf Schienen rutschen */
+.knb-schienen .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-schienen .dreieck { fill: var(--draw-1); fill-opacity: .24; stroke: var(--draw-1-text); stroke-linejoin: round; }
+.knb-schienen .dreieck.da { fill: var(--knb-gruen); fill-opacity: .3; stroke: var(--knb-gruen); }
+.knb-schienen .umriss { fill: none; stroke: var(--ink); stroke-linejoin: round; }
+.knb-schienen .umriss.da { stroke: none; }
+.knb-schienen .buchstabe { pointer-events: none; fill: var(--ink); stroke: var(--surface); paint-order: stroke; stroke-linejoin: round; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.knb-schienen .vorher, .knb-schienen .spur { fill: none; stroke: var(--draw-1); stroke-linejoin: round; }
+.knb-schienen .spur { fill: var(--draw-1); fill-opacity: .06; stroke-opacity: .45; }
+.knb-schienen .schiene line { stroke-linecap: round; }
+.knb-schienen .schiene .bett { stroke: var(--accent); stroke-opacity: .2; }
+.knb-schienen .schiene .gleis { stroke: var(--accent); }
+.knb-schienen .schiene circle { fill: var(--surface); stroke: var(--accent); }
+.knb-schienen .schiene.leise .bett { stroke: var(--draw-aux); } .knb-schienen .schiene.leise .gleis, .knb-schienen .schiene.leise circle { stroke: var(--draw-aux); }
+.knb-schienen .stein { fill: color-mix(in srgb, var(--draw-aux) 60%, var(--surface)); stroke: var(--ink); stroke-linejoin: round; }
+.knb-schienen .ecke { fill: var(--draw-1-text); }
+.knobel-brettfeld .knb-schienen .knb { --u-max: 130px; }

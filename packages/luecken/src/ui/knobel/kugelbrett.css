@@ -1,0 +1,17 @@
+/* Kugelbrett mit Weichen */
+.knb-kugelbrett .wand { fill: color-mix(in srgb, var(--papier) 34%, var(--surface)); stroke: var(--papier-rand); stroke-linejoin: round; }
+.knb-kugelbrett .steg { stroke: var(--papier-rand); stroke-linecap: round; } .knb-kugelbrett .fertig { stroke: var(--knb-gruen); }
+.knb-kugelbrett text { text-anchor: middle; dominant-baseline: central; font-family: var(--mm-font); fill: var(--ink); }
+.knb-kugelbrett .umriss { fill: none; stroke: color-mix(in srgb, var(--ink) 62%, var(--surface)); }
+.knb-kugelbrett .soll { font-size: 19px; } .knb-kugelbrett .ist { font-size: 18px; fill: var(--knb-rot); } .knb-kugelbrett .ist.gut { fill: var(--knb-gruen); }
+.knb-kugelbrett .zeile { text-anchor: start; font-family: inherit; font-size: 13px; fill: var(--muted); }
+.knb-kugelbrett .auf { fill: var(--knb-rot); fill-opacity: .08; stroke: var(--knb-rot); }
+.knb-kugelbrett .nagel[role="button"] { cursor: pointer; } .knb-kugelbrett .nagel:focus { outline: none; } .knb-kugelbrett .nagel:focus-visible .fang { stroke: var(--focus); stroke-width: 3; }
+.knb-kugelbrett .fang { fill: transparent; }
+.knb-kugelbrett .kopf { fill: var(--ink); stroke: var(--surface); }
+.knb-kugelbrett .scheibe { fill: var(--surface); stroke: var(--ink); } .knb-kugelbrett .nagel text { font-size: 15px; }
+.knb-kugelbrett .klappe { stroke: var(--draw-2-text); stroke-linecap: round; } .knb-kugelbrett .pfeil { fill: var(--draw-2-text); stroke: var(--draw-2-text); stroke-linecap: round; stroke-linejoin: round; }
+.knb-kugelbrett .achse { fill: var(--surface); stroke: var(--ink); }
+.knb-kugelbrett .tipp { fill: none; stroke: var(--hint); }
+.knb-kugelbrett .kugel { fill: var(--draw-1); stroke: var(--surface); } .knb-kugelbrett .kugel.zuviel { fill: var(--knb-rot); }
+.knobel-brettfeld .knb-kugelbrett { --u-max: 160px; }

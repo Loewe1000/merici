@@ -1,0 +1,10 @@
+/* Buchstabensalat (WortgitterBild.tsx) */
+.kb-wortgitter { z-index: 6; overflow: visible; --a: var(--draw-1); --b: var(--draw-2); }
+.kb-wortgitter .spur { fill: none; stroke: var(--a); stroke-width: 7; stroke-linecap: round; opacity: .75; } .kb-wortgitter .spur.w1 { stroke: var(--b); stroke-dasharray: 1 12; }
+.kb-wortgitter .leib { fill: none; stroke: color-mix(in srgb, var(--a) 78%, var(--ink)); stroke-width: 23; stroke-linecap: round; stroke-linejoin: round; opacity: .72; } .kb-wortgitter .muster { fill: none; stroke: var(--surface); stroke-width: 5; stroke-dasharray: 2 13; stroke-linecap: round; opacity: .8; }
+.kb-wortgitter .kopf { fill: color-mix(in srgb, var(--a) 78%, var(--ink)); } .kb-wortgitter .auge { fill: #fff; } .kb-wortgitter .zunge { fill: none; stroke: #d8432f; stroke-width: 3; stroke-linecap: round; }
+.kb-wortgitter .w1 .leib { stroke: color-mix(in srgb, var(--b) 82%, var(--ink)); } .kb-wortgitter .w1 .kopf { fill: color-mix(in srgb, var(--b) 82%, var(--ink)); }
+.kb-wortgitter .tipp { fill: none; stroke: var(--hint, var(--accent-2)); stroke-width: 7; stroke-dasharray: 15 9; }
+.knb-kbild.kb-wortgitter text { font-size: 31px; font-weight: 700; }
+/* breite Buchstaben wie W: das Schloss sitzt ganz in der Ecke */
+.knb:has(> .kb-wortgitter) .knb-karte.fest .knb-schloss { right: 2%; top: 2%; width: calc(var(--u) * .17); height: calc(var(--u) * .17); }

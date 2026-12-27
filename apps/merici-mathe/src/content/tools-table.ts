@@ -10,7 +10,6 @@ export const TOOLS_TABLE: Record<string, ToolEntry> = {
   "knobel-bin-verdaechtig": "wtr",
   "knobel-bin-wahrscheinlichster": "wtr",
   "knobel-geburtstag": "wtr",
-  "knobel-fl-wuerfel": { 3: "wtr" },
   "knobel-konfidenz-aussage": "wtr",
   "knobel-normal-oder-expo": { 2: "wtr", 3: "wtr" },
   "knobel-stichprobe-reicht": "wtr",

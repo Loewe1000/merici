@@ -1,0 +1,27 @@
+/* Saftbar (art „verdoppeln“) */
+.knb-saft { --saft: #f0912d; }
+.knb-saft .theke { stroke: var(--holz, var(--draw-aux)); stroke-width: 9; stroke-linecap: round; }
+.knb-saft .innen { fill: color-mix(in srgb, var(--draw-1) 7%, var(--surface)); }
+.knb-saft .rand { fill: none; stroke: color-mix(in srgb, var(--ink) 72%, var(--surface)); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.knb-saft .saft { fill: var(--saft); } .knb-saft .spiegel { stroke: color-mix(in srgb, var(--saft) 55%, #7a3a00); stroke-width: 4; }
+.knb-saft .eich { stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 2.4; }
+.knb-saft text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.knb-saft .name { font-size: 27px; font-weight: 700; } .knb-saft .menge { font-size: 38px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.knb-saft .feld { fill: transparent; stroke: transparent; stroke-width: 4; }
+.knb-saft .glas[role="button"] { cursor: pointer; } .knb-saft .glas:focus { outline: none; }
+.knb-saft .glas.lockt .feld { fill: color-mix(in srgb, var(--accent) 7%, transparent); }
+.knb-saft .glas.gewaehlt .feld, .knb-saft .glas.ueber .feld { fill: var(--accent-soft); stroke: var(--accent); }
+.knb-saft .glas:focus-visible .feld { stroke: var(--focus, var(--accent)); }
+.knb-saft .strahl { fill: none; stroke: var(--saft); stroke-width: 11; stroke-linecap: round; }
+.knb-saft .eben { stroke: var(--good); stroke-width: 5; stroke-dasharray: 12 9; stroke-linecap: round; animation: knb-blende .4s ease-out; }
+.knb-saft .pfeil { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 2 16; pointer-events: none; }
+.knb-saft .wackelt { animation: sf-wackeln .4s ease-in-out; }
+@keyframes sf-wackeln { 25% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 75% { transform: rotate(-2deg); } }
+.sf-zeile { height: 50px; width: 100%; display: grid; place-items: center; text-align: center; } .sf-zeile.aus { visibility: hidden; }
+.sf-sagt { margin: 0; color: var(--muted); font-weight: 600; } .sf-zeile .knb-einwand { text-align: left; }
+.sf-kette { display: flex; gap: 6px; justify-content: center; width: 100%; max-width: 560px; margin-top: 8px; }
+.sf-schritt { flex: 1 1 0; min-width: 0; max-width: 92px; height: 52px; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 2px dashed var(--line-strong, var(--line)); background: none; color: var(--muted); font: inherit; font-weight: 650; white-space: nowrap; }
+.sf-schritt.da { border-style: solid; background: var(--surface); color: var(--ink); font-size: 1.08rem; font-weight: 750; } button.sf-schritt { cursor: pointer; }
+.sf-schritt.jetzt { border-color: var(--accent); background: var(--accent-soft); }
+.knb-lesen .knb-saft { align-items: stretch; } .knb-lesen .sf-kette { justify-content: flex-start; max-width: 360px; } .knb-lesen .sf-schritt { height: 36px; font-size: .95rem; }
+@media (min-width: 1500px) and (min-height: 900px) { .sf-schritt, .sf-schritt.da, .sf-sagt { font-size: 1.35rem; } .sf-schritt { height: 60px; } }

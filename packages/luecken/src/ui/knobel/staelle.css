@@ -1,0 +1,33 @@
+/* Ställe (art „staelle“) */
+.knb-staelle { width: min(100%, calc(var(--u) * 7.4)); gap: 12px; }
+.sl-reihe { display: flex; gap: 8px; width: 100%; }
+.sl-stall { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; cursor: default; }
+.sl-dach { display: block; width: 100%; height: calc(var(--u) * .42); } .sl-dach path { fill: color-mix(in srgb, var(--holz) 62%, var(--surface)); stroke: var(--holz); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.sl-boxen { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 4px 4px 0; border: 2px solid var(--holz); border-top: 0; background: color-mix(in srgb, var(--holz) 9%, var(--surface)); }
+.sl-rein { position: absolute; inset: 0; border: 0; background: none; border-radius: 10px; cursor: pointer; } .sl-rein:disabled { cursor: default; }
+.waehlt .sl-stall { cursor: pointer; } .waehlt .sl-boxen { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-color: var(--accent); } .sl-stall.ueber .sl-boxen { background: var(--accent-soft); border-color: var(--accent); }
+.sl-box { position: relative; min-width: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; height: calc(var(--u) * 1.42); min-height: 58px; border-radius: 8px; } button.sl-box { cursor: pointer; } .sl-box.frei { pointer-events: none; }
+.n3 .sl-box { height: calc(var(--u) * 1.28); }
+.sl-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.waehlt .sl-box { pointer-events: none; }
+.knb-staelle .zaun path { fill: color-mix(in srgb, var(--holz) 48%, var(--surface)); stroke: var(--holz); stroke-width: 1.6; } .sl-box.frei .zaun { opacity: .5; }
+.knb-staelle .mal rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 2; } .knb-staelle .mal text { font-size: 19px; font-weight: 750; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.sl-zahlen { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--holz); border-top: 0; border-radius: 0 0 12px 12px; background: var(--surface); }
+.sl-zahlen div { display: grid; justify-items: center; padding: 3px 0 5px; border-radius: 10px; } .sl-zahlen div + div { border-left: 1px solid var(--line); }
+.sl-zahlen dt { font-size: .9rem; font-weight: 600; color: var(--muted); } .sl-zahlen dd { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.sl-zahlen .jetzt { background: var(--draw-mark); }
+.sl-vorrat { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.sl-tier { flex: 1 1 0; min-width: 0; max-width: 170px; height: calc(var(--u) * 1.62); min-height: 92px; padding: 0; border: 2px solid var(--line-strong, var(--line)); border-bottom-width: 4px; border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+span.sl-tier { cursor: default; } .sl-tier.aus { opacity: .4; border-style: dashed; border-bottom-width: 2px; } .sl-tier.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--accent-soft); }
+.sl-zieh { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; } .sl-zieh svg { flex: 1 1 0; min-height: 0; width: 100%; }
+.sl-wort { display: flex; flex-direction: column; align-items: center; line-height: 1.12; padding-bottom: 5px; } .sl-wort b { font-size: 1.15rem; } .sl-wort i { font-style: normal; font-size: .88rem; font-weight: 600; color: var(--muted); }
+.knb-staelle .tier path, .knb-staelle .tier circle { stroke-linejoin: round; stroke-linecap: round; }
+.knb-staelle .bein { fill: none; stroke-width: 3.6; stroke: var(--ink); }
+.knb-staelle .kopf, .knb-staelle .rumpf { stroke: #3a2c20; stroke-width: 2.2; } .knb-staelle .auge { fill: #2a211a; } .knb-staelle .auge.hell { fill: #fff; } .knb-staelle .weiss { fill: #fff; stroke: #2a211a; stroke-width: 1; }
+.knb-staelle .t0 .bein { stroke: #d98a12; } .knb-staelle .t0 .kopf, .knb-staelle .t0 .rumpf { fill: #fbf3df; } .knb-staelle .kamm { fill: #d8432f; stroke: #8c2317; stroke-width: 1.6; } .knb-staelle .schnabel { fill: #f0a020; stroke: #8a5600; stroke-width: 1.4; }
+.knb-staelle .t1 .bein { stroke: #8d6d52; stroke-width: 5; } .knb-staelle .t1 .kopf, .knb-staelle .t1 .rumpf { fill: #c9a583; } .knb-staelle .nase { fill: #b0554f; stroke: #7a332f; stroke-width: 1.6; }
+.knb-staelle .t2 .kopf, .knb-staelle .t2 .rumpf { fill: #58a65c; stroke: #234a27; } .knb-staelle .t2 .dunkel { fill: #2f5f35; } .knb-staelle .fuehler, .knb-staelle .naht { fill: none; stroke: #234a27; stroke-width: 2.2; } .knb-staelle .punkt { fill: #234a27; }
+.knb-staelle .t3 .kopf, .knb-staelle .t3 .rumpf { fill: #7d6aa8; stroke: #352a52; } .knb-staelle .mund { fill: none; stroke: #352a52; stroke-width: 2; }
+.knb-lesen .knb-staelle { width: 100%; max-width: 420px; } .knb-lesen .sl-vorrat { display: none; }
+@media (min-width: 1500px) and (min-height: 900px) { .sl-zahlen dt, .sl-wort i { font-size: 1.2rem; } .sl-zahlen dd { font-size: 2.2rem; } .sl-wort b { font-size: 1.6rem; } }
+@container knobelbrett (max-width: 620px) { .n3 .mal { transform: scale(1.4); transform-origin: 100px 99px; } }

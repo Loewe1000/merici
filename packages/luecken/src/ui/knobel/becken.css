@@ -1,0 +1,20 @@
+/* Durstige Krähe (art „becken“) */
+.knb-becken { --nass: #3f8fc9; width: 100%; }
+.knb-becken .luft { fill: transparent; } .knb-becken .becken.ueber .luft { fill: var(--accent-soft); }
+.knb-becken .papier path { stroke: var(--draw-grid); stroke-width: 4; } .knb-becken .oben path { stroke: var(--draw-grid); stroke-width: 2.4; opacity: .55; }
+.knb-becken .wasser { fill: var(--nass); opacity: .42; } .knb-becken .spiegel { stroke: var(--nass); stroke-width: 9; }
+.knb-becken .stein path { fill: color-mix(in srgb, #a39a8c 74%, transparent); stroke: #5d564c; stroke-width: 7; stroke-linejoin: round; } .knb-becken .stein.plan path { fill: color-mix(in srgb, #a39a8c 20%, transparent); stroke: var(--ink); stroke-dasharray: 17 12; stroke-width: 6; }
+.knb-becken text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; font-family: var(--mm-font); } .knb-becken .stein text { font-size: 56px; paint-order: stroke; stroke: color-mix(in srgb, #cfc8bc 75%, transparent); stroke-width: 8; fill: #29241d; } .knb-becken .stein.plan text { fill: var(--ink); stroke: var(--bg, var(--surface)); }
+.knb-becken .mass { font-size: 62px; } .knb-becken .masslinie { stroke: var(--muted); stroke-width: 3.5; fill: none; }
+.knb-becken .wand { fill: none; stroke: var(--ink); stroke-width: 24; stroke-linejoin: round; stroke-linecap: butt; } .knb-becken .randlinie { stroke: var(--accent-2); stroke-width: 8; stroke-dasharray: 22 12; }
+.knb-becken .becken.aktiv .wand { stroke: var(--accent); }
+.knb-becken .schwall path { fill: none; stroke: var(--nass); stroke-width: 20; stroke-linecap: round; }
+.knb-becken .feder { fill: #2c3140; stroke: #11141c; stroke-width: 3; stroke-linejoin: round; } .knb-becken .fluegel { fill: #454d63; } .knb-becken .schnabel { fill: #e0a02c; stroke: #7a5208; stroke-width: 2.5; stroke-linejoin: round; } .knb-becken .fuss { stroke: #c98a1c; stroke-width: 6; stroke-linecap: round; } .knb-becken .augweiss { fill: #fff; } .knb-becken .auge { fill: #11141c; }
+.be-zeile { height: 34px; width: 100%; display: grid; place-items: center; text-align: center; font-weight: 600; font-size: .98rem; line-height: 1.15; color: var(--muted); } .be-zeile.hinweis { color: var(--ink); } .be-zeile.aus { visibility: hidden; }
+.be-karten { display: flex; gap: 6px; justify-content: center; width: 100%; max-width: 640px; }
+.be-karte { flex: 1 1 0; min-width: 0; max-width: 104px; height: 84px; padding: 0; border-radius: 12px; border: 2px solid var(--line-strong, var(--line)); border-bottom-width: 4px; background: var(--surface); color: var(--ink); font: inherit; } button.be-karte { cursor: pointer; }
+.be-karte.drin { border-color: var(--accent); background: var(--accent-soft); }
+.be-zieh { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 3px 0 4px; } .be-zieh svg { flex: 1 1 0; min-height: 0; width: calc(100% - 8px); } .be-zieh path { fill: #a39a8c; stroke: #5d564c; stroke-width: 20; stroke-linejoin: round; } .be-zieh b { font-family: var(--mm-font); font-weight: 400; font-size: 1.08rem; line-height: 1.1; white-space: nowrap; }
+.knb-lesen .be-karten { display: none; }
+@media (min-width: 1000px) and (min-height: 760px) { .knb-becken { --fuss: 146px !important; } .be-karte { height: 108px; max-width: 122px; } .be-karten { max-width: 760px; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-becken { --fuss: 166px !important; } .be-karte { height: 128px; max-width: 150px; } .be-karten { max-width: 940px; } .be-zieh b, .be-zeile { font-size: 1.4rem; } }

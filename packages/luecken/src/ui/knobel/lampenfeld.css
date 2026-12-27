@@ -1,0 +1,15 @@
+/* Feld aus Lämpchen: gleich wahrscheinliche Fälle */
+.knobel-brettfeld .knb-lampenfeld { touch-action: none; }
+.knb-lampenfeld.lesbar { cursor: pointer; }
+.knb-lampenfeld:focus { outline: none; } .knb-lampenfeld:focus-visible .grund { stroke: var(--focus); stroke-width: 3; }
+.knb-lampenfeld .grund { fill: var(--surface-2); stroke: var(--line); }
+.knb-lampenfeld .lampe circle { fill: var(--surface); stroke: var(--line-strong); }
+.knb-lampenfeld .lampe.aus > circle:first-child { fill: color-mix(in srgb, var(--muted) 45%, var(--surface)); }
+.knb-lampenfeld .lampe.gut > circle:first-child { fill: #ffd84a; stroke: #a87b00; }
+.knb-lampenfeld .lampe path { fill: none; stroke: #4a3400; stroke-linecap: round; stroke-linejoin: round; }
+.knb-lampenfeld .lampe text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #fff; }
+.knb-lampenfeld .lampe circle.reif { fill: none; stroke: var(--ink); }
+/* Satz unter der Karte bzw. dem Beutel: was das angetippte Lämpchen bedeutet */
+.knb-lampensatz { margin: 0; max-width: 100%; height: 30px; padding-top: 6px; color: var(--muted); font-weight: 600; font-size: 1rem; line-height: 1.3; white-space: nowrap; }
+@media (max-width: 420px) { .knb-lampensatz { font-size: .9rem; } }
+@media (min-width: 1600px) { .knb-lampensatz { font-size: 1.15rem; } }

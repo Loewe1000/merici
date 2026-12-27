@@ -1,0 +1,31 @@
+/* Kassenbons an der Leine (art „bons“) */
+.knb-bons { width: 100%; height: 100%; gap: 4px; justify-content: center; container: bons / inline-size; --bon: 58px; }
+.bo-bons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; width: 100%; }
+.bo-bon { position: relative; min-width: 0; height: var(--bon); padding: 0; border: 0; background: none; color: inherit; font: inherit; } button.bo-bon { cursor: pointer; }
+.bo-leine { position: absolute; left: -7px; right: -7px; top: 4px; height: 0; border-top: 2px solid var(--line-strong, var(--line)); }
+.bo-papier { position: absolute; inset: 8px 0 0; display: flex; flex-direction: column; justify-content: space-between; padding: 0 9px 2px; border-radius: 4px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface-2); transition: top .16s ease-out, background .16s; }
+.bo-bon.an .bo-papier { top: 5px; bottom: 3px; background: var(--surface); border: 2.5px solid var(--accent); box-shadow: 0 3px 8px rgb(0 0 0 / .16); padding: 0 8px 1px; }
+.bo-bon.jetzt .bo-papier { background: var(--draw-mark); }
+.bo-klammer { position: absolute; z-index: 2; left: 50%; top: -5px; width: 13px; height: 27px; margin-left: -6px; animation: knb-da .18s ease-out; } .bo-klammer path { fill: var(--holz); stroke: color-mix(in srgb, var(--holz) 55%, #000); stroke-width: 1; }
+.bo-kopf { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.2; } .bo-kopf b { font-size: 1.08rem; font-weight: 800; } .bo-bon.an .bo-kopf b { color: var(--accent-strong, var(--accent)); }
+.bo-zeile { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; } .bo-zeile > span { display: flex; align-items: center; justify-content: center; gap: 1px; min-height: 25px; min-width: 0; }
+.bo-zeile em { font-style: normal; font-weight: 750; font-size: 1.05rem; font-variant-numeric: tabular-nums; } .bo-sache { width: 23px; height: 23px; flex: none; }
+.bo-zeile .nichts::after { content: ""; width: 10px; border-top: 2px solid var(--line-strong, var(--line)); }
+.bo-unten { width: 100%; }
+.bo-stand { height: 24px; display: grid; place-items: center; font-weight: 600; font-size: .98rem; color: var(--muted); } .bo-stand.hinweis { color: var(--ink); }
+.bo-tafel { display: grid; grid-template-columns: repeat(var(--n), 1fr); border-radius: 12px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); overflow: hidden; }
+.bo-preis { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 0; min-width: 0; } .bo-preis + .bo-preis { border-left: 1px solid var(--line); }
+.bo-werte { height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; } .bo-werte b { font-size: 1.02rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; } .bo-werte i { font-style: normal; font-size: .78rem; line-height: .9; color: var(--muted); } .bo-werte .frage { color: var(--muted); font-size: 1.4rem; }
+.bo-preis.klar { background: var(--good-soft); } .bo-preis.klar b { color: var(--good); font-size: 1.12rem; } .bo-preis.streit, .bo-preis.zuviel { background: color-mix(in srgb, var(--accent-2) 20%, var(--surface)); box-shadow: inset 0 -4px var(--accent-2); }
+.knb-bons .tuete { fill: #d9a05b; stroke: #8a5a1f; stroke-width: 1.6; stroke-linejoin: round; } .knb-bons .kratzer { stroke: #8a5a1f; stroke-width: 1; } .knb-bons .kugel { fill: #ee8fa8; stroke: #a13f5b; stroke-width: 1.8; stroke-linejoin: round; }
+.knb-bons .waffel { fill: #e2ab58; stroke: #8a5a1f; stroke-width: 1.8; } .knb-bons .rillen { stroke: #a8702a; stroke-width: 1.5; }
+.knb-bons .glas { fill: #fff; fill-opacity: .55; stroke: #4c6b7c; stroke-width: 1.8; stroke-linejoin: round; } .knb-bons .saft { fill: #f0912d; } .knb-bons .halm { fill: none; stroke: #4b8f3c; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.knb-bons .keks { fill: #b98350; stroke: #6d4420; stroke-width: 1.8; } .knb-bons .stueck { fill: #4d2c14; }
+@container bons (min-width: 600px) {
+  .bo-bons { grid-template-columns: repeat(4, 1fr); gap: 20px 16px; } .bo-bon { height: 128px; } .bo-leine { top: 5px; } .bo-papier { inset: 11px 0 0; padding: 2px 9px 5px; } .bo-preis { gap: 14px; } .bo-unten { padding-top: 6px; }
+  .bo-kopf { font-size: 1.2rem; padding-top: 14px; } .bo-kopf b { font-size: 1.5rem; } .bo-zeile em { font-size: 1.3rem; } .bo-zeile > span { flex-direction: column; } .bo-sache { width: 33px; height: 33px; } .bo-stand { height: 40px; font-size: 1.05rem; } .bo-werte b { font-size: 1.3rem; } .bo-werte { height: 76px; } .bo-preis.klar b { font-size: 1.5rem; }
+}
+@container bons (min-width: 1000px) {
+  .bo-bons { gap: 34px 28px; } .bo-bon { height: 180px; } .bo-kopf { font-size: 1.7rem; } .bo-kopf b { font-size: 2rem; } .bo-zeile em { font-size: 1.8rem; } .bo-sache { width: 48px; height: 48px; } .bo-stand { font-size: 1.4rem; height: 60px; } .bo-werte b { font-size: 1.8rem; } .bo-werte { height: 104px; } .bo-werte i { font-size: 1.1rem; }
+}
+.knb-lesen .knb-bons { height: auto; max-width: 560px; }

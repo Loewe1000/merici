@@ -1,0 +1,19 @@
+/* Mobile (art „mobile“) */
+.knb-mobile { --u-max: 108px; }
+.knb-mobile .decke { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.knb-mobile .faden { stroke: color-mix(in srgb, var(--ink) 70%, var(--surface)); stroke-width: 1.8; fill: none; }
+.knb-mobile .holz { stroke: var(--holz); stroke-width: 8; stroke-linecap: round; } .knb-mobile .kerbe { stroke: color-mix(in srgb, var(--holz) 45%, #000); stroke-width: 2.4; }
+.knb-mobile .offen .holz { stroke: color-mix(in srgb, var(--holz) 42%, var(--surface)); } .knb-mobile .gut .holz { stroke: var(--good); }
+.knb-mobile .mitte { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; }
+.knb-mobile .kipp { fill: none; stroke: var(--accent-2); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.knb-mobile text { font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-mobile .nr circle { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.5; } .knb-mobile .nr text { font-size: 13px; fill: var(--muted); }
+.knb-mobile .koerper { fill: color-mix(in srgb, var(--draw-1) 30%, var(--surface)); stroke: color-mix(in srgb, var(--draw-1) 65%, var(--ink)); stroke-width: 2; stroke-linejoin: round; }
+.knb-mobile .oese { fill: none; stroke: color-mix(in srgb, var(--draw-1) 65%, var(--ink)); stroke-width: 2.6; stroke-linecap: round; } .knb-mobile .leer .oese { stroke: var(--muted); }
+.knb-mobile .haken text, .knb-mobile .vorrat text, .knb-mobile .gezogen text { font-size: 25px; }
+.knb-mobile .hof { fill: transparent; stroke: transparent; stroke-width: 2.4; } .knb-mobile .leer .hof { stroke: var(--line-strong, var(--line)); stroke-dasharray: 5 5; }
+.knb-mobile .lockt.leer .hof { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); } .knb-mobile .haken.gewaehlt .hof, .knb-mobile .haken.ueber .hof { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: none; }
+.knb-mobile .fach { fill: var(--surface-2); stroke: transparent; stroke-width: 2.4; } .knb-mobile .vorrat.gewaehlt .fach { fill: var(--accent-soft); stroke: var(--accent); } .knb-mobile .vorrat.aus .fach { fill: none; stroke: var(--line); stroke-dasharray: 4 5; }
+.knb-mobile .haken[role="button"], .knb-mobile .vorrat[role="button"] { cursor: pointer; } .knb-mobile g:focus { outline: none; } .knb-mobile g:focus-visible .hof, .knb-mobile g:focus-visible .fach { stroke: var(--focus, var(--accent)); stroke-width: 3; }
+.knb-mobile .gezogen { pointer-events: none; filter: drop-shadow(0 4px 4px rgb(0 0 0 / .35)); }
+.knb-lesen .knb.knb-mobile { --u-max: 46px; }

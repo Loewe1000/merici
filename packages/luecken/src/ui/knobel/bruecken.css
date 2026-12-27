@@ -1,0 +1,18 @@
+/* Sturm über den Inseln */
+.knb-bruecken .karte { overflow: hidden; border-radius: 12px; }
+.knb-bruecken .wasser { fill: var(--teichwasser); transition: fill .3s; } .knb-bruecken .wasser.nacht { fill: color-mix(in srgb, var(--teichwasser) 62%, #1d3a5c); }
+.knb-bruecken .welle { fill: none; stroke: color-mix(in srgb, var(--draw-1) 55%, transparent); stroke-linecap: round; }
+.knb-bruecken .land { fill: color-mix(in srgb, var(--blattgruen) 55%, var(--surface)); stroke: color-mix(in srgb, var(--blattgruen) 70%, var(--ink)); }
+.knb-bruecken .sand { fill: var(--papier); stroke: var(--papier-rand); } .knb-bruecken .gras { fill: color-mix(in srgb, var(--blattgruen) 50%, var(--surface)); }
+.knb-bruecken .insel text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); stroke: color-mix(in srgb, var(--blattgruen) 50%, var(--surface)); paint-order: stroke; stroke-linejoin: round; }
+.knb-bruecken .insel.da .sand, .knb-bruecken .land.da { stroke: #e0a100; stroke-width: 4; }
+.knb-bruecken .griff { fill: transparent; }
+.knb-bruecken .stelle[role="button"] { cursor: pointer; } .knb-bruecken .stelle:focus { outline: none; } .knb-bruecken .stelle:focus-visible .griff { stroke: var(--focus); stroke-width: 3; }
+.knb-bruecken .platz { fill: color-mix(in srgb, var(--surface) 55%, transparent); stroke: color-mix(in srgb, var(--ink) 62%, var(--surface)); }
+.knb-bruecken .stein rect { fill: color-mix(in srgb, var(--draw-aux) 62%, var(--surface)); stroke: var(--ink); } .knb-bruecken .stein path { fill: none; stroke: var(--ink); stroke-opacity: .55; }
+.knb-bruecken .brett { fill: var(--holz); stroke: #4a2f14; } .knb-bruecken .seil { fill: none; stroke: #4a2f14; stroke-linecap: round; }
+.knb-bruecken .kaputt .holzbruecke { opacity: .75; }
+.knb-bruecken .weg { stroke: #ffd23f; stroke-linecap: round; paint-order: stroke; }
+.knb-bruecken .regen path { stroke: #e7f2fb; stroke-opacity: .55; stroke-linecap: round; }
+.knb-abstand { flex: none; height: calc(var(--u) * 8 / 61); }
+.knobel-brettfeld .knb-bruecken { --u-max: 150px; }

@@ -1,0 +1,8 @@
+/* Zahlenfeld als Knopf (Werteknopf.tsx) */
+.knb-werteknopf { position: relative; min-width: 0; min-height: 60px; padding: 5px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; line-height: 1.1; }
+button.knb-werteknopf { cursor: pointer; border-color: var(--line-strong); }
+.knb-werteknopf small { font-size: .88rem; font-weight: 600; color: var(--muted); white-space: nowrap; } .knb-werteknopf .wert { display: inline-flex; align-items: center; gap: .22em; font-size: 1.55rem; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; } .knb-werteknopf b { font-weight: 750; min-width: .62em; text-align: center; } .knb-werteknopf b.leer { color: var(--muted); }
+.knb-werteknopf.aktiv { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); } .knb-werteknopf.fest { background: var(--surface-2); } .knb-werteknopf.markiert { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-2); }
+.knb-werteknopf > .lucide { position: absolute; right: 5px; top: 5px; width: 13px; height: 13px; color: var(--muted); }
+@container knobelbrett (max-width: 620px) { .knb-werteknopf { min-height: 50px; padding: 3px 4px; border-radius: 12px; } .knb-werteknopf small { font-size: .8rem; } .knb-werteknopf .wert { font-size: 1.3rem; } .knb-werteknopf > .lucide { right: 3px; top: 3px; width: 11px; height: 11px; } }
+@media (min-width: 1500px) and (min-height: 900px) { .knb-werteknopf { min-height: 82px; } .knb-werteknopf small { font-size: 1.15rem; } .knb-werteknopf .wert { font-size: 2.2rem; } .knb-werteknopf > .lucide { width: 18px; height: 18px; } }

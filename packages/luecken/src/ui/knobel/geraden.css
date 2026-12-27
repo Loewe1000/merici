@@ -1,0 +1,30 @@
+/* Geraden durch zwei Gitterpunkte: Kreuzungen und Kerzen */
+.knb-geraden { --gelb: #c98a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-geraden { --gelb: #f2be3a; } }
+:root[data-theme="dark"] .knb-geraden { --gelb: #f2be3a; }
+/* die Farben gelten auch für die Knöpfe außerhalb des Brettfelds */
+.knb-geraden .g0 { --f: #c8372d; } .knb-geraden .g1 { --f: var(--draw-1); } .knb-geraden .g2 { --f: #2f7d4f; } .knb-geraden .g3 { --f: var(--gelb); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-geraden .g0 { --f: #f07d74; } :root:not([data-theme="light"]) .knb-geraden .g1 { --f: #6aa6e8; } :root:not([data-theme="light"]) .knb-geraden .g2 { --f: #58b27c; } }
+:root[data-theme="dark"] .knb-geraden .g0 { --f: #f07d74; } :root[data-theme="dark"] .knb-geraden .g1 { --f: #6aa6e8; } :root[data-theme="dark"] .knb-geraden .g2 { --f: #58b27c; }
+.knb-geraden .blatt { fill: var(--surface); stroke: var(--line-strong); }
+.knb-geraden .achsen text { fill: var(--muted); font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; stroke: var(--surface); stroke-width: .14px; paint-order: stroke; }
+.knb-geraden .gegeben { stroke: var(--ink); }
+.knb-geraden .eigen { stroke: var(--f); stroke-linecap: round; }
+.knb-geraden .kreuzung { fill: var(--surface); stroke: var(--ink); }
+.knb-geraden .gezaehlt { fill: none; stroke: var(--accent-2); }
+.knb-geraden .fernpfeil path { fill: var(--accent-2); stroke: var(--surface); }
+.knb-geraden .anfang { fill: var(--surface); stroke: var(--f); }
+.knb-geraden .griffpunkt { fill: var(--f); stroke: var(--surface); }
+.knb-geraden .messung .punkt { fill: var(--ink); }
+.knb-geraden .messung .ring { fill: none; stroke: var(--f); }
+.knb-geraden .messung .falsch { stroke: var(--knb-rot); stroke-linecap: round; }
+.knb-geraden .kerze rect { fill: var(--f); stroke: var(--ink); } .knb-geraden .flamme { fill: #ffb21a; stroke: #c25a00; stroke-width: .03; }
+.knb-geraden .jetzt { stroke: var(--muted); }
+.knb-geraden .farbwahl { display: flex; gap: 6px; justify-content: center; align-items: center; } .knb-geraden .anleitung { margin-left: 6px; color: var(--muted); font-weight: 600; white-space: nowrap; } .knb-geraden .anleitung.aus { visibility: hidden; }
+.knb-geraden .farbwahl button { height: 44px; min-width: 82px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; font-size: 1rem; cursor: pointer; }
+.knb-geraden .farbwahl button.an { border-color: var(--f); box-shadow: 0 0 0 2px color-mix(in srgb, var(--f) 35%, transparent); }
+.knb-geraden .farbwahl button.da { background: var(--surface-2); }
+.knb-geraden .farbwahl svg { width: 26px; height: 11px; stroke: var(--f); stroke-linecap: round; fill: none; }
+.knb-geraden .farbwahl svg.weg { width: 12px; height: 12px; stroke: var(--muted); stroke-width: 2; }
+@media (max-width: 420px) { .knb-geraden .farbwahl { gap: 4px; } .knb-geraden .farbwahl button { padding: 0 5px; gap: 4px; min-width: 84px; font-size: .95rem; } .knb-geraden .farbwahl svg { width: 20px; } }
+.knobel-brettfeld .knb-geraden .knb { --u-max: 130px; }

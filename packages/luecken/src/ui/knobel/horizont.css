@@ -1,0 +1,19 @@
+/* Bis zum Horizont (HorizontBild.tsx, HorizontzeileBild.tsx) */
+.kb-horizont .wiese { fill: color-mix(in srgb, var(--good) 22%, var(--surface)); }
+.kb-horizont .strahl { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.kb-horizont .strich { stroke: var(--ink); stroke-width: 2.4; }
+.knb-kbild.kb-horizont text.zahl { font-family: var(--mm-font); font-weight: 400; fill: var(--ink); }
+.kb-horizont .mast { stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; fill: none; }
+.kb-horizont .knauf { fill: var(--ink); }
+.kb-horizont .tuch { fill: var(--draw-2); stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
+.kb-horizont.ohne .tuch { fill: var(--draw-1); }
+.kb-horizont .fahne { transition: transform .4s cubic-bezier(.3, .7, .3, 1); }
+.kb-horizont .grau .tuch { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 6 4; } .kb-horizont .grau .mast { stroke: var(--muted); stroke-dasharray: 6 5; stroke-width: 3; }
+.kb-horizont .pfeil { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.knb-kbild.kb-horizont .knb-svgterm text { font-family: var(--mm-font); font-weight: 400; dominant-baseline: alphabetic; }
+.knb-kbild.kb-horizont text.wert { font-weight: 650; }
+.kb-horizont .wanderer path { fill: none; stroke: var(--ink); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; } .kb-horizont .wanderer circle { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.kb-horizont .wanderer .rucksack { fill: var(--accent); stroke-width: 2.4; }
+.kb-horizontzeile span { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; font-size: calc(var(--u) * .5); }
+.kb-horizontzeile b { font-family: var(--mm-font); font-weight: 400; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .kb-horizont .fahne { transition: none; } }

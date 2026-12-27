@@ -1,0 +1,17 @@
+/* Wer wäscht ab? Beutel, Züge, Fälle */
+.knb-abwasch .beutel { fill: color-mix(in srgb, var(--holz) 40%, var(--surface)); stroke: var(--ink); stroke-linejoin: round; } .knb-abwasch .band { fill: none; stroke: var(--accent-2); stroke-linecap: round; }
+.knb-abwasch .kugel circle { fill: #fffdf6; stroke: #2b2a26; } .knb-abwasch .kugel.rot circle { fill: #d8432f; } .knb-abwasch .kugel path { stroke: #fff; stroke-linecap: round; }
+.knb-abwasch text { dominant-baseline: central; fill: var(--ink); }
+.knb-abwasch .zahl text { font-family: var(--mm-font); font-size: 20px; }
+.knb-abwasch .kind .name { font-weight: 600; }
+.knb-abwasch .im, .knb-abwasch .nr { text-anchor: middle; } .knb-abwasch .im { font-weight: 700; fill: #fff; } .knb-abwasch .nr { fill: var(--muted); font-weight: 600; }
+.knb-abwasch .fang { fill: transparent; }
+.knb-abwasch .feld { fill: var(--surface); stroke: var(--line-strong); }
+.knb-abwasch .zug[role="button"] { cursor: pointer; } .knb-abwasch .zug:focus { outline: none; } .knb-abwasch .zug:focus-visible .feld { stroke: var(--focus); stroke-width: 4; }
+.knb-abwasch .mulde { fill: none; stroke: var(--line-strong); }
+.knb-abwasch .k1 { --f: #2a6fb8; } .knb-abwasch .k2 { --f: #a85f00; } .knb-abwasch .k3 { --f: #5a3fa8; }
+.knb-abwasch rect.k1, .knb-abwasch rect.k2, .knb-abwasch rect.k3 { fill: var(--f); stroke: color-mix(in srgb, var(--f) 60%, var(--ink)); }
+.knb-abwasch .lampe.k1 > circle:first-child, .knb-abwasch .lampe.k2 > circle:first-child, .knb-abwasch .lampe.k3 > circle:first-child { fill: var(--f); stroke: none; }
+.knb-abwasch .zug.trifft .feld { stroke: #d8432f; } .knb-abwasch .zug.danach { opacity: .45; }
+.knb-abwasch .schloss circle { fill: var(--surface); stroke: var(--ink); } .knb-abwasch .schloss path { fill: none; stroke: var(--ink); } .knb-abwasch .schloss rect { fill: var(--ink); }
+.knobel-brettfeld .knb-abwasch { --u-max: 150px; }
