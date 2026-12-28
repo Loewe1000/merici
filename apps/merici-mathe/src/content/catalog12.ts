@@ -4065,72 +4065,72 @@ export const klasse12: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-qvek-wuerfel",
-              "title": "Der schiefe Würfel",
-              "description": "Ein Würfel steht schief im Raum. Aus wenigen Ecken die fehlenden bestimmen, mit drehbarem Bild.",
+              "id": "knobel-qvek-schwerpunkt",
+              "title": "Der Frosch will heim",
+              "description": "Ein Frosch springt über Steine und will am Ende wieder zu Hause sitzen.",
               "coverage": "new",
               "levels": {
-                "1": "A, C, F, H gegeben: Kante, Ecke G und Raumdiagonale",
-                "2": "nur A, B, D gegeben: es gibt zwei Würfel",
-                "3": "A, C, E gegeben: die Ecken B und D finden"
+                "1": "vier Steine, einen davon versetzen",
+                "2": "fünf Steine, Platz und Reihenfolge wählen",
+                "3": "acht Steine, die Reihenfolge wählen"
               },
-              "typeHint": "Vermutung ohne Wertung, drehbarer Körper, Punktfelder, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-qvek-schnitt",
-              "title": "Treffen sich die Sonden?",
-              "description": "Zwei Raumsonden fliegen auf Geraden. Die fehlende Zahl so wählen, dass sich die Bahnen kreuzen, und klären, ob die Sonden auch zusammenstoßen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Schnittpunkt, Urteil und Folgefrage zur Startzeit",
-                "2": "Urteil, dann neuer Startpunkt für einen Zusammenstoß",
-                "3": "neue Geschwindigkeit so wählen, dass die Sonden zusammenstoßen"
-              },
-              "typeHint": "Vermutung ohne Wertung, Raumbild, Zahlenlücke in der Geradengleichung, Punktfeld, Auswahl des Urteils",
+              "typeHint": "Knobelbrett: Steine und Frosch im Koordinatensystem setzen, Reihenfolge antippen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qvek-rechtwinklig",
-              "title": "Dreieck mit rechtem Winkel",
-              "description": "Ein Punkt C wandert auf einer Geraden. Wo ist das Dreieck ABC rechtwinklig, und welche Form bilden alle passenden Punkte im Raum?",
+              "title": "Auf Papier unmöglich",
+              "description": "Figuren bauen, die es auf einem Blatt Papier nicht geben kann.",
               "coverage": "new",
               "levels": {
-                "1": "rechter Winkel bei B und bei A, Ebene als Ortsmenge",
-                "2": "rechter Winkel bei C mit zwei Lösungen, Thaleskugel",
-                "3": "Anzahl aller Lagen bestimmen (2, 3 oder 4)"
+                "1": "ein Viereck mit genau drei rechten Winkeln",
+                "2": "ein Fünfeck mit fünf rechten Winkeln",
+                "3": "dazu vier gleich lange Seiten"
               },
-              "typeHint": "Vermutung ohne Wertung, Raumbild, Zahlfelder, Auswahl der Form",
+              "typeHint": "Knobelbrett: Ecken einer Figur im drehbaren Koordinatensystem einstellen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qvek-wuerfel",
+              "title": "Das Sternbild",
+              "description": "In einer Wolke aus Sternen hat sich ein Würfel versteckt.",
+              "coverage": "new",
+              "levels": {
+                "1": "zwölf Sterne, vier gehören nicht dazu",
+                "2": "16 Sterne, der Würfel ist besser versteckt",
+                "3": "16 Sterne, zwei Würfel stecken ineinander"
+              },
+              "typeHint": "Knobelbrett: Sterne in einem drehbaren Bild antippen und färben",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-qvek-schnitt",
+              "title": "Eine Schnur für alle",
+              "description": "Alle Stangen an einer einzigen geraden Schnur auffädeln.",
+              "coverage": "new",
+              "levels": {
+                "1": "drei Stangen, alle parallel zu den Achsen",
+                "2": "drei schiefe Stangen",
+                "3": "vier Stangen"
+              },
+              "typeHint": "Knobelbrett: Perlen auf Stangen im drehbaren Raum verschieben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qvek-senkrecht",
-              "title": "Welche Vektoren stehen senkrecht?",
-              "description": "Vektoren angeben, die zu einem oder zu zwei gegebenen Vektoren orthogonal sind. Es gibt viele richtige Antworten. Danach Betrag, Richtung und Begründung.",
+              "title": "Der Pfeildetektor",
+              "description": "Zwei Sonden mit je einer Lampe müssen jeden Pfeil verraten.",
               "coverage": "new",
               "levels": {
-                "1": "orthogonal zu a, Ebene entdecken, einen Vektor in zwei Stücke zerlegen",
-                "2": "orthogonal zu a und b, von einem Punkt aus senkrecht bis zum Boden",
-                "3": "Normalenrichtung mit vorgegebener Länge, Vektoren bis zu einer Grenze zählen"
+                "1": "fünf Pfeile",
+                "2": "sieben Pfeile",
+                "3": "neun Pfeile, mehr geht nicht"
               },
-              "typeHint": "Vektorfeld mit Regel „orthogonal“ (jeder passende Vektor zählt), Zahlenlücke mit Bedingung in einer Komponente, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-qvek-schwerpunkt",
-              "title": "Schwerpunkt rückwärts",
-              "description": "Aus Schwerpunkt, Seitenmitten oder Flächenschwerpunkten die verlorenen Ecken eines Dreiecks oder Tetraeders zurückgewinnen.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Ecken und S gegeben, dritte Ecke und Teilung 2 : 1",
-                "2": "nur die drei Seitenmitten gegeben",
-                "3": "Tetraeder aus den vier Flächenschwerpunkten"
-              },
-              "typeHint": "Vermutung ohne Wertung, Skizze, Punktfelder, Auswahl der Begründung",
+              "typeHint": "Knobelbrett: zwei Vektoren einstellen, drehbares Bild mit Pfeilen und Lampen",
               "digital": "gut",
               "entwurf": true
             }
@@ -4923,58 +4923,58 @@ export const klasse12: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-ebene-bauen",
-              "title": "Ebene nach Vorgaben bauen",
-              "description": "Ebenen nach Bauaufträgen angeben, deren Bedingungen sich reiben: gleiche Achsenabschnitte, ein doppelt so großer Abschnitt, Abschnitte im Verhältnis. Dazu: Wie viele Ebenen passen, und wann gibt es keine?",
+              "id": "knobel-ebene-zuordnen",
+              "title": "Die Käsescheibe",
+              "description": "Ein gerader Schnitt durch einen Käsewürfel, und genau diese Scheibe soll herauskommen.",
               "coverage": "new",
               "levels": {
-                "1": "Ebene durch P mit gleichen Achsenabschnitten, wie viele Ebenen treffen alle Achsen gleich weit vom Ursprung",
-                "2": "erst vermuten, dann Ebene durch P parallel zu g mit doppelt so großem x₃-Abschnitt",
-                "3": "Abschnitte im Verhältnis, für welchen Punkt gibt es keine solche Ebene"
+                "1": "Dreiecke und einfache Rechtecke",
+                "2": "Vierecke",
+                "3": "Fünfecke und Sechsecke"
               },
-              "typeHint": "Schrägbild (coord3), Koordinatengleichung als offene Antwort (`coordEq`), Vermutung, Zahlfelder",
+              "typeHint": "Knobelbrett: drei Punkte auf Würfelkanten legen einen Schnitt fest",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-ebene-gerade",
-              "title": "Gerade nach Lage zur Ebene bauen",
-              "description": "Geraden mit vorgegebener Lage zu einer Ebene bauen, die eine Richtung in E senkrecht zu einer Geraden finden und ein Spiegelrätsel lösen: Wo trifft ein Laserstrahl den Spiegel, damit er von A nach B kommt?",
+              "title": "Schattenschrift",
+              "description": "Dieselben Ballons werfen morgens und abends ganz verschiedene Schatten.",
               "coverage": "new",
               "levels": {
-                "1": "Gerade parallel zu E, dann die eine Richtung, die auch eine Koordinatenebene nie trifft (erst vermuten)",
-                "2": "Gerade durch S, die E schräg schneidet, Gerade in E, erst vermuten: wie viele Geraden in E stehen senkrecht auf g",
-                "3": "Spiegelrätsel: Auftreffpunkt des Laserstrahls und Länge des Weges"
+                "1": "drei Ballons, zwei Sonnen",
+                "2": "fünf bis sieben Ballons, zwei Sonnen",
+                "3": "zwei große Zeichen, so wenige Ballons wie möglich"
               },
-              "typeHint": "Schrägbild (coord3), Geradengleichung als offene Antwort (`lageGE`), Vermutung, Punktfeld, Vektorfeld mit Regel, Zahlfeld",
+              "typeHint": "Knobelbrett: Ballons über Feldern aufhängen und ihre Höhe antippen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-ebene-bauen",
+              "title": "Vier sind zu viel",
+              "description": "Punkte in ein Gitter setzen, aber niemals vier in eine Ebene.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Punkte sind da, drei kommen dazu",
+                "2": "drei Punkte sind da, vier kommen dazu",
+                "3": "zusammen acht Punkte, mehr geht nicht"
+              },
+              "typeHint": "Knobelbrett: Punkte in ein drehbares Gitter setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-ebene-dach",
-              "title": "Dachflächen und Dachkante",
-              "description": "Dächer als Ebenen: Dachflächen, die sich im rechten Winkel treffen, ein First bei ungleich hohen Wänden und ein Walmdach, bei dem die Länge des Firsts nicht von der Neigung abhängt.",
+              "title": "Der Regentropfen",
+              "description": "Ein Zeltdach so aufstellen, dass jeder Tropfen ins richtige Fass läuft.",
               "coverage": "new",
               "levels": {
-                "1": "rechter Winkel am First: erst vermuten, dann beide Dachflächen und Lage und Höhe des Firsts",
-                "2": "ungleich hohe Wände: erst vermuten, dann Lage und Höhe des Firsts und eine Dachfläche",
-                "3": "Walmdach: erst vermuten, dann Länge und Höhe des Firsts und eine Walmfläche"
+                "1": "neun Pfosten, zwei Tropfen",
+                "2": "zwölf Pfosten, drei Tropfen in drei Fässer",
+                "3": "16 Pfosten, drei Tropfen in ein Fass"
               },
-              "typeHint": "Giebelskizze, 3D-Körper, Koordinatengleichung als offene Antwort (`coordEq`), Vermutung, Zahlfelder",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-ebene-zuordnen",
-              "title": "Welche Ebene ist es?",
-              "description": "Zu Bildern und Steckbriefen selbst die Ebenengleichung bauen: Spurdreieck, parallele Ebene, Ebene ohne Spurdreieck, Steckbriefe mit einer oder unendlich vielen Lösungen und das regelmäßige Sechseck im Würfel.",
-              "coverage": "new",
-              "levels": {
-                "1": "Ebene aus dem Bild, dann die parallele Ebene durch Q (erst vermuten, wie sich die Abschnitte ändern)",
-                "2": "Ebene durch eine Achse ablesen, dann zwei Steckbriefe: erst vermuten, wie viele Ebenen passen",
-                "3": "Sechseckschnitt im Würfel als Gleichung, wie viele solche Ebenen gibt es"
-              },
-              "typeHint": "Schrägbild (coord3), Koordinatengleichung als offene Antwort (`coordEq`), Zahlfeld",
+              "typeHint": "Knobelbrett: Höhenkarten auf Pfosten legen",
               "digital": "gut",
               "entwurf": true
             }
@@ -5596,58 +5596,58 @@ export const klasse12: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-abstand-seiten",
-              "title": "Punkte und Ebenen im vorgegebenen Abstand",
-              "description": "Schatzsuche mit Abständen: Punkte auf einer Achse mit vorgegebenem Abstand zu einer oder zwei Ebenen, und Ebenen, die von E₁ doppelt so weit entfernt sind wie von E₂. Erst vermuten, wie viele Lösungen es gibt.",
+              "id": "knobel-kugel-beruehrt",
+              "title": "Festgehalten",
+              "description": "Eine glatte Kugel nur mit Fingerspitzen festhalten.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Punkte im Abstand k von E, dann der eine Punkt mit passendem Abstand zu F",
-                "2": "Punkte, die von zwei Ebenen gleich weit entfernt sind, auch bei parallelen Ebenen",
-                "3": "alle Ebenen mit doppeltem Abstand (eine zwischen, eine außerhalb)"
+                "1": "vier Finger halten die Kugel",
+                "2": "fünf Finger, keiner ist überflüssig",
+                "3": "sechs Finger, und einer darf loslassen"
               },
-              "typeHint": "Querschnittsskizze, Vermutung, Zahlfelder mit Bedingung (`accept`, `distinct`)",
+              "typeHint": "Knobelbrett: Finger an eine drehbare Kugel setzen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-abstand-seiten",
+              "title": "Die Glasscheibe",
+              "description": "Eine Glasscheibe so aufstellen, dass alle Vögel gleich weit davon entfernt sind.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Vögel, eine Scheibe genügt",
+                "2": "fünf oder sechs Vögel",
+                "3": "vier Vögel, alle Scheiben finden"
+              },
+              "typeHint": "Knobelbrett: drei Gitterpunkte halten eine Ebene",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lot-weg",
-              "title": "Der kürzeste Weg über die Wasserleitung",
-              "description": "Lea läuft von A zur Wasserleitung g und weiter nach B. Wo füllt sie, damit der Weg am kürzesten ist? Die Idee: B um die Leitung drehen, dann wird der Weg eine Strecke.",
+              "title": "Der Kontrollflug",
+              "description": "Eine Drohne soll unterwegs Rohre berühren und dabei so kurz wie möglich fliegen.",
               "coverage": "new",
               "levels": {
-                "1": "A und B auf derselben Seite, Leitung parallel zu einer Achse",
-                "2": "A und B in verschiedenen Ebenen um die Leitung",
-                "3": "schräge Leitung, Quadrat der Weglänge"
+                "1": "eines von drei Rohren",
+                "2": "zwei von vier Rohren, die Reihenfolge ist frei",
+                "3": "alle vier Rohre, die Reihenfolge ist frei"
               },
-              "typeHint": "Schrägbild (coord3), Vermutung, Punktfeld, Zahlfeld",
+              "typeHint": "Knobelbrett: Rohre antippen und Treffpunkte verschieben, drehbarer Raum",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-winkel-gerade-ebene",
-              "title": "Gerade im vorgegebenen Winkel zur Ebene",
-              "description": "Geraden finden, die E in 30°, 45° oder 60° schneiden, erkennen, dass sie einen Doppelkegel bilden, und seinen Treffkreis, seine größte Öffnung oder den steilsten Winkel in einer Wand untersuchen.",
+              "title": "Auf der Kippe",
+              "description": "Einen Körper so kippen, dass seine Ecken wie auf einer Treppe liegen.",
               "coverage": "new",
               "levels": {
-                "1": "Richtung für den Winkel, Anzahl der Geraden und der Kreis ihrer Treffpunkte in E",
-                "2": "Richtung, Anzahl und der größte Winkel zwischen zwei solchen Geraden",
-                "3": "Gerade in einer Wand (u₁ = 0) und größtmöglicher Winkel"
+                "1": "Pyramide, Dreiecksprisma, Doppelpyramide",
+                "2": "Quader, Balken und schiefe Kisten mit acht Ecken",
+                "3": "Haus, Dach und Turm mit bis zu zehn Ecken"
               },
-              "typeHint": "Vektorfeld mit Winkelregel (`vec`, `angle`, `fest`), 3D-Kegelbild, Auswahllücken, Zahlfeld mit Toleranz",
-              "digital": "gut (Stufe 3 mit Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-kugel-beruehrt",
-              "title": "Kugel in der Zimmerecke",
-              "description": "Eine Kugel liegt in der Zimmerecke und berührt eine schräge Platte. Welche Radien passen, wie viele Kugeln gibt es, und wo berühren sie die Platte?",
-              "coverage": "new",
-              "levels": {
-                "1": "Radius gegeben: Für welche Platten (zwei Lösungen) berührt die Kugel",
-                "2": "erst vermuten, dann beide Radien und die verschobene Platte für einen vorgegebenen Radius",
-                "3": "beide Kugeln in beliebiger Ecke und ihre Berührpunkte"
-              },
-              "typeHint": "Querschnittsskizze, Vermutung, Zahlfelder, Punktfeld",
+              "typeHint": "Knobelbrett: einen Vektor einstellen, drehbarer Körper kippt",
               "digital": "gut",
               "entwurf": true
             }

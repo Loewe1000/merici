@@ -67,7 +67,7 @@ const eingabe = (stand: Stand): GapInput => ({ kind: "knobel", stand });
 
 /** gezeigte Lösung und Weiterspielen: Bild wie nach dem Ablauf */
 const ENDBILD: Ablauf = { n: -1, status: "ok", dauer: 1, laeuft: false };
-const mitAblauf = (raetsel: KnobelRaetsel, befund: Befund): boolean => !!raetsel.ablauf && (raetsel.ablauf.wann !== "geloest" || befund.status === "ok");
+const mitAblauf = (raetsel: KnobelRaetsel, befund: Befund): boolean => !!raetsel.ablauf && (befund.status === "ok" || (raetsel.ablauf.wann !== "geloest" && (raetsel.ablauf.wann !== "entschieden" || befund.status !== "mehr")));
 
 export function KnobelSpiel({ task: core, host, viewState, draft, onDraft, onResult, onViewState, onTouched }: ExerciseViewProps & { host: NonNullable<ExerciseViewProps["host"]> }) {
   const task = useMemo(() => fromCore(core as never) as Task, [core]);

@@ -1,0 +1,4 @@
+/* Perlen auf Stangen, Schnur durch alle Perlen (art „schnur“) */
+.knb-schnur .schnur { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .knb-schnur .schnur.saum { stroke: var(--surface); stroke-width: 5.5; } .knb-schnur .schnur.gut { stroke: var(--accent); stroke-width: 3.6; }
+.knb-schnur .strahl { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 5 4; }
+.knb-schnur .kugel { fill: var(--f); stroke: var(--ink); stroke-width: 1.8; } .knb-schnur .glanz { fill: #fff; opacity: .75; } .knb-schnur .ring { fill: none; stroke: var(--accent); stroke-width: 2.6; }

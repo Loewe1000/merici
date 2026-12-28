@@ -1,0 +1,13 @@
+/* Sternwolke (art „sternbild“): der Himmel ist in beiden Darstellungen dunkel */
+.knb-sternbild { --rot: #ff8f7a; --blau: #86c8ff; --himmel: #1a2342; --licht: #f6efcf; }
+.knb-sternbild .knb-svg { --ink: #c9d3f2; } .knb-sternbild .himmel { fill: var(--himmel); }
+.knb-sternbild .rot { fill: var(--rot); } .knb-sternbild .blau { fill: var(--blau); } .knb-sternbild .frei { fill: var(--himmel); stroke: var(--licht); stroke-width: 1.6; }
+.knb-sternbild .strahl { fill: var(--licht); } .knb-sternbild .stern text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--licht); pointer-events: none; } .knb-sternbild .stern.an text { fill: #10172e; }
+.knb-sternbild .stern .rot, .knb-sternbild .stern .blau { stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.knb-sternbild .kanten path { fill: none; stroke: var(--rot); stroke-width: 3; stroke-linecap: round; } .knb-sternbild .kanten.w1 path { stroke: var(--blau); stroke-width: 3.6; } .knb-sternbild .kanten.krumm path { stroke-width: 2.4; }
+.knb-sternbild .zahl { margin: 0; padding: 2px 0 0 4px; color: #f6efcf; font-size: 1.45rem; font-weight: 750; line-height: 1; } .knb-sternbild small { font-size: .72rem; font-weight: 600; } .knb-sternbild .zahl small { display: block; margin-top: 3px; }
+.knb-sternbild .farbe { width: 50px; height: 58px; padding: 3px 0; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 12px; border: 2px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.knb-sternbild .farbe svg { width: 24px; height: 24px; } .knb-sternbild .farbe.an { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); } .knb-sternbild .farbe small { font-size: .66rem; }
+.knb-sternbild .farbe .rot, .knb-sternbild .farbe .blau, .knb-sternbild .marke .rot, .knb-sternbild .marke .blau { stroke: #10172e; stroke-width: 1.4; stroke-linejoin: round; }
+.knb-sternbild .rw-liste .marke { flex: none; width: 17px; height: 17px; } .knb-sternbild .marke .frei { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 1.6; }
+.knb-sternbild .rw-liste button { gap: 4px; }

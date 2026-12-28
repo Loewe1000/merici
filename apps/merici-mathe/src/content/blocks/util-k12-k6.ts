@@ -6,13 +6,13 @@
 // §3 Lage Ebene–Ebene: planeVsPlane, makePlanePair, makeThree, classify3
 // §4 Projektion und Matrizen: projB, projPt, matVec, rotMat, reflMat
 // §5 Darstellung: texLhs, texPl, texNormalForm, texCross, texCrossNum, texDot, texMat, texEquSystem, kgInput (Koordinatengleichung als Feld)
-// §6 Sachkontexte CTX6, Raumbild planePiece, spurMarks
+// §6 Sachkontexte CTX6, Raumbild planePiece
 // §7 Selbsttest checkK6()
 //
 // Regeln: alle Zahlen exakt (ganzzahlig, Brüche nur im exakten Kern), Ergebnis zuerst, Gegenprobe über einen zweiten Rechenweg.
 // Notation (Lehrer): Einheiten in jeder Lösungswegzeile, Formeln als Formel-Baustein, Minus „−“, Dezimalkomma.
 
-import type { Content, Coord3Content, Coord3Plane, MathContent, Rng } from "../types";
+import type { Content, Coord3Plane, MathContent, Rng } from "../types";
 import { lineVsPlane as exLineVsPlane, planeVsPlane as exPlaneVsPlane, samePlaneEq, rank as vRank } from "@schule/luecken/src/content/vec";
 import {
   N, V3, addV, subV, mulV, dotV, crossV, isZeroV, isCollinear, gcdV, randV, randDir, texVec, texPt, texCol, tn, tp, tx, retry, pick, shuffle, randInt, cl, coin, mx, mt, fixMinus, unitTex,
@@ -386,11 +386,6 @@ export function planePiece(E: Pl, o: { label?: string; color?: "accent" | "coral
     return { p: have[0], u: a, v: b, ...base };
   }
   return null;
-}
-/** Spurpunkte beschriftet (S₁ S₂ S₃, verraten keine Zahlen) */
-export function spurMarks(E: Pl): NonNullable<Coord3Content["points"]> {
-  const names = ["S₁", "S₂", "S₃"];
-  return traces(E).map((t, i) => (t ? { at: t, label: names[i] } : null)).filter((x): x is NonNullable<typeof x> => !!x);
 }
 /** Koordinatenzahl d : n als Spurpunkt-Wert: höchstens eine Nachkommastelle (Halbe) */
 export const halfOk = (x: number): boolean => Math.abs(x * 2 - Math.round(x * 2)) < 1e-9;

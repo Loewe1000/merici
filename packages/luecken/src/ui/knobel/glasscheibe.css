@@ -1,0 +1,12 @@
+/* Vögel und Glasscheibe im Gitter (art „glasscheibe“) */
+.knb-glas { --glas: #5fb4d9; --vogel: #c23f2a; --vogel2: #7a2417; } :root[data-theme="dark"] .knb-glas { --glas: #4fa3c9; --vogel: #bf4a36; --vogel2: #ffc2b5; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-glas { --glas: #4fa3c9; --vogel: #bf4a36; --vogel2: #ffc2b5; } }
+.knb-glas .rw-ebene { fill: var(--glas); fill-opacity: .46; } .knb-glas .rw-ebene.alt { fill: var(--muted); fill-opacity: .25; stroke-dasharray: 5 4; }
+.knb-glas .rw-ebene.strich { stroke: var(--glas); stroke-width: 6; }
+.knb-glas .platz { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; } .knb-glas .halter { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.knb-glas .leib, .knb-glas .schwanz { fill: var(--vogel); stroke: var(--vogel2); stroke-width: 1.3; stroke-linejoin: round; } .knb-glas .schnabel { fill: #f0b400; stroke: var(--vogel2); stroke-width: .9; stroke-linejoin: round; } .knb-glas .auge { fill: #fff; } .knb-glas .vogel text { fill: #fff; font-weight: 800; text-anchor: middle; dominant-baseline: central; } .knb-glas .vogel { pointer-events: none; }
+.knb-glas .lot { fill: none; stroke: var(--ink); stroke-width: 2; }
+.knb-glas .st-teile button { max-width: 200px; }
+.knb-glas .ablage { display: flex; gap: 5px; height: 47px; margin-top: 5px; justify-content: center; } .knb-glas .ablage p { margin: auto; color: var(--muted); font-size: .95rem; font-weight: 600; }
+.knb-glas .ablage button { width: 47px; height: 47px; padding: 0; border-radius: 10px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); cursor: pointer; touch-action: manipulation; } .knb-glas .ablage button.an { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.knb-glas .ablage svg { display: block; width: 100%; height: 100%; } .knb-glas .kasten { fill: none; stroke: var(--ink); stroke-width: .7; opacity: .5; } .knb-glas .ablage .rw-ebene { stroke-width: 1; } .knb-glas .ablage .hier { fill: var(--vogel); } .knb-glas .ablage .dort { fill: var(--ink); }
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest .knb-raum.knb-glas .rw-unten:has(.ablage) { visibility: visible; } .knobel-spiel.geloest .knb-glas .st-leiste { visibility: hidden; } }

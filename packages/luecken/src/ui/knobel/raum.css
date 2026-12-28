@@ -1,0 +1,41 @@
+/* Gemeinsamer Kern der Bretter im Raum (raum.tsx): Bild mit Sichtknöpfen, Auswahl bei nahen Punkten, Liste darunter */
+.knb-raum { --fuss: calc(var(--eng) + 8px); gap: 8px; justify-content: center; width: 100%; }
+.knb-raum .rw-bild { position: relative; width: calc(var(--u) * var(--b)); height: calc(var(--u) * var(--h)); max-width: 100%; }
+.knb-raum .knb-svg { background: var(--surface); border-radius: 16px; } .knobel-brettfeld .knb-raum .knb-svg { touch-action: none; cursor: grab; } .knobel-brettfeld .knb-raum .knb-svg:active { cursor: grabbing; }
+.knb-raum .rw-unten { width: 100%; max-width: 760px; height: var(--eng); }
+.knb-raum .rw-unten.aus { pointer-events: none; }
+.knb-raum .rw-links, .knb-raum .rw-sichten { position: absolute; top: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; } .knb-raum .rw-links { left: 0; } .knb-raum .rw-sichten { right: 0; }
+.knb-raum .rw-sichten button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 12px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.knb-raum .rw-sichten button.an { border-color: var(--accent); background: var(--accent-soft); }
+.knb-raum .rw-sichten svg { width: 24px; height: 24px; } .knb-raum .rw-sichten path { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.knb-raum .rw-ort { font-family: var(--mm-font); font-weight: 400; white-space: nowrap; }
+
+.knb-raum .rw-frage { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 5px; width: 124px; border-radius: 14px; background: var(--surface); border: 2px solid var(--ink); box-shadow: 0 6px 20px rgb(0 0 0 / .3);
+  --hoch: calc(var(--n) * 48px + 10px); left: clamp(0px, calc(var(--x) * 100% - 62px), calc(100% - 124px)); top: clamp(0px, calc(var(--y) * 100% + 16px), calc(100% - var(--hoch))); }
+.knb-raum .rw-frage[data-oben] { top: clamp(0px, calc(var(--y) * 100% - var(--hoch) - 16px), calc(100% - var(--hoch))); }
+.knb-raum .rw-frage button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 10px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; cursor: pointer; }
+
+.knb-raum .rw-liste { display: grid; grid-template-columns: repeat(var(--sp), minmax(0, 1fr)); grid-auto-rows: 44px; gap: 4px; }
+.knb-raum .rw-liste button { position: relative; min-width: 0; padding: 0 2px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; cursor: pointer; touch-action: manipulation; }
+.knb-raum .rw-liste button:disabled { cursor: default; opacity: 1; }
+.knb-raum .rw-liste button.an { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+.knb-raum .rw-kasten path { fill: none; stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; opacity: .5; } .knb-raum .rw-kasten .hinten { stroke-width: 1; stroke-dasharray: 4 5; opacity: .35; } .knb-raum .rw-kasten .boden { stroke-width: 1; opacity: .16; }
+.knb-raum .rw-achsen .achse, .knb-raum .rw-achsen .strich { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; } .knb-raum .rw-achsen .strich { stroke-width: 1.3; } .knb-raum .rw-achsen .spitze { fill: var(--ink); }
+.knb-raum .rw-achsen text { font-family: var(--mm-font); fill: var(--ink); text-anchor: middle; dominant-baseline: central; opacity: .8; } .knb-raum .rw-achsen .name { opacity: 1; font-style: normal; }
+.knb-raum .rw-ebene { fill: var(--draw-mark, var(--accent)); fill-opacity: .42; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+
+@container knobelbrett (max-width: 599px) { .knb-raum .rw-liste.zwei button { flex-wrap: wrap; align-content: center; column-gap: 5px; row-gap: 0; line-height: 1.12; } .knb-raum .rw-liste.zwei .rw-ort { flex-basis: 100%; text-align: center; } }
+/* ab 600 px Breite: mehr Spalten, flachere Liste */
+@container knobelbrett (min-width: 600px) {
+  .knb-raum { --fuss: calc(var(--weit) + 12px); gap: 12px; } .knb-raum .rw-unten { height: var(--weit); }
+  .knb-raum .rw-liste { grid-template-columns: repeat(var(--spw), minmax(0, 1fr)); } .knb-raum .rw-liste button { font-size: 1.02rem; }
+}
+@container knobelbrett (min-width: 1000px) { .knb-raum .rw-unten { max-width: 1000px; } .knb-raum .rw-liste button { font-size: 1.2rem; } .knb-raum .rw-frage button { font-size: 1.2rem; } }
+/* flaches Handy quer: Liste neben das Bild */
+@container knobelbrett (max-height: 380px) and (min-width: 480px) {
+  .knb-raum { --fuss: 0px; flex-direction: row; } .knb-raum .rw-unten { flex: 1; min-width: 200px; height: 100%; overflow-y: auto; } .knb-raum .rw-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } .knb-raum .rw-bild { flex: none; }
+}
+.knb-lesen .knb-raum .rw-bild { width: 100%; max-width: 460px; height: auto; aspect-ratio: var(--b) / var(--h); } .knb-lesen .knb-raum .knb-svg { width: 100%; height: 100%; touch-action: pan-y; } .knb-lesen .knb-raum .rw-unten { height: auto; }
+/* gelöst am Handy hoch: die Liste ist fertig, Meldung und Schlusssatz rücken ans Bild */
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest .knb-raum .rw-unten { visibility: hidden; } }

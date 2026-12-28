@@ -52,6 +52,9 @@ const RAETSEL = [
   "knobel-qlgs-dritte", "knobel-qwachs-modell", "knobel-qwachs-dgl", "knobel-qint-kegel",
   "knobel-qlgs-parabel", "knobel-qint-gleich", "knobel-qint-bilanz", "knobel-qschar-knick", "knobel-qschar-extrema",
   "knobel-qwachs-verdopplung", "knobel-qwachs-glocke", "knobel-qschar-ortskurve", "knobel-qint-stamm",
+  "knobel-qvek-schnitt", "knobel-ebene-zuordnen", "knobel-abstand-seiten", "knobel-lot-weg",
+  "knobel-qvek-wuerfel", "knobel-qvek-rechtwinklig", "knobel-ebene-bauen", "knobel-kugel-beruehrt",
+  "knobel-qvek-senkrecht", "knobel-qvek-schwerpunkt", "knobel-ebene-gerade", "knobel-ebene-dach", "knobel-winkel-gerade-ebene",
 ];
 const jede = function* () { for (const id of RAETSEL) for (const level of [1, 2, 3] as Level[]) for (let seed = 1; seed <= 12; seed++) yield { id, level, seed, task: taskFromSeed(getBlockDef(id)!, level, seed) }; };
 

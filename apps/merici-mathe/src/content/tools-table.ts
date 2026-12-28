@@ -14,7 +14,6 @@ export const TOOLS_TABLE: Record<string, ToolEntry> = {
   "knobel-normal-oder-expo": { 2: "wtr", 3: "wtr" },
   "knobel-stichprobe-reicht": "wtr",
   "knobel-test-positiv": "wtr",
-  "knobel-winkel-gerade-ebene": { 3: "wtr" },
   "ableitung-sekanten-naeherung": { 2: "wtr", 3: "wtr" },
   "allgdreieck-vollstaendig": "wtr",
   "ansatz-kubisch": { 2: "wtr", 3: "wtr" },

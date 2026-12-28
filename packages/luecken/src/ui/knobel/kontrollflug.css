@@ -1,0 +1,7 @@
+/* Drohnenflug zwischen parallelen Rohren (art „kontrollflug“) */
+.knb-kontrollflug .flug { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .knb-kontrollflug .flug.saum { stroke: var(--surface); stroke-width: 5.6; }
+.knb-kontrollflug .gitter { fill: none; stroke: var(--ink); stroke-width: .8; opacity: .3; } .knb-kontrollflug .flaeche { stroke: var(--ink); stroke-width: 1; stroke-opacity: .5; } .knb-kontrollflug .n0 { fill: color-mix(in srgb, var(--draw-1) 18%, var(--surface)); } .knb-kontrollflug .n1 { fill: color-mix(in srgb, var(--draw-1) 32%, var(--surface)); }
+.knb-kontrollflug .kugel { fill: var(--surface); stroke: var(--f); stroke-width: 3.4; } .knb-kontrollflug .ring { fill: none; stroke: var(--accent); stroke-width: 2.6; } .knb-kontrollflug .treff text, .knb-kontrollflug .halt text { text-anchor: middle; dominant-baseline: central; font-weight: 750; fill: var(--ink); pointer-events: none; }
+.knb-kontrollflug .halt rect { fill: var(--ink); stroke: var(--surface); stroke-width: 1.6; } .knb-kontrollflug .halt text { fill: var(--surface); } .knb-kontrollflug .st-schild.klein { opacity: .75; }
+.knb-kontrollflug .drohne path { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; } .knb-kontrollflug .drohne .blatt { stroke-width: 2.6; } .knb-kontrollflug .drohne rect { fill: var(--accent); stroke: var(--ink); stroke-width: 1.4; }
+.knb-kontrollflug .st-wort { font-family: var(--font, inherit); font-size: .8em; }

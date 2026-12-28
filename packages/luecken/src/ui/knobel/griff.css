@@ -1,0 +1,10 @@
+/* Kugel mit Fingern (art „griff“) */
+.knb-griff .kugel { stroke: var(--ink); stroke-width: 1.8; } .knb-griff .hell { stop-color: var(--draw-1, var(--accent)); stop-opacity: .1; } .knb-griff .tief { stop-color: var(--draw-1, var(--accent)); stop-opacity: .42; }
+.knb-griff .kreise path { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .5; } .knb-griff .kreise .hinten { opacity: .2; }
+.knb-griff .rw-achsen { opacity: .6; }
+.knb-griff .stelle circle { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; } .knb-griff .stelle.hinten circle { stroke-dasharray: 3 2.6; } .knb-griff .stelle.hinten { opacity: .8; }
+.knb-griff text { pointer-events: none; } .knb-griff .stelle text, .knb-griff .finger text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.knb-griff .finger path { fill: none; stroke: #f2c29b; stroke-width: 21; stroke-linecap: round; } .knb-griff .finger .rand { stroke: #6b3d1e; stroke-width: 24.5; } .knb-griff .finger text { fill: #3a1f0d; } .knb-griff .finger.hinten { opacity: .8; } .knb-griff .finger.locker .rand { stroke: var(--hint); stroke-width: 27; }
+.knb-griff .pfeil path { fill: none; stroke: var(--hint); stroke-width: 4.5; stroke-linecap: round; } .knb-griff .pfeil .spitze { fill: var(--hint); stroke: none; }
+.knb-griff .zahl { margin: 0; padding: 1px 0 0 4px; font-size: 1.45rem; font-weight: 750; line-height: 1; color: var(--ink); } .knb-griff .zahl small { display: block; margin-top: 3px; font-size: .72rem; font-weight: 600; line-height: 1.25; }
+.knb-griff .rw-liste button { gap: 5px; font-size: .92rem; }

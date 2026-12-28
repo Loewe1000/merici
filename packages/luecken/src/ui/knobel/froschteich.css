@@ -1,0 +1,15 @@
+/* Froschteich (art „froschteich“) */
+.knb-froschteich .wiese { fill: color-mix(in srgb, var(--blattgruen) 30%, var(--surface)); } .knb-froschteich .wasser { fill: var(--teichwasser); stroke: color-mix(in srgb, var(--draw-1) 60%, var(--teichwasser)); }
+.knb-froschteich .netz { fill: none; stroke: var(--ink); opacity: .17; }
+.knb-froschteich .achsen text { fill: var(--ink); stroke: none; }
+.knb-froschteich .stein path { fill: #c9c6bf; stroke: #5d5a54; } .knb-froschteich .stein text { fill: #23211d; font-family: var(--mm-font); text-anchor: middle; dominant-baseline: central; }
+.knb-froschteich .stein.fertig path { fill: color-mix(in srgb, var(--teichwasser) 82%, #8a8780); } .knb-froschteich .stein.fertig text { fill: var(--ink); opacity: .9; } .knb-froschteich .stein.an path { stroke: var(--accent); }
+.knb-froschteich .spur { fill: none; stroke: var(--ink); opacity: .55; }
+.knb-froschteich .blatt path { fill: color-mix(in srgb, var(--blattgruen) 62%, var(--teichwasser)); stroke: color-mix(in srgb, var(--blattgruen) 70%, #000); } .knb-froschteich .blatt.an path { stroke: var(--accent); }
+.knb-froschteich .weg { fill: none; stroke: var(--draw-1); stroke-linecap: round; opacity: .62; } .knb-froschteich .weg.neu { opacity: 1; } .knb-froschteich .halt { fill: var(--surface); stroke: var(--draw-1); }
+.knb-froschteich .probe path { fill: none; stroke: var(--draw-1); } .knb-froschteich .probe .ab { fill: var(--surface); stroke: var(--draw-1); } .knb-froschteich .probe .an { fill: var(--draw-1); }
+.knb-froschteich .frosch { pointer-events: none; } .knb-froschteich .frosch .leib { fill: #5fae3f; stroke: #1f4a14; } .knb-froschteich .frosch .bein { fill: #5fae3f; stroke: #1f4a14; stroke-linejoin: round; } .knb-froschteich .frosch .auge { fill: #14210f; } .knb-froschteich .frosch .mund { fill: none; stroke: #1f4a14; stroke-linecap: round; }
+.knb-froschteich .frosch.an .leib { stroke: var(--accent); } .knb-froschteich .frosch.blass { opacity: .5; }
+.ft-folge { display: flex; gap: 5px; } .ft-folge span { width: 34px; height: 36px; display: grid; place-items: center; border-radius: 9px; border: 2px dashed var(--line-strong); font-family: var(--mm-font); font-size: 1.15rem; color: var(--ink); } .ft-folge .da { border-style: solid; background: var(--surface); }
+@media (max-width: 480px) { .knb-froschteich .knb-noch { font-size: .95rem; } }
+@container knobelbrett (min-width: 600px) { .ft-folge { gap: 8px; } .ft-folge span { width: 42px; height: 42px; font-size: 1.35rem; } }

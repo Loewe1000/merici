@@ -1,0 +1,6 @@
+/* Steller für die drei Zahlen eines Vektors (VektorSteller.tsx) */
+.knb-steller { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; height: 47px; }
+.knb-steller > div { display: flex; border-radius: 12px; border: 1.5px solid var(--line-strong, var(--line)); background: var(--surface); overflow: hidden; }
+.knb-steller button { flex: 0 0 44px; padding: 0; display: grid; place-items: center; border: 0; background: var(--surface-2); color: var(--ink); cursor: pointer; touch-action: manipulation; } .knb-steller button:disabled { opacity: .35; cursor: default; }
+.knb-steller output { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; font-family: var(--mm-font); font-size: 1.22rem; } .knb-steller small { font-size: .72rem; line-height: .95; color: var(--muted); } .knb-steller sub { font-size: .8em; vertical-align: baseline; position: relative; top: .25em; }
+@container knobelbrett (min-width: 600px) { .knb-steller { height: 48px; } .knb-steller output { font-size: 1.35rem; } .knb-steller small { font-size: .8rem; } }

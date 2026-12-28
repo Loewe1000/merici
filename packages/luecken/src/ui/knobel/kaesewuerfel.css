@@ -1,0 +1,11 @@
+/* Schnitt durch einen Käsewürfel (art „kaesewuerfel“) */
+.knb-kaese { --kaese: #f3c54a; --kaeserand: #9a6a10; --innen: #fff0bd; --mein: #2f74c9; } :root[data-theme="dark"] .knb-kaese { --kaese: #c08d1f; --kaeserand: #f3cf72; --innen: #7d6323; --mein: #7db4f3; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-kaese { --kaese: #c08d1f; --kaeserand: #f3cf72; --innen: #7d6323; --mein: #7db4f3; } }
+.knb-kaese .seite { fill: var(--kaese); stroke: var(--kaeserand); stroke-width: 1.6; stroke-linejoin: round; } .knb-kaese .s0 { fill: color-mix(in srgb, var(--kaese) 88%, #000); } .knb-kaese .s2 { fill: color-mix(in srgb, var(--kaese) 84%, #fff); } .knb-kaese .loch { fill: var(--kaeserand); opacity: .5; }
+.knb-kaese .schnitt { fill: var(--mein); fill-opacity: .4; stroke: var(--mein); stroke-width: 2.6; stroke-linejoin: round; } .knb-kaese .schnitt.umriss { fill: none; } .knb-kaese .laib .schnitt { fill: var(--innen); fill-opacity: 1; }
+.knb-kaese .marke { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; } .knb-kaese .kopf { fill: var(--mein); stroke: var(--surface); stroke-width: 1.6; } .knb-kaese .nadel text { fill: var(--surface); font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; } .knb-kaese .ring { fill: none; stroke: var(--accent); stroke-width: 2.6; }
+.knb-kaese .tisch { display: block; width: 100%; height: calc(100% - 58px); margin-bottom: 6px; } .knb-kaese .soll { fill: var(--kaese); fill-opacity: .75; stroke: var(--kaeserand); stroke-width: 2.2; stroke-linejoin: round; } .knb-kaese .mein { fill: var(--mein); fill-opacity: .22; stroke: var(--mein); stroke-width: 2.6; stroke-dasharray: 7 5; stroke-linejoin: round; } .knb-kaese .mein.passt { stroke-dasharray: none; }
+.knb-kaese .wort { fill: var(--muted); font-weight: 600; }
+/* gelöst am Handy: die Scheibe bleibt stehen, nur die Leiste verschwindet */
+@media (max-width: 599px) and (orientation: portrait) { .knobel-spiel.geloest .knb-raum.knb-kaese .rw-unten { visibility: visible; } .knobel-spiel.geloest .knb-kaese .st-leiste { visibility: hidden; } }
+/* Beamer: genug Höhe, die gesuchte Scheibe darf größer werden */
+@container knobelbrett (min-width: 760px) and (min-height: 760px) { .knb-kaese { --weit: 300px !important; } .knb-kaese .tisch { height: calc(100% - 66px); } }

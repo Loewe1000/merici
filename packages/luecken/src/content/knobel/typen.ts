@@ -375,8 +375,8 @@ export interface KnobelRaetsel {
   tippFolgt?: true;
 }
 
-/** dauer in Sekunden (höchstens 4); wann: nach jedem Prüfen (Standard) oder nur nach einem richtigen Versuch */
-export interface AblaufAngabe { dauer: number; wann?: "geprueft" | "geloest" }
+/** dauer in Sekunden (höchstens 4); wann: nach jedem Prüfen (Standard), nur nach einem richtigen Versuch oder nur, wenn er richtig oder falsch ist (nicht bei „stimmt bisher“) */
+export interface AblaufAngabe { dauer: number; wann?: "geprueft" | "geloest" | "entschieden" }
 
 /** Inhaltsknoten: das Brett steht als einziger Schritt der Aufgabe */
 export interface KnobelContent { t: "knobel"; raetsel: KnobelRaetsel; keyAs?: Content[] }
