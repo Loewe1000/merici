@@ -1,0 +1,17 @@
+/* Brettart „huete“ (HueteAnsicht.tsx) */
+.knb-huete { --rot: #d9564b; --blau: #3f74b5; }
+.knb-huete text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; } .knb-huete .titel { text-anchor: start; font-weight: 600; fill: var(--muted); }
+.knb-huete .hut.r > :not(text) { fill: var(--rot); } .knb-huete .hut.b > :not(text) { fill: var(--blau); } .knb-huete .hut.offen > :not(text) { fill: var(--surface-2); stroke: var(--muted); } .knb-huete .hut > :not(text) { stroke: color-mix(in srgb, #000 28%, transparent); }
+.knb-huete .hut text { fill: #fff; font-weight: 700; } .knb-huete .hut.offen text { fill: var(--ink); }
+.knb-huete .gesicht { stroke: rgb(0 0 0 / .25); } .knb-huete .auge { fill: #2a211c; } .knb-huete .mund { fill: none; stroke: #7a4630; stroke-linecap: round; }
+.knb-huete .feld { fill: var(--surface); stroke: var(--line-strong); } .knb-huete .fest .feld { fill: var(--surface-2); } .knb-huete .fall .feld { stroke: var(--line); }
+.knb-huete .fall.jetzt .feld, .knb-huete .kachel.gilt .feld { stroke: var(--accent); fill: var(--accent-soft); } .knb-huete .kachel.falsch .feld { stroke: var(--knb-rot); fill: color-mix(in srgb, var(--knb-rot) 10%, var(--surface)); }
+.knb-huete [role="button"] { cursor: pointer; } .knb-huete [role="button"]:focus { outline: none; } .knb-huete [role="button"]:focus-visible .feld { stroke: var(--focus); stroke-width: 4; }
+.knb-huete .anfang { fill: var(--muted); font-weight: 600; } .knb-huete .name { font-weight: 700; } .knb-huete .mit { fill: var(--muted); } .knb-huete .nichts { fill: var(--muted); }
+.knb-huete .ruf.r rect { fill: var(--rot); } .knb-huete .ruf.b rect { fill: var(--blau); } .knb-huete .ruf text { fill: #fff; font-weight: 700; }
+.knb-huete .schloss { fill: none; stroke: var(--muted); stroke-linejoin: round; }
+.knb-huete .lampe { fill: var(--surface-2); stroke: var(--line-strong); } .knb-huete .lampe.gut { fill: #ffd84a; stroke: #a87b00; } .knb-huete .lampe.aus { fill: color-mix(in srgb, var(--muted) 35%, var(--surface)); }
+.knb-huete .haken { fill: none; stroke: #4a3400; stroke-linecap: round; stroke-linejoin: round; } .knb-huete .kreuzchen { stroke: var(--surface); stroke-linecap: round; }
+.knb-huete .urteil circle { fill: var(--knb-gruen); stroke: var(--surface); } .knb-huete .falsch .urteil circle { fill: var(--knb-rot); } .knb-huete .urteil path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.knb-huete .satz { font-weight: 600; }
+.knobel-brettfeld .knb-huete { --u-max: 130px; }

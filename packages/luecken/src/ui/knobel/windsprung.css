@@ -1,0 +1,23 @@
+/* Grille auf Steinen im Wind (art „windsprung“) */
+.knobel-brettfeld .knb-windsprung .knb { --u-max: 130px; } .knb-windsprung .knb { width: 100%; }
+.knobel-brettfeld .knb-windsprung { user-select: none; -webkit-user-select: none; } .knobel-brettfeld .knb-windsprung .knb-svg { cursor: pointer; touch-action: manipulation; }
+.knb-windsprung text { pointer-events: none; dominant-baseline: central; text-anchor: middle; fill: var(--ink); }
+.knb-windsprung .grund { fill: var(--surface); stroke: var(--line); } .knb-windsprung .wasser { fill: color-mix(in srgb, #4b9bd6 24%, var(--surface)); } .knb-windsprung .welle { fill: none; stroke: color-mix(in srgb, #4b9bd6 55%, var(--surface)); stroke-width: 1.8; stroke-linecap: round; }
+.knb-windsprung .ufer { fill: color-mix(in srgb, #7fae4f 58%, var(--surface)); } .knb-windsprung .halm { fill: none; stroke: color-mix(in srgb, #4f7d2c 80%, var(--ink)); stroke-width: 2.2; stroke-linecap: round; }
+.knb-windsprung .frosch .koerper { fill: #5b9a3f; stroke: #35652a; stroke-width: 1.4; } .knb-windsprung .frosch .blatt { fill: #83b866; } .knb-windsprung .frosch .auge { fill: #14210f; } .knb-windsprung .frosch .maul { fill: none; stroke: #234a1b; stroke-width: 1.8; stroke-linecap: round; }
+.knb-windsprung .schatten { fill: color-mix(in srgb, #4b9bd6 60%, var(--ink)); opacity: .4; } .knb-windsprung .fels { fill: color-mix(in srgb, var(--ink) 14%, var(--surface)); stroke: var(--muted); stroke-width: 1.6; }
+.knb-windsprung .stein.gewaehlt .fels { stroke: var(--accent); stroke-width: 3.6; fill: var(--accent-soft); }
+.knb-windsprung .weite { font-family: var(--mm-font); font-size: 17px; } .knb-windsprung .nummer { font-size: 11.5px; font-weight: 600; fill: color-mix(in srgb, var(--ink) 78%, var(--surface)); }
+.knb-windsprung .knb-svgterm text { font-family: var(--mm-font); } .knb-windsprung .stein .nummer, .knb-windsprung .wind text { paint-order: stroke; stroke: color-mix(in srgb, #4b9bd6 24%, var(--surface)); stroke-width: 4px; stroke-linejoin: round; } .knb-windsprung .knb-svgterm line { stroke: var(--ink); }
+.knb-windsprung .mast { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; } .knb-windsprung .fahne { fill: var(--accent-2); stroke: var(--accent-2); stroke-linejoin: round; }
+.knb-windsprung .ziel { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-dasharray: 4 3.4; } .knb-windsprung .bogen { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; opacity: .75; }
+.knb-windsprung .grille ellipse, .knb-windsprung .grille circle { fill: var(--gr, #7a5a1e); stroke: var(--surface); stroke-width: .9; } .knb-windsprung .grille .bein { fill: none; stroke: var(--gb, #5c4214); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.knb-windsprung .titel { font-size: 13px; font-weight: 600; text-anchor: start; } .knb-windsprung .titel.dauer { text-anchor: end; }
+.knb-windsprung .vorher { font-size: 13px; font-weight: 600; fill: var(--muted); }
+.knb-windsprung .linie { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.knb-windsprung .chance rect { fill: color-mix(in srgb, #7fae4f 78%, var(--surface)); } .knb-windsprung .chance.start rect { stroke: var(--ink); stroke-width: 2; } .knb-windsprung .chance .wert { font-family: var(--mm-font); font-size: 13px; } .knb-windsprung .chance.alt { opacity: .45; } .knb-windsprung .chance.alt .nummer { opacity: 1; }
+.ws-leiste .wo { min-width: 92px; font-size: 1.02rem; font-family: inherit; font-weight: 700; } .ws-leiste .wo small { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); }
+@media (max-width: 599px) { .knb-schieber.ws-leiste { gap: 5px; } }
+:root[data-theme="dark"] .knb-windsprung .grille { --gr: #dcb266; --gb: #e9cd96; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .knb-windsprung .grille { --gr: #dcb266; --gb: #e9cd96; } }
+/* nach dem Lauf: Steine, auf denen die Grille mit diesem Plan nie landet */
+.knb-windsprung .nie { opacity: .4; }

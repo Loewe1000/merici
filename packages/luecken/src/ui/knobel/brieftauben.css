@@ -1,0 +1,12 @@
+/* Brettart „brieftauben“ (BrieftaubenAnsicht.tsx) */
+.knb-brieftauben svg text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-brieftauben .taube { --tb: #8fa3b8; } .knb-brieftauben .rumpf { fill: color-mix(in srgb, var(--tb) 45%, var(--surface)); stroke: var(--ink); } .knb-brieftauben .fluegel, .knb-brieftauben .schwanz { fill: color-mix(in srgb, var(--tb) 78%, var(--surface)); stroke: var(--ink); stroke-linejoin: round; }
+.knb-brieftauben .schild { fill: var(--surface); stroke: var(--ink); } .knb-brieftauben .schnabel { fill: #d98e04; } .knb-brieftauben .auge { fill: var(--ink); } .knb-brieftauben .taube > text { font-weight: 700; } .knb-brieftauben .kreuz { stroke: var(--ink); stroke-linecap: round; fill: none; }
+.knb-brieftauben .taube.fehlt > :not(.kreuz, .schild, text) { opacity: .3; } .knb-brieftauben .zeile.weg .seite { opacity: .3; } .bt-taube.weg .pl-platz { opacity: .32; }
+.knb-brieftauben .trenner { stroke: var(--line); } .knb-brieftauben .blatt { fill: transparent; stroke: var(--line-strong); } .knb-brieftauben .seite > text { font-weight: 600; fill: var(--muted); }
+.knb-brieftauben .seite.an .blatt { fill: color-mix(in srgb, #ffd84a 34%, var(--surface)); stroke: var(--ink); } .knb-brieftauben .seite.an > text { fill: var(--ink); font-weight: 700; } .knb-brieftauben .knick { fill: var(--surface); stroke: var(--ink); stroke-linejoin: round; }
+.knb-brieftauben .seite[role="button"] { cursor: pointer; } .knb-brieftauben .seite:focus { outline: none; } .knb-brieftauben .seite:focus-visible .blatt { stroke: var(--focus); stroke-width: 3.5; stroke-dasharray: none; } .knb-brieftauben .seite.sucht .blatt { stroke: var(--knb-rot, #c0392b); stroke-width: 2.4; }
+.knb-brieftauben .zaehler { text-anchor: end; fill: var(--muted); font-weight: 600; } .knb-brieftauben .zaehler.voll { fill: var(--ink); }
+.bt-tauben { flex: none; display: grid; } .bt-taube { display: grid; align-content: start; } .bt-taube > svg { display: block; } .pl-platz.zuviel { outline: 3px solid var(--knb-rot, #c0392b); outline-offset: -1px; } .knb-brieftauben .pl-vorrat { padding: 0; } .knb-brieftauben .bt-fach { min-height: 0; }
+.knb-brieftauben .knb-lampensatz { height: 28px; } .knobel-brettfeld .knb-brieftauben { --u-max: 112px; } .knobel-brettfeld .knb-brieftauben.seiten { --u-max: 124px; }
+.knb-lesen .knb-brieftauben .pl-vorrat { display: none; }

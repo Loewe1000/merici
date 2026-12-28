@@ -1,0 +1,21 @@
+/* Zittrige Balkenwaage mit Formeln und Glocken (art „zitterwaage“) */
+.knobel-brettfeld .knb-zitterwaage { --u-max: 130px; user-select: none; -webkit-user-select: none; }
+.knb-zitterwaage text { pointer-events: none; dominant-baseline: central; text-anchor: middle; fill: var(--ink); }
+.zw-grund { fill: var(--surface); stroke: var(--line); }
+.zw-fuss { fill: var(--muted); } .zw-balken { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; } .zw-schale { fill: color-mix(in srgb, var(--muted) 70%, var(--surface)); stroke: var(--muted); stroke-linejoin: round; }
+.zw-nummer { fill: var(--surface); stroke: var(--muted); stroke-width: 2; } .knb-zitterwaage .zw-nr { font-family: var(--mm-font); font-size: 12px; }
+.knb-zitterwaage .d0 { --ton: var(--draw-1); } .knb-zitterwaage .d1 { --ton: var(--draw-2); } .knb-zitterwaage .d2 { --ton: var(--knb-gruen); } .knb-zitterwaage .d3 { --ton: var(--draw-3); }
+.zw-platz { outline: none; } .zw-platz .flaeche { fill: transparent; }
+.knobel-brettfeld .zw-platz[tabindex] { cursor: pointer; touch-action: manipulation; }
+.zw-platz .ding { fill: transparent; stroke: var(--line-strong, var(--muted)); stroke-width: 1.4; stroke-dasharray: 3.5 3.5; } .knb-zitterwaage .zw-platz text { font-size: 15px; font-weight: 700; fill: var(--muted); }
+.zw-platz.drueben { opacity: .5; }
+.zw-platz.da .ding, .zw-ergebnis .ding { fill: color-mix(in srgb, var(--ton) 26%, var(--surface)); stroke: var(--ton); stroke-width: 2.2; stroke-dasharray: none; } .knb-zitterwaage .zw-platz.da text { fill: var(--ink); font-size: 16px; }
+.zw-platz.fest .nicht { stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; }
+.zw-platz:focus-visible .ding { stroke: var(--accent); stroke-width: 3.4; stroke-dasharray: none; }
+@media (hover: hover) { .knobel-brettfeld .zw-platz[tabindex]:hover .ding { stroke: var(--ton); stroke-width: 2.2; } }
+.zw-linie { stroke: var(--line); } .knb-zitterwaage .zw-klein { font-size: 12.5px; font-weight: 600; fill: var(--muted); text-anchor: start; } .knb-zitterwaage .zw-klein.rechts { text-anchor: end; }
+.zw-ergebnis .name { font-size: 13px; font-weight: 700; } .knb-zitterwaage .formel { font-family: var(--mm-font); text-anchor: start; }
+.knb-zitterwaage .sigma { font-size: 13.5px; font-weight: 700; text-anchor: end; font-variant-numeric: tabular-nums; }
+.zw-vorlage, .zw-grau { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 3; } .zw-glocke { fill: color-mix(in srgb, var(--ton) 30%, transparent); stroke: var(--ton); stroke-width: 2.2; stroke-linejoin: round; }
+.zw-ergebnis .gut, .zw-ergebnis .schlecht { fill: none; stroke: var(--knb-gruen); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; } .zw-ergebnis .schlecht { stroke: var(--knb-rot); }
+.zw-ergebnis.alt { opacity: .4; }

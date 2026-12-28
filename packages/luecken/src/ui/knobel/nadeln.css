@@ -1,0 +1,15 @@
+/* Intervalle mehrerer Institute auf Zahlenstrahlen, Nadeln zum Ziehen (art „nadeln“) */
+.knobel-brettfeld .knb-nadeln .knb { --u-max: 130px; } .knb-nadeln .knb { width: 100%; }
+.knobel-brettfeld .knb-nadeln { user-select: none; -webkit-user-select: none; } .knobel-brettfeld .knb-nadeln .knb-svg { touch-action: pan-y; cursor: pointer; }
+.knb-nadeln text { pointer-events: none; dominant-baseline: central; text-anchor: middle; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.knb-nadeln .i0 { --ton: var(--draw-1); } .knb-nadeln .i1 { --ton: var(--draw-2); } .knb-nadeln .i2 { --ton: var(--knb-gruen); } .knb-nadeln .i3 { --ton: var(--draw-3); } .knb-nadeln .i4 { --ton: var(--knb-rot); }
+.knb-nadeln .balken { fill: color-mix(in srgb, var(--ton) 36%, var(--surface)); stroke: var(--ton); stroke-width: 1.3; }
+.knb-nadeln .gr { font-weight: 700; } .na-institut .gr { font-size: 13px; } .knb-nadeln .na-institut .name { font-size: 12.5px; font-weight: 650; text-anchor: start; }
+.knb-nadeln .na-institut .zahl { font-weight: 700; text-anchor: start; } .na-institut .zahl.alt { fill: var(--muted); opacity: .7; } .knb-nadeln .na-institut .zahl.passt { fill: var(--knb-gruen); } .knb-nadeln .na-institut .zahl.alt.passt { fill: var(--muted); }
+.na-feld { fill: var(--surface); stroke: var(--line); } .na-feld.wahl { stroke: var(--accent); stroke-width: 2; } .na-feld.dran { fill: color-mix(in srgb, var(--draw-mark) 30%, var(--surface)); }
+.knb-nadeln .na-name { font-size: 17px; font-weight: 750; } .na-achse { fill: none; stroke: var(--muted); stroke-width: 1.3; } .knb-nadeln .na-zahl { font-size: 11.5px; fill: var(--muted); }
+.na-balken.ja .balken { fill: color-mix(in srgb, var(--ton) 62%, var(--surface)); stroke-width: 2; } .na-balken.nein .balken { fill: var(--surface); stroke: var(--muted); stroke-dasharray: 3.5 3; } .knb-nadeln .na-balken.nein .gr { fill: var(--muted); }
+.na-nadel { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; pointer-events: none; } .na-treffer { fill: var(--ink); stroke: var(--surface); stroke-width: 1.4; }
+.na-griff path { fill: var(--ink); } .na-griff rect { fill: var(--ink); } .knb-nadeln .na-griff text { fill: var(--surface); font-size: 12px; font-weight: 700; } .na-griff.wahl rect, .na-griff.wahl path { fill: var(--accent); }
+.na-fuss { display: flex; align-items: center; justify-content: center; gap: 16px; } .na-fuss p { margin: 0; font-weight: 600; color: var(--muted); }
+.na-fuss .na-summe { font-size: 1.1rem; font-weight: 750; color: var(--ink); line-height: 1.1; min-width: 74px; font-variant-numeric: tabular-nums; } .na-summe small { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); } .na-fuss .na-summe.passt { color: var(--knb-gruen, #2f7d4f); }

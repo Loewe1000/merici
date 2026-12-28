@@ -4,16 +4,12 @@
 import type { ToolEntry } from "@schule/luecken/src/content/tools";
 
 export const TOOLS_TABLE: Record<string, ToolEntry> = {
-  "knobel-bin-lotto": "wtr",
   "knobel-bin-mindestens": "wtr",
-  "knobel-bin-bernoulli": { 3: "wtr" },
   "knobel-bin-verdaechtig": "wtr",
   "knobel-bin-wahrscheinlichster": "wtr",
   "knobel-geburtstag": "wtr",
-  "knobel-konfidenz-aussage": "wtr",
-  "knobel-normal-oder-expo": { 2: "wtr", 3: "wtr" },
-  "knobel-stichprobe-reicht": "wtr",
-  "knobel-test-positiv": "wtr",
+  "knobel-sigma-rueckwaerts": "wtr",
+  "knobel-test-positiv": { 3: "wtr" },
   "ableitung-sekanten-naeherung": { 2: "wtr", 3: "wtr" },
   "allgdreieck-vollstaendig": "wtr",
   "ansatz-kubisch": { 2: "wtr", 3: "wtr" },

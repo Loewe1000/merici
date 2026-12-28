@@ -1,0 +1,17 @@
+/* Karten aufdecken, Stoppschilder im Gitter der Punktestände (art „halteplan“) */
+.knobel-brettfeld .knb-halteplan .knb { --u-max: 130px; } .knb-halteplan { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; } .knb-halteplan .knb { width: 100%; }
+.knb-lesen .knb-halteplan { height: auto; }
+.knobel-brettfeld .knb-halteplan .knb-svg { cursor: pointer; touch-action: manipulation; }
+.knb-halteplan text { pointer-events: none; dominant-baseline: central; text-anchor: middle; fill: var(--ink); font-family: var(--mm-font); font-variant-numeric: tabular-nums; }
+.knb-halteplan .grund { fill: var(--surface); stroke: var(--line); }
+.knb-halteplan .karte rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.6; } .knb-halteplan .karte .fach { fill: var(--surface-2); stroke: none; } .knb-halteplan .karte .mal { text-anchor: start; font-size: 15px; } .knb-halteplan .karte .wert { font-size: 14px; }
+.knb-halteplan .karte.rot .zeichen { fill: var(--knb-rot); } .knb-halteplan .karte.rot .wert { fill: var(--knb-rot); } .knb-halteplan .karte.schwarz .zeichen { fill: var(--ink); }
+.knb-halteplan .karte .pfeil, .knb-halteplan .weg { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .knb-halteplan .karte.rot .pfeil, .knb-halteplan .weg.rot { stroke: var(--knb-rot); }
+.knb-halteplan .weg { stroke-width: 1.8; } .knb-halteplan .weg.blass { opacity: .22; }
+.knb-halteplan .bombe circle { fill: var(--ink); } .knb-halteplan .bombe .lunte { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; } .knb-halteplan .bombe .funke { stroke: var(--accent-2); stroke-width: 2.4; stroke-linecap: round; } .knb-halteplan .bombe .anteil { text-anchor: start; font-size: 15px; }
+.knb-halteplan .ergebnis text { text-anchor: end; } .knb-halteplan .ergebnis .wort { font-family: inherit; font-size: 12.5px; font-weight: 600; fill: var(--muted); } .knb-halteplan .ergebnis .zahl { font-size: 21px; } .knb-halteplan .ergebnis.alt .zahl { fill: var(--muted); }
+.knb-halteplan .strom { fill: none; stroke: color-mix(in srgb, #2f7fbd 72%, var(--surface)); stroke-linecap: butt; } .knb-halteplan .strom.boom { stroke: var(--accent-2); stroke-linecap: round; }
+.knb-halteplan .feld .flaeche { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.6; } .knb-halteplan .feld .stand { font-size: 17px; } .knb-halteplan .feld .anteil { font-size: 12px; }
+.knb-halteplan .feld.stopp .flaeche { fill: color-mix(in srgb, var(--knb-rot) 14%, var(--surface)); stroke: var(--knb-rot); stroke-width: 3.4; } .knb-halteplan .feld.ende .flaeche { fill: var(--surface-2); stroke: var(--muted); }
+.knb-halteplan .feld .pegel { fill: color-mix(in srgb, #2f7fbd 38%, var(--surface)); }
+.knb-halteplan .feld.blass { opacity: .3; } .knb-halteplan .feld.zeiger .flaeche { stroke: var(--accent); stroke-width: 4; }

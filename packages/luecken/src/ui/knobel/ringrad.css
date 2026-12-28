@@ -1,0 +1,16 @@
+/* Brettart „ringrad“ (RingradAnsicht.tsx) */
+.knb-ringrad { --rl: 1px; --rot: #d9564b; --blau: #3f74b5; }
+.knb-ringrad .aussen { fill: var(--surface); stroke: var(--line-strong); } .knb-ringrad .aussen.rot { fill: var(--rot); }
+.knb-ringrad .fenster { fill: none; stroke: var(--ink); stroke-linejoin: round; pointer-events: none; }
+.knb-ringrad .innenfeld path:first-child { fill: var(--surface); stroke: var(--line-strong); } .knb-ringrad .innenfeld.blau path:first-child { fill: var(--blau); }
+.knb-ringrad .innenfeld.fest:not(.blau) path:first-child { fill: var(--surface-2); }
+.knb-ringrad .innenfeld[role="button"] { cursor: pointer; } .knb-ringrad .innenfeld:focus { outline: none; } .knb-ringrad .innenfeld:focus-visible path:first-child { stroke: var(--focus); stroke-width: 4; }
+.knb-ringrad .knb-svg text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; } .knb-ringrad .innenfeld text, .knb-ringrad .zahl { font-family: var(--mm-font); }
+.knb-ringrad .innenfeld.blau text { fill: #fff; } .knb-ringrad .schloss { fill: none; stroke: var(--muted); stroke-linejoin: round; pointer-events: none; } .knb-ringrad .blau .schloss { stroke: #fff; }
+.knb-ringrad .wort { font-weight: 600; }
+.ringleiste { flex: none; height: 80px; padding-top: 6px; } .ringleiste > div { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ringleiste .knb-wahl { width: 48px; min-width: 48px; height: 46px; min-height: 46px; padding: 0; justify-content: center; } .ringleiste .knb-wahl svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .ringleiste .knb-wahl:disabled { opacity: .45; }
+.ringleiste p { margin: 5px 0 0; text-align: center; font-size: 1rem; font-weight: 600; line-height: 1.2; color: var(--muted); }
+.knb-lesen .ringleiste { display: none; }
+.knobel-brettfeld .knb-ringrad .knb { --u-max: 150px; }
+@container knobelbrett (min-width: 620px) and (min-height: 640px) { .knb-ringrad { --rl: 1.35px; } }

@@ -1,0 +1,22 @@
+/* Lose zu einem Würfelwurf mit Gewinnsäulen (art „lose“) */
+.knobel-brettfeld .knb-lose { --u-max: 130px; user-select: none; -webkit-user-select: none; }
+.knb-lose text { pointer-events: none; dominant-baseline: central; text-anchor: middle; fill: var(--ink); }
+.lo-karte > rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.6; }
+.lo-karte.da > rect { fill: color-mix(in srgb, var(--accent) 13%, var(--surface)); stroke: var(--accent); stroke-width: 2.6; }
+.lo-karte.verkauft > rect { fill: color-mix(in srgb, var(--draw-2) 14%, var(--surface)); stroke: var(--draw-2); stroke-dasharray: 7 4; }
+.knobel-brettfeld .lo-karte.tippbar[tabindex], .knobel-brettfeld .lo-knopf[tabindex] { cursor: pointer; touch-action: manipulation; }
+.lo-karte .preis { font-size: 17px; font-weight: 700; }
+.lo-karte .haken circle { fill: var(--accent); } .lo-karte .haken path { fill: none; stroke: var(--surface); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.lo-karte .anzahl { font-size: 20px; font-weight: 700; } .lo-karte .wort { font-size: 12.5px; font-weight: 600; }
+.lo-karte .anzahl, .lo-karte .preis { font-variant-numeric: tabular-nums; }
+.lo-knopf rect { fill: var(--surface); stroke: var(--line-strong, var(--line)); stroke-width: 1.6; } .lo-knopf path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.knobel-brettfeld .lo-knopf[tabindex]:active rect { fill: var(--accent-soft); } .lo-knopf.aus path { opacity: .28; } .lo-knopf.weg { visibility: hidden; }
+.lo-wuerfel rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; } .lo-wuerfel circle { fill: var(--ink); }
+.lo-wuerfel.jetzt rect { fill: var(--draw-mark); stroke-width: 2.4; }
+.lo-grund { fill: var(--surface); stroke: var(--line); } .lo-jetzt { fill: var(--draw-mark); opacity: .4; }
+.knb-lose .lo-titel { font-size: 13px; font-weight: 600; text-anchor: start; fill: var(--muted); } .knb-lose .lo-geld { font-size: 14.5px; font-weight: 700; text-anchor: end; }
+.lo-null { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.knb-lose .plus rect { fill: var(--knb-gruen); } .knb-lose .minus rect { fill: var(--knb-rot); } .knb-lose .null rect { fill: var(--muted); }
+.knb-lose .plus text, .knb-lose .minus text, .knb-lose .null text { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; } .knb-lose .minus text { fill: var(--knb-rot); }
+.knb-lose .lo-offen { font-size: 16px; font-weight: 600; fill: var(--muted); } .lo-alt { opacity: .36; }
+.lo-karte:focus-visible, .lo-knopf:focus-visible { outline: none; } .lo-karte:focus-visible > rect, .lo-knopf:focus-visible > rect { stroke: var(--accent); stroke-width: 3.4; }

@@ -1,0 +1,14 @@
+/* Brettart „fairlos“ (FairlosAnsicht.tsx) */
+.knb-fairlos { --p1: #d98e04; --p2: #2f8f5b; --p3: #8a5bc2; --p4: #a0633a; }
+.knb-fairlos .p1 { --p: var(--p1); } .knb-fairlos .p2 { --p: var(--p2); } .knb-fairlos .p3 { --p: var(--p3); } .knb-fairlos .p4 { --p: var(--p4); }
+.knb-fairlos text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.knb-fairlos .feld { fill: var(--surface); stroke: var(--line-strong); } .knb-fairlos .los[class*=" p"] .feld { fill: color-mix(in srgb, var(--p) 26%, var(--surface)); stroke: var(--p); }
+.knb-fairlos .los[role="button"] { cursor: pointer; } .knb-fairlos .los:focus { outline: none; } .knb-fairlos .los:focus-visible .feld { stroke: var(--focus); stroke-width: 4; } .knb-fairlos .los.weg { opacity: .32; }
+.knb-fairlos .wem { font-weight: 700; } .knb-fairlos .wem.frei { font-weight: 500; fill: var(--muted); } .knb-fairlos .name, .knb-fairlos .rand, .knb-fairlos .prozent { font-family: var(--mm-font); } .knb-fairlos .rand { fill: var(--muted); }
+.knb-fairlos .muenze circle { fill: #f3d27a; stroke: #9a7414; } .knb-fairlos .muenze text { font-weight: 700; fill: #33270a; } .knb-fairlos .muenze.blau circle { fill: #3f74b5; stroke: #274d7c; } .knb-fairlos .muenze.rot circle { fill: #d9564b; stroke: #97352d; } .knb-fairlos .muenze.blau text, .knb-fairlos .muenze.rot text { fill: #fff; }
+.knb-fairlos .schloss { fill: none; stroke: var(--ink); stroke-linejoin: round; }
+.leutewahl { flex: none; width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; gap: 6px; } .leutewahl.aus { visibility: hidden; } .knb-lesen .leutewahl { display: none; }
+.leutewahl .knb-wahl { gap: 6px; padding: 0 12px; white-space: nowrap; } .leutewahl i { flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--p); } .leutewahl b { font-variant-numeric: tabular-nums; } .leutewahl span { margin-left: 4px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.knb-fairlos .lagetext { font-weight: 600; } .knb-fairlos .wer { text-anchor: end; font-weight: 600; } .knb-fairlos .prozent { text-anchor: end; } .knb-fairlos .spur { fill: var(--surface-2); stroke: var(--line); } .knb-fairlos .chance { fill: var(--p); }
+.knobel-brettfeld .knb-fairlos { --u-max: 124px; }
+@media (max-width: 420px) { .leutewahl { gap: 4px; } .leutewahl .knb-wahl { padding: 0 8px; gap: 5px; font-size: .95rem; } }

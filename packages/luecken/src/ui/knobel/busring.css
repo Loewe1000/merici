@@ -1,0 +1,15 @@
+/* Brettart „busring“ (BusringAnsicht.tsx) */
+.knb-busring { --rot: #d9564b; --blau: #3f74b5; }
+.knb-busring text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; } .knb-busring .halt text, .knb-busring .bus text { font-family: var(--mm-font); }
+.knb-busring .gleis { fill: none; stroke: var(--line); } .knb-busring .bogen { fill: none; } .knb-busring .bogen.r { stroke: var(--rot); } .knb-busring .bogen.b { stroke: var(--blau); stroke-dasharray: 9 3; }
+.knb-busring .bus.r > :first-child { fill: var(--rot); } .knb-busring .bus.b > :first-child { fill: var(--blau); } .knb-busring .bus > :first-child { stroke: var(--surface); } .knb-busring .bus text { fill: #fff; }
+.knb-busring .platz { fill: var(--surface); stroke: var(--line-strong); } .knb-busring .fest .platz { fill: var(--surface-2); } .knb-busring .kreuz { stroke: var(--muted); stroke-linecap: round; fill: none; }
+.knb-busring .halt[role="button"] { cursor: pointer; } .knb-busring .halt:focus { outline: none; } .knb-busring .halt:focus-visible .platz, .knb-busring .halt:focus-visible .bus > :first-child { stroke: var(--focus); stroke-width: 4; }
+.knb-busring .schloss circle { fill: var(--surface); stroke: var(--line-strong); } .knb-busring .schloss path { fill: none; stroke: var(--ink); stroke-linejoin: round; } .knb-busring .schloss { pointer-events: none; }
+.knb-busring .tupfen { fill: var(--surface); stroke: var(--line-strong); } .knb-busring .doppelt > circle { fill: none; stroke: var(--knb-rot); }
+.knb-busring .zeiger path { fill: var(--ink); }
+.knb-busring .mitte > text { font-weight: 600; } .knb-busring .mitte .klein { fill: var(--muted); font-weight: 500; } .knb-busring .mitte .gemeint { font-weight: 800; }
+.knb-busring .hinten { fill: var(--surface); stroke: var(--line-strong); } .knb-busring .vorn.r { fill: var(--rot); } .knb-busring .vorn.b { fill: var(--blau); } .knb-busring .marke { stroke: var(--ink); stroke-linecap: round; } .knb-busring .soll { color: var(--muted); }
+.knb-busring .knb-wahl { gap: 8px; padding: 0 16px; } .knb-busring .knb-wahl svg { width: 24px; height: 24px; }
+.knobel-brettfeld .knb-busring .knb { --u-max: 150px; }
+@media (max-width: 420px) { .knb-busring .knb-wahl { padding: 0 12px; } }

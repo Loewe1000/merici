@@ -6318,72 +6318,72 @@ export const klasse12: Book = {
           "blocks": [
             {
               "id": "knobel-fair-wuerfel",
-              "title": "Das Pausenspiel mit dem großen Gewinn",
-              "description": "Zwei Würfel, kleiner und großer Gewinn. Erst vermuten, was mehr bringt, dann mit dem Erwartungswert prüfen. Stufe 2: ein Spiel mit vorgegebenem Veranstaltergewinn bauen und einen Verlauf über 200 Runden deuten.",
+              "title": "Sichere Sache",
+              "description": "Kaufe Lose zu einem Würfelwurf, sodass du bei jeder Zahl Gewinn machst.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Angebote vergleichen, faire Auszahlung finden, ein zweites Gewinnereignis wählen",
-                "2": "beide Gewinne aus Faktor und Veranstaltergewinn bestimmen, Kontostandkurve deuten",
-                "3": "Auszahlungen mit Bedingung selbst wählen, größter ganzer Betrag"
+                "1": "jedes Los einmal",
+                "2": "Lose mehrmals kaufen",
+                "3": "Lose kaufen und verkaufen"
               },
-              "typeHint": "Zahlfelder mit Bedingung (`accept`, `sum`), Tabelle, Liniendiagramm, Auswahl",
+              "typeHint": "Knobelbrett: Lose antippen oder mit − und + wählen, Gewinn je Augenzahl als Säulen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-erwartung-gleich",
-              "title": "Gleicher Erwartungswert, verschiedene Streuung",
-              "description": "Wahrscheinlichkeiten so wählen, dass eine Verteilung denselben Erwartungswert und eine vorgegebene Standardabweichung hat. Erst vermuten, wie sich die Wahrscheinlichkeiten ändern.",
+              "title": "Um jeden Euro",
+              "description": "Lass Leute mit gleichem Geld fair gegeneinander spielen, bis die gezeigte Verteilung entsteht.",
               "coverage": "new",
               "levels": {
-                "1": "doppelte Standardabweichung bei gleichen Werten",
-                "2": "doppelt so weit entfernte Werte bei gleicher Standardabweichung",
-                "3": "zwei Werte mit gleichem σ, seltene weit entfernte Werte"
+                "1": "sieben oder neun Säulen, kurze Wege",
+                "2": "neun Säulen, lange Wege",
+                "3": "Einsatz 1 € oder 2 €, Runden begrenzt"
               },
-              "typeHint": "Säulenbild, Tabelle mit Zahlfeldern, Auswahl",
+              "typeHint": "Knobelbrett: Säulen antippen, Leute rücken nach links und rechts",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-test-positiv",
-              "title": "Das positive Testergebnis",
-              "description": "Erst vermuten, dann mit natürlichen Häufigkeiten die Wahrscheinlichkeit bestimmen, bei positivem Test wirklich krank zu sein, und am Punktefeld erklären, warum sie so klein ist. Stufe 3: zweiter positiver Test.",
+              "title": "Drei Hüte",
+              "description": "Drei Leute sehen nur die Hüte der anderen. Lege vorher fest, was sie rufen, damit sie möglichst oft gewinnen.",
               "coverage": "new",
               "levels": {
-                "1": "1 000 oder 2 000 Personen, häufige Krankheit",
-                "2": "10 000 oder 20 000 Personen, seltene Krankheit",
-                "3": "dazu ein zweiter, unabhängiger positiver Test"
+                "1": "nicht alle Fälle kommen vor",
+                "2": "alle Fälle sind möglich",
+                "3": "Rot und Blau sind verschieden häufig"
               },
-              "typeHint": "Vierfeldertafel mit Zahlfeldern, Zahlfelder (Rundung), Auswahl",
-              "digital": "gut (Taschenrechner)",
+              "typeHint": "Knobelbrett: für jede Ansicht den Ruf festlegen",
+              "digital": "gut (Stufe 3 Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-unabhaengig-tafel",
-              "title": "Unabhängig würfeln: Geht das?",
-              "description": "Zu einem gegebenen Ereignis A unabhängige Ereignisse B finden und herausfinden, welche Größen von B überhaupt möglich sind.",
+              "title": "Zwei Ringe",
+              "description": "Male den inneren Ring eines Doppelrads so an, dass die äußere Farbe nichts über die innere verrät, egal wie er steht.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel mit 6 bis 10 Zahlen: vermuten, Anzahl prüfen, passende B antippen",
-                "2": "Würfel mit 12 bis 20 Zahlen",
-                "3": "alle möglichen Größen von B, Glücksrad mit Primzahl an Feldern"
+                "1": "acht bis zehn Felder",
+                "2": "zwölf Felder, Anzahl vorgegeben",
+                "3": "zwölf Felder, einige schon fest"
               },
-              "typeHint": "Zahlfelder, Mehrfachauswahl, freie und bewertete Auswahl",
+              "typeHint": "Knobelbrett: Felder eines drehbaren Rings anmalen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-geburtstag",
-              "title": "Geburtstagsparadox",
-              "description": "Erst schätzen, dann mit dem Gegenereignis die kleinste Gruppengröße für zwei gleiche Geburtstage finden und über die Zahl der Paare begründen. Stufe 3: derselbe Geburtstag wie du.",
+              "title": "Im richtigen Moment",
+              "description": "Decke Karten auf und lege vorher fest, bei welchen Ständen du aufhörst, damit im Mittel genug Punkte bleiben.",
               "coverage": "new",
               "levels": {
-                "1": "kurzes Märchenjahr, Schwelle 50 %",
-                "2": "365 Tage, Schwellen von 25 % bis 99 %, Kurve",
-                "3": "jemand mit demselben Geburtstag wie du, Vergleich mit irgendeinem Paar"
+                "1": "fünf bis sieben Karten",
+                "2": "der ganze Stapel bringt Minus",
+                "3": "eine Bombe liegt im Stapel"
               },
-              "typeHint": "Zahlfelder, Liniendiagramm, Auswahl",
-              "digital": "gut (Taschenrechner)",
+              "typeHint": "Knobelbrett: Stoppschilder in ein Gitter aus Punkteständen setzen",
+              "digital": "gut",
               "entwurf": true
             }
           ],
@@ -7096,73 +7096,73 @@ export const klasse12: Book = {
           "title": "Knobeln",
           "blocks": [
             {
-              "id": "knobel-bin-mindestens",
-              "title": "Welche Wette lohnt sich?",
-              "description": "Zwei Wetten, die gleich gut aussehen (de Méré). Erst vermuten, dann mit dem Gegenereignis prüfen. Stufe 3: Wette von Newton und Pepys.",
+              "id": "knobel-bin-lotto",
+              "title": "Der sichere Schein",
+              "description": "Fülle wenige Lottoscheine so aus, dass bei jeder möglichen Ziehung einer davon genug Richtige hat.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Wetten vergleichen, Denkfehler benennen",
-                "2": "dazu die kleinste Zahl von Versuchen für 50 %, 75 % oder 90 %",
-                "3": "drei Wetten mit 1, 2 und 3 geforderten Treffern"
+                "1": "zwei oder drei Scheine",
+                "2": "drei bis sechs Scheine",
+                "3": "fünf oder sechs Scheine, enge Vorgaben"
               },
-              "typeHint": "Zahlfelder (Rundung), Auswahl",
+              "typeHint": "Knobelbrett: Zahlen auf Lottoscheinen ankreuzen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-bin-mindestens",
+              "title": "Brieftauben",
+              "description": "Schicke Brieftauben los, von denen jede nur mit der Wahrscheinlichkeit 1/2 ankommt, und sorge dafür, dass trotzdem alles ankommt.",
+              "coverage": "new",
+              "levels": {
+                "1": "einen Brief aufteilen",
+                "2": "drei Geheimzahlen",
+                "3": "vier Geheimzahlen, zwei Zettel je Taube"
+              },
+              "typeHint": "Knobelbrett: Seiten und Zettel auf Tauben verteilen",
               "digital": "gut (Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-bin-wahrscheinlichster",
-              "title": "Der wahrscheinlichste Wert",
-              "description": "Erst vermuten, welcher Wert am häufigsten ist. Dann herausfinden, wann eine Binomialverteilung zwei gleich hohe Spitzen hat, und die Regel dafür entdecken.",
+              "title": "Nur Ja oder Nein",
+              "description": "Lea kennt das Ergebnis und sagt nur Ja oder Nein. Stelle deine Fragen so, dass du im Mittel schnell Bescheid weißt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Verteilungen mit gleichem Erwartungswert, aber verschiedenen häufigsten Werten",
-                "2": "n und p für zwei gleiche Spitzen finden, Regel wählen",
-                "3": "zwei eigene Werte für p, Regel wählen"
+                "1": "sechs Ergebnisse",
+                "2": "acht Ergebnisse",
+                "3": "Nein dauert länger als Ja"
               },
-              "typeHint": "Zahlfelder (Rundung), Zahlfelder mit Bedingung (`accept`, `distinct`), Histogramm, Auswahl",
-              "digital": "gut (ab Stufe 1 Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-bin-lotto",
-              "title": "Sechser im Lotto?",
-              "description": "Gleiche Chance, aber verschieden viel Geld: Zahlen wählen im Lotto. Dazu die Chance über viele Jahre, ein Münzturm zum Vorstellen und die Zeit bis zum ersten Hauptgewinn.",
-              "coverage": "new",
-              "levels": {
-                "1": "gleiche Chance, geteilter Gewinn, Chance in einigen Jahren",
-                "2": "Münzturm schätzen und berechnen, Jahre bis zum Turm von 10 m",
-                "3": "Jahre bis 50 % und bis 90 %, 99 % oder 99,9 %"
-              },
-              "typeHint": "Zahlfelder mit relativer Toleranz, freie und bewertete Auswahl",
-              "digital": "gut (Taschenrechner)",
+              "typeHint": "Knobelbrett: Gruppen antippen und zu einem Fragebaum verbinden",
+              "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-bin-bernoulli",
-              "title": "Bernoulli oder nicht?",
-              "description": "Situationen als Bernoulli-Kette einordnen und alle Änderungen finden, die eine kaputte Situation reparieren, auch Ziehen ohne Zurücklegen.",
+              "title": "Die verbeulte Münze",
+              "description": "Mach aus Münzen und Rädern, denen niemand traut, ein gerechtes Los.",
               "coverage": "new",
               "levels": {
-                "1": "Situationen einordnen und eine reparieren",
-                "2": "erst reparieren, dann mehr Situationen, auch „gute Näherung“",
-                "3": "dazu genauer Wert gegen Näherung bei kleiner und großer Lieferung"
+                "1": "drei Würfe",
+                "2": "zwei verschiedene Münzen",
+                "3": "eine Quelle ist fair, nur welche?"
               },
-              "typeHint": "Tabelle mit Auswahl-Lücken, Mehrfachauswahl, Zahlfeld (Rundung)",
-              "digital": "gut (Stufe 3 Taschenrechner)",
+              "typeHint": "Knobelbrett: Ergebnisse an Personen verteilen",
+              "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-bin-verdaechtig",
-              "title": "Die verdächtige Stichprobe",
-              "description": "Passt eine Stichprobe zur Behauptung? P(X ≥ k) berechnen und mit 5 % vergleichen. Stufe 2: gleicher Anteil, verschiedene Stichproben. Stufe 3: Ablehnungsgrenze und Irrtumsrisiko.",
+              "title": "Gegen den Wind",
+              "description": "Eine Grille springt im Wind über Steine. Stelle je Stein die Sprungweite ein, damit sie oft genug ans Ufer kommt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Firmen: die Probe mit mehr Treffern ist die harmlosere",
-                "2": "zwei Prüfungen mit gleichem Anteil: nur die große spricht dagegen",
-                "3": "kleinstes k bei höchstens 5 % Irrtumsrisiko, unentdeckter schlechterer Anteil, Deutung"
+                "1": "sechs oder sieben Steine",
+                "2": "sieben oder acht Steine",
+                "3": "nicht zu viele Sprünge"
               },
-              "typeHint": "Zahlfelder (Rundung), Auswahl (Entscheidung, Deutung)",
-              "digital": "gut (Taschenrechner)",
+              "typeHint": "Knobelbrett: Sprungweiten auf einer Steinreihe einstellen",
+              "digital": "gut",
               "entwurf": true
             }
           ],
@@ -7790,58 +7790,58 @@ export const klasse12: Book = {
           "blocks": [
             {
               "id": "knobel-sigma-rueckwaerts",
-              "title": "Sigma-Regeln vorwärts und rückwärts",
-              "description": "Sigma-Regeln vorwärts und rückwärts nutzen, mit Glockenbildern. Stufe 2: Welche von zwei Maschinen füllt häufiger zu wenig ein?",
+              "title": "Kurz vor Abfahrt",
+              "description": "Finde in einem Straßennetz mit unsicheren Fahrzeiten einen Weg, auf dem du deinen Zug oft genug erwischst.",
               "coverage": "new",
               "levels": {
-                "1": "rückwärts: größtes σ für einen Randanteil, einseitig und beidseitig",
-                "2": "zwei Maschinen vergleichen, μ passend einstellen",
-                "3": "μ und σ aus zwei Anteilen auf verschiedenen Seiten"
+                "1": "den Zug erwischen",
+                "2": "eigentlich schon zu spät",
+                "3": "ein größeres Netz"
               },
-              "typeHint": "Zahlfelder, Glockenbild, Auswahl",
+              "typeHint": "Knobelbrett: Weg durch ein Straßennetz antippen oder ziehen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-normal-oder-expo",
+              "title": "Immer der falsche Bus",
+              "description": "Baue einen Fahrplan, bei dem zwei Linien gleich oft fahren und doch meistens dieselbe zuerst kommt.",
+              "coverage": "new",
+              "levels": {
+                "1": "Rot steht fest",
+                "2": "kurze Wartezeit dazu",
+                "3": "zwei Haltestellen"
+              },
+              "typeHint": "Knobelbrett: Busse auf einer Uhr verteilen",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-konfidenz-aussage",
+              "title": "Jeder irrt sich mal",
+              "description": "Alle Institute haben geschätzt, jedes liegt gleich oft richtig. Finde die wahren Werte.",
+              "coverage": "new",
+              "levels": {
+                "1": "vier Institute, vier Anteile",
+                "2": "fünf Parteien, zusammen 100 %",
+                "3": "einer hat nur geraten"
+              },
+              "typeHint": "Knobelbrett: Nadeln auf Zahlenstrahlen mit Intervallen verschieben",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-stichprobe-reicht",
-              "title": "Wie viele reichen?",
-              "description": "Radius eines 95-%-Konfidenzintervalls berechnen und die nötige Stichprobengröße bestimmen. Braucht Deutschland eine größere Stichprobe als eine Stadt?",
+              "title": "Die zittrige Waage",
+              "description": "Wiege Gegenstände auf einer ungenauen Waage so geschickt, dass du ihre Gewichte trotzdem genau kennst.",
               "coverage": "new",
               "levels": {
-                "1": "Radius für gegebenes n, Stichprobe für ein Drittel des Radius",
-                "2": "Stadt und Deutschland: n bei h = 0,5 vermuten und berechnen",
-                "3": "erst ohne, dann mit Vorwissen über den Anteil, prüfen ob die Planung hält"
+                "1": "drei Gegenstände, drei Wägungen",
+                "2": "drei Gegenstände, vier Wägungen",
+                "3": "vier Gegenstände, vier Wägungen"
               },
-              "typeHint": "Zahlfelder (Rundung), Zahlfeld (aufrunden), Auswahl",
-              "digital": "gut (Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-konfidenz-aussage",
-              "title": "Was sagt ein Konfidenzintervall?",
-              "description": "Das Intervall mit der Näherungsformel berechnen oder viele Intervalle im Bild auszählen und die richtige Lesart wählen. Stufe 3: Zwei Umfragen mit überlappenden Intervallen.",
-              "coverage": "new",
-              "levels": {
-                "1": "schätzen, Intervall berechnen, Lesart wählen",
-                "2": "40 Intervalle: Fehltreffer zählen, Niveau erkennen, Lesart",
-                "3": "zwei überlappende Intervalle und die Stichprobe, ab der sie sich trennen"
-              },
-              "typeHint": "Zahlfelder (Rundung), Bild mit Intervallen, Auswahl",
-              "digital": "gut (Taschenrechner)",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-normal-oder-expo",
-              "title": "Glocke, Rutsche oder keins? Und wann kommt der Bus?",
-              "description": "Histogramme passenden Messreihen und Verteilungen zuordnen. Ab Stufe 2 das Busrätsel zur Gedächtnislosigkeit der Exponentialverteilung.",
-              "coverage": "new",
-              "levels": {
-                "1": "erst ohne Bild: normal, exponentiell oder keins, dann an Histogrammen prüfen",
-                "2": "Busrätsel: mittlere Restwartezeit und bedingte Wahrscheinlichkeit",
-                "3": "dazu die Zeit bis 50 % und ihr Unterschied zum Mittelwert"
-              },
-              "typeHint": "Histogramme, Tabelle mit Auswahl-Lücken, Zahlfelder, Auswahl",
-              "digital": "gut (ab Stufe 2 Taschenrechner)",
+              "typeHint": "Knobelbrett: Gegenstände links oder rechts auf Balkenwaagen legen",
+              "digital": "gut",
               "entwurf": true
             }
           ],
