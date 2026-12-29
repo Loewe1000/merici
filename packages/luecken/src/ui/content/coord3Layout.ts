@@ -52,7 +52,10 @@ const boxAt = (cx: number, cy: number, w: number, h: number): Box => ({ x: cx - 
 /** Wie viele Stichproben einer Strecke liegen im Rechteck (Annäherung für „Linie quert Beschriftung“) */
 function crossings(box: Box, lines: [XY, XY][]): number {
   let n = 0;
+  const e = 1e-6; // Spielraum für Rundung
   for (const [a, b] of lines) {
+    // Strecke ganz neben dem Rechteck: keine Stichprobe kann darin liegen
+    if (Math.max(a[0], b[0]) < box.x - e || Math.min(a[0], b[0]) > box.x + box.w + e || Math.max(a[1], b[1]) < box.y - e || Math.min(a[1], b[1]) > box.y + box.h + e) continue;
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const steps = Math.max(2, Math.ceil(len / 3));
     for (let i = 0; i <= steps; i++) {

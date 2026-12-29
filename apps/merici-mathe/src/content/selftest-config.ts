@@ -35,5 +35,7 @@ export const FORMAT_FILES: Record<string, string[]> = {
 };
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Übungen) */
 export const HUBS = ["apps/merici-mathe/src/content/blocks/registry.ts", "apps/merici-mathe/src/content/blocks/index.ts", "apps/merici-mathe/src/content/index.ts"];
+/** Übungsliste unter den Knoten: neue Import- und Listenzeilen betreffen nur die genannten Themen-Dateien, alles andere darin alle Übungen */
+export const LIST_FILES = ["apps/merici-mathe/src/content/blocks/index.ts"];
 /** Änderung = voller Lauf */
 export const FULL_RUN_FILES = ["apps/merici-mathe/src/content/selftest.ts", "apps/merici-mathe/src/content/selftest-config.ts", "packages/kern/scripts/selftest-scope.ts"];

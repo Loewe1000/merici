@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { changeScope, describeScope, importGraph, repoRoot, sourceFiles } from "./selftest-scope.ts";
+import { changeScope, describeScope, importGraph, listedFiles, partOf, repoRoot, sourceFiles } from "./selftest-scope.ts";
 import * as phys from "../../../apps/merici-physik/src/content/selftest-config.ts";
 import * as mathe from "../../../apps/merici-mathe/src/content/selftest-config.ts";
 
@@ -70,6 +70,39 @@ test("Mathe: check.ts betrifft alles, Themen-Datei nur ihre Übungen, Eigenprüf
   assert.deepEqual(sorted(matheScope(["apps/merici-mathe/src/content/blocks/k1-zahlen.ts"]).blocks as Set<string>), ["z1"]);
   assert.deepEqual(sorted(matheScope(["apps/merici-mathe/src/content/formats.selftest.ts"]).units), ["formate"]);
   assert.ok("all" in matheScope(["apps/merici-mathe/src/content/selftest-config.ts"]).blocks);
+});
+
+// ---- Übungsliste (blocks/index.ts): nur Einträge geändert → nur deren Übungen
+const LISTE = "apps/merici-mathe/src/content/blocks/index.ts";
+const listScope = (diff: string[] | null, files = [LISTE]) => changeScope({
+  appDir: dir("merici-mathe"), root: repo, files, harness: mathe.HARNESS, formatFiles: mathe.FORMAT_FILES, hubs: mathe.HUBS, listFiles: mathe.LIST_FILES,
+  fullRunFiles: mathe.FULL_RUN_FILES, units: mathe.UNIT_FILES, diffLines: () => diff,
+  blockFiles: new Map([["src/content/blocks/k1-zahlen.ts", ["z1"]], ["src/content/blocks/k1-daten.ts", ["d1"]]]), allIds: ["z1", "d1"],
+});
+test("Übungsliste: neue Einträge betreffen nur ihre Übungen", () => {
+  assert.deepEqual(sorted(listScope(['+import { zahlenBlocks } from "./k1-zahlen";', "+  ...zahlenBlocks,", "+  // Kommentar"]).blocks as Set<string>), ["z1"]);
+  assert.deepEqual(sorted(listScope(["+  ...completeF7Blocks(zahlenBlocks ?? []),", "-  ...zahlenBlocks,"]).blocks as Set<string>), ["z1"], "Hülle geändert");
+  assert.deepEqual(sorted(listScope(["+  ...datenBlocks,"], [LISTE, "apps/merici-mathe/src/content/blocks/k1-zahlen.ts"]).blocks as Set<string>), ["d1", "z1"]);
+  assert.equal((listScope(['-import { altBlocks } from "./k1-alt";', "-  ...altBlocks,"]).blocks as Set<string>).size, 0, "nur weggefallen");
+});
+test("Übungsliste: alles andere darin betrifft jede Übung", () => {
+  for (const diff of [null, ["+  byId.set(def.id, def);"], ["-  if (def.raetsel) meldeRaetsel(def.id);"], ["+  ...unbekanntBlocks,"], ['+import { x } from "./gibtsnicht";'], ['+import { templateBlockDef } from "@schule/luecken/src/content/workshop/template";']])
+    assert.ok("all" in listScope(diff).blocks, String(diff));
+  assert.ok("all" in listScope(["+  ...zahlenBlocks,"], [LISTE, "apps/merici-mathe/src/content/check.ts"]).blocks, "Prüflogik zählt weiter");
+  assert.ok("all" in listScope(["+  ...zahlenBlocks,"], [LISTE, "apps/merici-mathe/src/content/blocks/registry.ts"]).blocks, "anderer Knoten zählt weiter");
+});
+test("listedFiles: jede Listenzeile der echten Übungslisten wird erkannt", () => {
+  for (const app of ["merici-mathe", "merici-physik"]) {
+    const source = importGraph(repo, `apps/${app}`).read(`apps/${app}/src/content/blocks/index.ts`);
+    const start = source.indexOf("export const blockDefs"), lines = source.slice(source.indexOf("\n", start) + 1, source.indexOf("\n];", start)).split("\n");
+    for (const line of lines.filter((l) => l.trim() && !l.trim().startsWith("//"))) assert.equal(listedFiles(source, ["+" + line], (s) => s)?.length, 1, `${app}: ${line}`);
+  }
+});
+test("partOf: alle Teile zusammen ergeben genau die Liste", () => {
+  const list = Array.from({ length: 23 }, (_, i) => i);
+  assert.deepEqual([1, 2, 3, 4].flatMap((k) => partOf(list, `${k}/4`)).sort((a, b) => a - b), list);
+  assert.deepEqual(partOf(list, undefined), list);
+  for (const bad of ["0/4", "5/4", "x", "1"]) assert.throws(() => partOf(list, bad));
 });
 
 // ---- Bausteine

@@ -355,40 +355,54 @@ export function freePlaces(c: Coord3Content | null, avails: number[] = [300, 340
     L.dots.forEach((dt, j) => { if (j !== i) d = Math.min(d, dRectSeg(lab.x, lab.y, w, h, dt.at, dt.at) - 4); });
     return d + 0.25 * Math.min(clearOf(L, i), d);
   };
-  const score = (f: Coord3Content, i: number) => {
-    let own = 99, rest = 99;
+  type Layout = ReturnType<typeof coord3Layout>;
+  const layouts = (f: Coord3Content): Layout[] => avails.map((av) => coord3Layout(f, av));
+  /** kleinster Freiraum des Namens i über alle Bildbreiten */
+  const ownOf = (Ls: Layout[], i: number) => Ls.reduce((d, L) => Math.min(d, hard(L, i)), 99);
+  /** kleinster Freiraum der übrigen Namen über alle Bildbreiten */
+  const restOf = (f: Coord3Content, Ls: Layout[], i: number) => {
+    let rest = 99;
+    for (const L of Ls) f.points!.forEach((q, j) => { if (q.label && j !== i) rest = Math.min(rest, hard(L, j)); });
+    return rest;
+  };
+  /**
+   * Freiraum des Namens i in f, wenn er über minOwn liegt und kein anderer Name unter minRest fällt, sonst null. Bricht bei der
+   * ersten Bildbreite ab, die das ausschließt (der Freiraum über alle Breiten ist ein Minimum und kann nur kleiner werden).
+   */
+  const better = (f: Coord3Content, i: number, minOwn: number, minRest: number): number | null => {
+    let own = 99;
     for (const av of avails) {
       const L = coord3Layout(f, av);
       own = Math.min(own, hard(L, i));
-      f.points!.forEach((q, j) => { if (q.label && j !== i) rest = Math.min(rest, hard(L, j)); });
+      if (!(own > minOwn)) return null;
+      if (f.points!.some((q, j) => q.label && j !== i && !(hard(L, j) >= minRest))) return null;
     }
-    return { own, rest };
+    return own;
   };
   const optimize = (start: Coord3Content) => {
-    let cur = start;
+    let cur = start, curL = layouts(cur);
     for (let round = 0; round < 2; round++) {
       let changed = false;
       cur.points!.forEach((p, i) => {
         if (!p.label) return;
-        const base = score(cur, i);
-        if (base.own >= need) return;
-        let best = base.own, bestC = cur;
+        let best = ownOf(curL, i), bestC = cur;
+        if (best >= need) return;
+        // die anderen Namen dürfen nicht schlechter werden
+        const minRest = Math.min(restOf(cur, curL, i), need);
         for (const place of COMPASS) {
           if (place === p.place) continue;
           const tryC = { ...cur, points: cur.points!.map((q, j) => (j === i ? { ...q, place } : q)) };
-          const v = score(tryC, i);
-          // die anderen Namen dürfen nicht schlechter werden
-          if (v.own > best + 0.5 && v.rest >= Math.min(base.rest, need)) { best = v.own; bestC = tryC; }
+          const own = better(tryC, i, best + 0.5, minRest);
+          if (own !== null) { best = own; bestC = tryC; }
         }
-        if (bestC !== cur) { cur = bestC; changed = true; }
+        if (bestC !== cur) { cur = bestC; curL = layouts(cur); changed = true; }
       });
       if (!changed) break;
     }
     // auch Achsennamen, Pfeilnamen und Ebenennamen frei (sonst wandert das Problem nur zu einem anderen Namen)
     // Gesamtwert: je Bildbreite der kleinste Freiraum aller Namen (Punkte, Achsen, Pfeile, Ebenen), über die Breiten gemittelt
     // (bei 300 px ist oft nichts ganz frei – ein Minimum über alle Breiten unterschiede die Ansichten nicht mehr)
-    const worst = avails.reduce((sum, av) => {
-      const L = coord3Layout(cur, av);
+    const worst = curL.reduce((sum, L) => {
       const v = Math.min(axisNameClear(L), segLabelClear(L), planeLabelClear(L), ownSegNear(L), ...cur.points!.flatMap((p, i) => (p.label ? [hard(L, i)] : [])));
       return sum + Math.max(-10, Math.min(8, v));
     }, 0) / avails.length;

@@ -14,6 +14,8 @@
 //   · Änderungen nur an Kommentaren oder Leerzeilen zählen nicht.
 //   · Übung betroffen, wenn ihre Themen-Datei (Zuordnung über die Exporte) die geänderte Datei importiert, auch über Umwege.
 //     Hubs (registry.ts, index.ts, …) sind Knoten, über die nicht weitergegangen wird; ändert sich ein Hub, ist alles betroffen.
+//   · Ausnahme Übungsliste (listFiles, blocks/index.ts): Ändern sich dort nur Import- und Listenzeilen („...xyzBlocks,“), sind nur die
+//     Übungen der genannten Themen-Dateien betroffen (listedFiles unten); jede andere Änderung darin betrifft alles.
 //   · Dateien der Prüflogik betreffen alle Übungen, außer Format-Dateien (formatFiles): die betreffen nur Übungen, deren Aufgaben
 //     diese Inhaltsart enthalten (z. B. eqchain.ts → Übungen mit Umformungskette).
 //   · Eigenprüfungen (Namen → Dateien) laufen, wenn ihre Datei oder etwas, das sie importieren, geändert ist.
@@ -49,6 +51,10 @@ export interface ScopeOptions {
   formatFiles?: Record<string, string[]>;
   /** Knoten, über die der Graph nicht weitergeht (relativ zur Repo-Wurzel; sie importieren alle Übungen) */
   hubs?: string[];
+  /** Hubs, die vor allem Themen-Dateien aufzählen (relativ zur Repo-Wurzel): neue Zeilen betreffen nur die genannten Themen-Dateien */
+  listFiles?: string[];
+  /** geänderte Zeilen einer Datei (mit + oder − davor) vorgeben statt git zu fragen, für Tests; null = nicht zu ermitteln */
+  diffLines?: (file: string) => string[] | null;
   /** Dateien (relativ zur Repo-Wurzel), nach deren Änderung alles läuft (Selbsttest und sein Scope) */
   fullRunFiles?: string[];
   /** Eigenprüfung/Beispiel-Gruppe → Dateien (relativ zu appDir), deren Änderung sie auslöst */
@@ -91,21 +97,30 @@ export function changeScope(opts: ScopeOptions): ChangeScope {
   }
   if (!files.length) return { files, blocks: new Set(), units, why };
 
-  const full = files.find((f) => hubs.includes(f) || (opts.fullRunFiles ?? []).includes(f));
+  // Übungsliste: nur neue oder geänderte Einträge? Dann genügen die Übungen der genannten Themen-Dateien
+  const blocks = new Set<string>();
+  const listsOk = new Set<string>();
+  for (const f of files.filter((x) => (opts.listFiles ?? []).includes(x) && !(opts.fullRunFiles ?? []).includes(x))) {
+    const listed = listedFiles(graph.read(f), (opts.diffLines ?? ((x) => diffLines(root, x)))(f), (spec) => resolveImport(root, app, f, spec));
+    const topics = listed?.map((x) => relative(app, x));
+    if (!topics || !topics.every((t) => blockFiles.has(t))) continue;
+    listsOk.add(f);
+    for (const t of topics) { blockFiles.get(t)!.forEach((id) => blocks.add(id)); (why.blockFiles[t] ??= []).push(f); }
+  }
+  const full = files.find((f) => (hubs.includes(f) && !listsOk.has(f)) || (opts.fullRunFiles ?? []).includes(f));
   if (full) return { files, blocks: { all: `${full} geändert` }, units, why };
 
-  const blocks = new Set<string>();
   const known = new Set<string>();
   for (const [file, ids] of blockFiles) {
     ids.forEach((id) => known.add(id));
     const h = hits([file], true);
-    if (h.length) { ids.forEach((id) => blocks.add(id)); why.blockFiles[file] = h; }
+    if (h.length) { ids.forEach((id) => blocks.add(id)); (why.blockFiles[file] ??= []).push(...h); }
   }
   // Prüflogik: Format-Dateien nur für Übungen mit dieser Inhaltsart, alles andere betrifft jede Übung
   const harness = new Set(opts.harness.flatMap((h) => [...closure(own(h))]));
   const kinds = new Set<string>();
   for (const f of files) {
-    if (!harness.has(f)) continue;
+    if (!harness.has(f) || listsOk.has(f)) continue;
     const mapped = formatFiles[f];
     if (!mapped) return { files, blocks: { all: `${f} gehört zur Prüflogik` }, units, why };
     mapped.forEach((k) => { kinds.add(k); (why.kinds[k] ??= []).push(f); });
@@ -115,6 +130,41 @@ export function changeScope(opts: ScopeOptions): ChangeScope {
   const blockReach = new Set([...blockFiles.keys()].flatMap((f) => [...closure(own(f), true)]));
   if (files.some((f) => f.startsWith("packages/") && blockReach.has(f))) (opts.allIds ?? []).filter((id) => !known.has(id)).forEach((id) => blocks.add(id));
   return { files, blocks, units, why };
+}
+
+const IMPORT_LINE = /^import \{([^}]*)\} from "([^"]+)";?$/;
+const LIST_LINE = /^\.\.\.(?:\w+\()?\(?(\w+)(?: \?\? \[\])?\)*,$/;
+/**
+ * Themen-Dateien, um die es in den geänderten Zeilen einer Übungsliste geht; null, wenn sich dort etwas anderes geändert hat als
+ * Importe, Listenzeilen und Kommentare. Weggefallene Zeilen brauchen keine Prüfung: Die Übungen gibt es nicht mehr, und steht
+ * derselbe Name in einer neuen Zeile, zählt diese.
+ */
+export function listedFiles(source: string, changed: string[] | null, resolveSpec: (spec: string) => string | null): string[] | null {
+  if (!changed) return null;
+  const nameOf = (part: string) => part.trim().split(/\s+as\s+/).pop()!;
+  const fromName = new Map<string, string>();
+  for (const line of source.split("\n")) { const m = line.trim().match(IMPORT_LINE); if (m) for (const part of m[1].split(",").filter((x) => x.trim())) fromName.set(nameOf(part), m[2]); }
+  const out = new Set<string>();
+  for (const line of changed) {
+    const text = line.slice(1).trim();
+    if (!text || text.startsWith("//")) continue;
+    const imp = text.match(IMPORT_LINE), item = text.match(LIST_LINE);
+    if (!imp && !item) return null;
+    if (!line.startsWith("+")) continue;
+    const spec = imp ? imp[2] : fromName.get(item![1]);
+    const file = spec ? resolveSpec(spec) : null;
+    if (!file) return null;
+    out.add(file);
+  }
+  return [...out];
+}
+
+/** Ein Teil einer Liste, z. B. „2/4“ = der zweite von vier (reihum verteilt; alle Teile zusammen ergeben genau die ganze Liste). Ohne Angabe alles. */
+export function partOf<T>(list: T[], part: string | undefined): T[] {
+  if (!part) return list;
+  const m = part.match(/^(\d+)\/(\d+)$/), k = Number(m?.[1]), n = Number(m?.[2]);
+  if (!m || k < 1 || k > n) throw new Error(`Teil „${part}“ ungültig, erwartet z. B. 2/4`);
+  return list.filter((_, i) => i % n === k - 1);
 }
 
 /** Kopfzeilen für die Ausgabe des Schnell-Modus (in allen Apps gleich): was wird geprüft und warum */
@@ -140,6 +190,20 @@ export function repoRoot(appDir: string, root?: string, offline = false): string
   return execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: appDir, encoding: "utf8" }).trim();
 }
 
+/** Vergleichs-Commit: merge-base mit origin/main bzw. SELFTEST_BASIS, sonst HEAD */
+function baseCommit(root: string): string {
+  try { return execFileSync("git", ["merge-base", "HEAD", process.env.SELFTEST_BASIS || "origin/main"], { cwd: root, encoding: "utf8" }).trim() || "HEAD"; } catch { return "HEAD"; /* keine Basis: nur Arbeitsstand */ }
+}
+
+/** geänderte Zeilen einer Datei gegenüber dem Vergleichs-Commit, mit + oder − davor (null, wenn git nichts liefert, z. B. neue Datei) */
+function diffLines(root: string, file: string, basis = baseCommit(root)): string[] | null {
+  try {
+    const out = execFileSync("git", ["diff", "-U0", basis, "--", file], { cwd: root, encoding: "utf8" });
+    const lines = out.split("\n").filter((l) => /^[+-]/.test(l) && !l.startsWith("+++") && !l.startsWith("---"));
+    return lines.length ? lines : null;
+  } catch { return null; }
+}
+
 /**
  * Geänderte Dateien (relativ zur Repo-Wurzel) gegenüber origin/main (merge-base, also auch noch nicht gepushte Commits) plus
  * Arbeitsstand und ungetrackte Dateien; ohne origin/main nur gegenüber HEAD. SELFTEST_BASIS (Commit oder Ref) ersetzt origin/main. Es zählen .ts/.tsx/.json unter src/ der App
@@ -150,9 +214,7 @@ export function changedFiles(root: string, app: string, extraRoots: string[] = [
   const roots = [app + "/src/", ...extraRoots];
   const relevant = (f: string) => /\.(ts|tsx|json)$/.test(f) && (roots.some((r) => f.startsWith(r)) || /^packages\/[^/]+\/src\//.test(f));
   const untracked = new Set(git(["ls-files", "-o", "--exclude-standard"]));
-  let basis = "HEAD";
-  const ziel = process.env.SELFTEST_BASIS || "origin/main";
-  try { basis = git(["merge-base", "HEAD", ziel])[0] ?? "HEAD"; } catch { /* keine Basis: nur Arbeitsstand */ }
+  const basis = baseCommit(root);
   return [...new Set([...git(["diff", "--name-only", basis]), ...untracked])].filter(relevant).filter((f) => untracked.has(f) || !commentOnly(root, f, basis));
 }
 
@@ -231,10 +293,8 @@ function resolveImport(root: string, app: string, from: string, spec: string): s
 /** Ändert der Diff nur Kommentare und Leerzeilen? */
 function commentOnly(root: string, file: string, basis: string): boolean {
   if (!/\.(ts|tsx)$/.test(file)) return false;
-  let diff = "";
-  try { diff = execFileSync("git", ["diff", "-U0", basis, "--", file], { cwd: root, encoding: "utf8" }); } catch { return false; }
-  const lines = diff.split("\n").filter((l) => (l.startsWith("+") || l.startsWith("-")) && !l.startsWith("+++") && !l.startsWith("---"));
-  return lines.length > 0 && lines.every((l) => { const t = l.slice(1).trim(); return !t || t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.startsWith("/**"); });
+  const lines = diffLines(root, file, basis);
+  return !!lines && lines.every((l) => { const t = l.slice(1).trim(); return !t || t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") || t.startsWith("/**"); });
 }
 
 /** Themen-Dateien in <blocksDir> (Standard src/content/blocks) mit ihren exportierten Übungs-IDs (Listen von BlockDefs) */

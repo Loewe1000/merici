@@ -14,6 +14,8 @@
 //   SELFTEST_WORKERS=n        Anzahl Kindprozesse (Standard Kerne − 1; 0 = alles im eigenen Prozess)
 //   SELFTEST_PROGRESS=1       Fortschrittszeile je Block auf stderr (stdout bleibt unverändert)
 //   SELFTEST_TIMING=1         Top-30 der teuersten Blöcke und Anteil der Teile (Prüfung / Varianz / Übungsrunde / Namenssperre)
+//   SELFTEST_TEIL=2/4         nur dieser Teil der Übungen, ohne Eigenprüfungen; SELFTEST_TEIL=eigen nur Eigenprüfungen und Beispiele.
+//                             Alle Teile zusammen prüfen dasselbe wie ein Lauf ohne Angabe (check.yml: je Teil eine Maschine)
 // Schnell-Modus: `npx tsx src/content/selftest.ts --changed` prüft nur, was an den gegenüber origin/main geänderten Dateien hängt (Commits und Arbeitsstand) (Übungen über
 // den Import-Graph, Format-Dateien nur für Übungen mit dieser Inhaltsart, Eigenprüfungen und Beispiele über ihre Importe;
 // reine Kommentar-Änderungen zählen nicht). Regeln gemeinsam für alle Apps in packages/kern/scripts/selftest-scope.ts, Einstellungen in
@@ -50,8 +52,8 @@ import { exportUnitStats, importUnitStats, lintSketches, lintSummary, lintTask, 
 import { runNamesSelftest } from "@schule/luecken/src/content/names.selftest";
 import { runMethodsBlock, runMethodsSelftest } from "./methods.selftest";
 import { runWrittenSelftest } from "./written.selftest";
-import { blockFileIds, changeScope, describeScope } from "@schule/kern/scripts/selftest-scope";
-import { FORMAT_FILES, FULL_RUN_FILES, HARNESS, HUBS, UNIT_FILES } from "./selftest-config";
+import { blockFileIds, changeScope, describeScope, partOf } from "@schule/kern/scripts/selftest-scope";
+import { FORMAT_FILES, FULL_RUN_FILES, HARNESS, HUBS, LIST_FILES, UNIT_FILES } from "./selftest-config";
 
 const argv = process.argv.slice(2);
 const IS_WORKER = argv.includes("--worker");
@@ -60,6 +62,7 @@ const only = new Set(argv.filter((arg) => !arg.startsWith("--")));
 const envInt = (name: string, fallback: number) => { const v = Number(process.env[name]); return Number.isFinite(v) && process.env[name] !== undefined && process.env[name] !== "" ? v : fallback; };
 const SEEDS = envInt("SELFTEST_SEEDS", 60);
 const VARIANCE_FULL = process.env.SELFTEST_VARIANCE_FULL === "1";
+const TEIL = IS_WORKER ? "" : process.env.SELFTEST_TEIL ?? "";
 const PROGRESS = process.env.SELFTEST_PROGRESS === "1" || process.env.SELFTEST_TIMING === "1"; // Fortschritt auf stderr
 const VARIANCE_TARGET = 60; // Warnschwelle: ab so vielen verschiedenen Aufgaben ist die Varianz ausreichend
 const VARIANCE_STALL = 50; // so viele Versuche hintereinander ohne neue Aufgabe → Abbruch
@@ -463,7 +466,7 @@ async function main() {
     const appDir = resolve(dirname(process.argv[1] ?? "."), "../..");
     const scope = changeScope({
       appDir, blockFiles: await blockFileIds(appDir), allIds: blockDefs.map((d) => d.id), harness: HARNESS, units: UNIT_FILES,
-      formatFiles: FORMAT_FILES, hubs: HUBS, fullRunFiles: FULL_RUN_FILES, extraRoots: ["packages/kern/scripts/"],
+      formatFiles: FORMAT_FILES, hubs: HUBS, listFiles: LIST_FILES, fullRunFiles: FULL_RUN_FILES, extraRoots: ["packages/kern/scripts/"],
       blocksWithKinds: (kinds) => { const cache = readKinds(); return blockDefs.filter((def) => { const own = kindsOf(def, cache); return kinds.some((k) => own.has(k)); }).map((d) => d.id); },
     });
     const ids = scope.blocks;
@@ -475,7 +478,12 @@ async function main() {
       if (!defs.length && !units.size) { console.log("\n✓ Nichts zu prüfen."); return; }
     }
   }
-  if (unknown.length || (defs.length === 0 && !units.size)) {
+  if (TEIL && !unknown.length) {
+    if (TEIL === "eigen") defs = []; else { defs = partOf(defs, TEIL); units = new Set(); }
+    console.log(`Teil ${TEIL}: ${defs.length} Übungen${TEIL === "eigen" ? ", dazu die Eigenprüfungen und Beispiele" : ""}`);
+    if (!defs.length && (TEIL !== "eigen" || (partial && !units.size))) { console.log("\n✓ In diesem Teil ist nichts zu prüfen."); return; }
+  }
+  if (unknown.length || (!TEIL && defs.length === 0 && !units.size)) {
     console.log(`✗ Keine bzw. unbekannte Block-IDs: ${unknown.join(", ") || "(keine Blöcke ausgewählt)"}`);
     process.exit(1);
   }
@@ -488,7 +496,8 @@ async function main() {
   const costs = readCosts();
   const known = Object.values(costs);
   const mean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1000;
-  const order = [...defs].sort((a, b) => (costs[b.id] ?? mean * 1.5) - (costs[a.id] ?? mean * 1.5));
+  // ohne Messwerte (frischer Rechner, CI) von hinten: Die teuersten Übungen (Raumskizzen) stehen am Ende, sonst liefen sie zuletzt und allein
+  const order = (known.length ? [...defs] : [...defs].reverse()).sort((a, b) => (costs[b.id] ?? mean * 1.5) - (costs[a.id] ?? mean * 1.5));
   const workerCount = Math.min(envInt("SELFTEST_WORKERS", Math.max(1, cpus().length - 1)), defs.length);
 
   const pool = workerCount > 0 && defs.length > 1 ? new Promise<void>((done) => {
@@ -585,7 +594,7 @@ async function main() {
 
 // Handgebaute Beispiele aller Inhaltstypen (#/dev): Musterlösung richtig, Formate gültig
 // voller Lauf: alles; Schnell-Modus: nur die Eigenprüfungen, an denen eine geänderte Datei hängt (UNIT_FILES)
-const unit = (name: keyof typeof UNIT_FILES) => !partial || units.has(name);
+const unit = (name: keyof typeof UNIT_FILES) => (!TEIL || TEIL === "eigen") && (!partial || units.has(name));
 if (unit("beispiele")) {
   for (const spec of NEW_SAMPLE_SPECS) {
     const sample: Task = { blockId: "vorschau", level: 1, key: "", steps: spec.steps, intro: spec.intro };
@@ -689,7 +698,7 @@ if (explainIssues.size) {
   else fail(`Erklärungen (Kapitel ${JSON.stringify(EXPLAIN_SCOPE)})`, `unvollständig in ${explainIssues.size} von ${explainChecked.size} Blöcken:\n    ` + lines.join("\n    "));
 }
 
-console.log(`${defs.length} Blöcke geprüft (${SEEDS} Seeds je Stufe)${partial ? "" : ` + ${NEW_SAMPLE_SPECS.length + FORMAT_SAMPLE_SPECS.length + FORMAT11_SAMPLE_SPECS.length + SHARE_SAMPLE_SPECS.length + CONSTR_SAMPLE_SPECS.length + CHANCE_SAMPLE_SPECS.length + SKETCH_SAMPLE_SPECS.length + SOLID3_SAMPLE_SPECS.length} Beispiele`}\n`);
+console.log(`${defs.length} Blöcke geprüft (${SEEDS} Seeds je Stufe)${partial || (TEIL && TEIL !== "eigen") ? "" : ` + ${NEW_SAMPLE_SPECS.length + FORMAT_SAMPLE_SPECS.length + FORMAT11_SAMPLE_SPECS.length + SHARE_SAMPLE_SPECS.length + CONSTR_SAMPLE_SPECS.length + CHANCE_SAMPLE_SPECS.length + SKETCH_SAMPLE_SPECS.length + SOLID3_SAMPLE_SPECS.length} Beispiele`}\n`);
 console.log(rows.join("\n"));
 if (warnings.length) console.log("\nHinweise:\n  " + warnings.join("\n  "));
 console.log(`\nFiguren-Hinweise: ${figureHints}${figureHints ? ` (in ${figureBlocks.size} Übungen: ${[...figureBlocks].sort().join(", ")})` : ""}`);

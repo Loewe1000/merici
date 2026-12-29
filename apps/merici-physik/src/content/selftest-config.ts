@@ -45,6 +45,8 @@ export const EXTERNAL: Record<string, { file: string; cssStub?: boolean }> = {
 export const HARNESS = ["../../packages/luecken/src/content/check.ts", "../../packages/luecken/src/content/fach.ts", "src/content/check.ts", "src/content/taskcheck.ts", "src/content/session.ts", "../../packages/luecken/src/content/lint.selftest.ts", "../../packages/luecken/src/content/names.selftest.ts"];
 /** Knoten, über die der Graph nicht weitergeht (sie importieren alle Übungen) */
 export const HUBS = ["apps/merici-physik/src/content/blocks/registry.ts", "apps/merici-physik/src/content/blocks/index.ts", "apps/merici-physik/src/content/index.ts"];
+/** Übungsliste unter den Knoten: neue Import- und Listenzeilen betreffen nur die genannten Themen-Dateien, alles andere darin alle Übungen */
+export const LIST_FILES = ["apps/merici-physik/src/content/blocks/index.ts"];
 /** Änderung = voller Lauf */
 export const FULL_RUN_FILES = ["apps/merici-physik/src/content/selftest.ts", "apps/merici-physik/src/content/selftest-config.ts", "packages/kern/scripts/selftest-scope.ts"];
 

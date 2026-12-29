@@ -1,6 +1,8 @@
 # Automatische Prüfung bei Pull Requests und Pushes auf main. Der nächtliche Deploy (nacht-deploy.yml) wartet auf sie.
 # Je App ein Job (Matrix, parallel) plus ein Job für den Kern und einer für das Image des gemeinsamen Containers. Gleiche Prüfungen wie npm run check:alle, nur der Selbsttest
 # der Übungen läuft im Schnell-Modus (--changed) gegen den Basis-Commit (SELFTEST_BASIS, siehe packages/kern/scripts/selftest-scope.ts).
+# Lange Teile laufen je auf einer eigenen Maschine (Job „lang“): der Selbsttest von Mathe in Teilen (SELFTEST_TEIL), der von Physik und
+# die Kurs-Tests von Informatik. So passt auch ein voller Lauf (Prüflogik geändert) deutlich unter das Zeitlimit.
 # Keine Geheimnisse nötig. Typst ist nicht installiert: die Tests zum Gesprächsbogen-PDF werden dann übersprungen.
 name: Prüfung
 
@@ -138,9 +140,6 @@ jobs:
       - name: test:luecken
         if: matrix.app == 'merici-mathe' || matrix.app == 'merici-physik'
         run: npm run test:luecken
-      - name: test:kurse
-        if: matrix.app == 'merici-informatik'
-        run: npm run test:kurse
       - name: test:logic
         if: matrix.app == 'merici-mathe' || matrix.app == 'merici-physik'
         run: npm run test:logic
@@ -156,7 +155,9 @@ jobs:
         if: matrix.app == 'merici-informatik'
         run: npm run audit:content
 
+      # Selbsttest der Übungen von Mathe und Physik: im Job „lang“
       - name: Basis-Commit für den Selbsttest
+        if: matrix.app == 'merici-informatik' || matrix.app == 'merici-musik'
         id: basis
         working-directory: .
         env:
@@ -170,9 +171,61 @@ jobs:
           fi
           echo "sha=$basis" >> "$GITHUB_OUTPUT"
       - name: Selbsttest der Übungen (nur geändert)
+        if: matrix.app == 'merici-informatik' || matrix.app == 'merici-musik'
         env:
           SELFTEST_BASIS: ${{ steps.basis.outputs.sha }}
         run: npx tsx src/content/selftest.ts --changed
 
       - name: Bauen (vite build)
         run: npx vite build
+
+  lang:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Teile k/n zusammen = alle Übungen; „eigen“ = Eigenprüfungen und Beispiele. Wer n ändert, passt alle Zeilen an.
+          - { name: "Mathe-Übungen 1/4", app: merici-mathe, teil: "1/4" }
+          - { name: "Mathe-Übungen 2/4", app: merici-mathe, teil: "2/4" }
+          - { name: "Mathe-Übungen 3/4", app: merici-mathe, teil: "3/4" }
+          - { name: "Mathe-Übungen 4/4", app: merici-mathe, teil: "4/4" }
+          - { name: "Mathe-Eigenprüfungen", app: merici-mathe, teil: "eigen" }
+          - { name: "Physik-Übungen", app: merici-physik, teil: "" }
+          - { name: "Informatik-Kurse", app: merici-informatik, befehl: "npm run test:kurse" }
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # ganze Historie: der Selbsttest vergleicht mit dem Basis-Commit
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-python@v6
+        if: matrix.app == 'merici-informatik'
+        with:
+          python-version: "3.13" # wie im Job „app“
+      - name: npm ci
+        run: npm ci
+        working-directory: .
+      - name: Selbsttest der Übungen (nur geändert)
+        if: ${{ !matrix.befehl }}
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          SELFTEST_TEIL: ${{ matrix.teil }}
+        run: |
+          basis="${PR_BASE:-$PUSH_BEFORE}"
+          # neuer Zweig oder erster Push: kein Vorgänger, dann gegen den Eltern-Commit
+          if [ -z "$basis" ] || [ "$basis" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$basis^{commit}" 2>/dev/null; then
+            basis="$(git rev-parse HEAD~1)"
+          fi
+          SELFTEST_BASIS="$basis" npx tsx src/content/selftest.ts --changed
+      - name: ${{ matrix.befehl || 'eigener Befehl' }}
+        if: ${{ matrix.befehl }}
+        run: ${{ matrix.befehl }}

@@ -70,7 +70,7 @@ import { createTaskChecker } from "./taskcheck";
 import { exportUnitStats, importUnitStats, lintSketches, lintSummary, lintTask, unitLintSummary } from "@schule/luecken/src/content/lint.selftest";
 import { runNamesSelftest } from "@schule/luecken/src/content/names.selftest";
 import { blockFileIds, changeScope, describeScope } from "@schule/kern/scripts/selftest-scope";
-import { EXTERNAL, FULL_RUN_FILES, HARNESS, HUBS, UNIT_FILES } from "./selftest-config";
+import { EXTERNAL, FULL_RUN_FILES, HARNESS, HUBS, LIST_FILES, UNIT_FILES } from "./selftest-config";
 
 const argv = process.argv.slice(2);
 const IS_WORKER = argv.includes("--worker");
@@ -685,7 +685,7 @@ async function main() {
     const appDir = resolve(dirname(process.argv[1] ?? "."), "../..");
     const scope = changeScope({
       appDir, blockFiles: await blockFileIds(appDir), allIds: blockDefs.map((d) => d.id), harness: HARNESS, units: UNIT_FILES,
-      hubs: HUBS, fullRunFiles: FULL_RUN_FILES, extraRoots: ["packages/kern/scripts/"],
+      hubs: HUBS, listFiles: LIST_FILES, fullRunFiles: FULL_RUN_FILES, extraRoots: ["packages/kern/scripts/"],
     });
     const ids = scope.blocks;
     if (!("all" in ids)) defs = blockDefs.filter((def) => ids.has(def.id));
